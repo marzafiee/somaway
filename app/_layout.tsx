@@ -6,7 +6,7 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Fraunces_500Medium } from '@expo-google-fonts/fraunces';
-import { Rubik_400Regular, Rubik_500Medium } from '@expo-google-fonts/rubik';
+import { Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold } from '@expo-google-fonts/rubik';
 import { hydrate, isHydrated, onChange, subscribe } from '../src/store';
 import { reschedule, setupNotifications } from '../src/notify';
 import { useColors } from '../src/theme';
@@ -15,7 +15,7 @@ import { ToastHost } from '../src/ui/kit';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function Root() {
-  const [fontsOk, fontErr] = useFonts({ Fraunces_500Medium, Rubik_400Regular, Rubik_500Medium });
+  const [fontsOk, fontErr] = useFonts({ Fraunces_500Medium, Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold });
   const [ready, setReady] = useState(isHydrated());
   const C = useColors();
 
