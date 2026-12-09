@@ -26,6 +26,7 @@ flowchart TD
 | `src/store.ts` | One store for the whole app, read with `useStore()`. All changes go through its actions. | logic, AsyncStorage |
 | `src/theme.ts` | Light, dark and colour palettes, fonts | store |
 | `src/notify.ts` | Rebuilds local reminders after every change | logic, expo-notifications |
+| `src/contacts.ts` | Reads phone contacts for People you may know, after the student allows it. Nothing is saved. | expo-contacts |
 | `src/logic/` | The rules: dates, forecast, body patterns, supervisor messages, learn content, demo week. No React Native, so Jest tests it directly. | nothing outside `src/logic` |
 
 ## Routes

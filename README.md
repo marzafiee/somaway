@@ -106,7 +106,8 @@ The build runs in the cloud and returns a link to install the APK. Reminders are
 
 ## Known limits
 
-- **Friends and chat are a demo.** Messages stay on the phone and friend replies are scripted. A real version needs accounts and a chat server.
+- **Friends and chat are a demo.** Messages stay on the phone and friend replies are scripted. Username search only finds the demo friends. A real version needs accounts and a chat server.
+- **People you may know** comes from your phone contacts, only after you allow it. SomaWay reads them on the phone to show the list and never saves or sends them. **Invite** opens a text to that person.
 - **Home screen widgets** exist in the prototype only. Real widgets need [`expo-widgets`](https://docs.expo.dev/versions/latest/sdk/widgets/) and a development build, because Expo Go cannot load them.
 - **Needs a smartphone.** SomaWay runs on Android and iPhone only.
 - **No counsellor summary yet.** The v7 prototype has one. It comes to the app in a later update.
