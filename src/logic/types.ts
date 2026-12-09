@@ -1,0 +1,112 @@
+import type { Day } from './dates';
+
+export type ItemType = 'shift' | 'deadline' | 'activity' | 'other' | 'rest';
+export type Rem = 'none' | 'start' | '30m' | '1h' | 'morning' | '1d' | '2d';
+export type Weather = 'Clear' | 'Clearing' | 'Cloudy' | 'Stormy';
+export type Dir = 'heavier' | 'lighter';
+
+export interface Item {
+  id: number;
+  type: ItemType;
+  title: string;
+  date: string;          // first date (ISO). Repeating items repeat on this weekday.
+  start?: string;        // "12:00 PM"
+  end?: string;
+  due?: string;          // deadlines: "6:00 PM" or ''
+  repeat?: boolean;
+  skip?: string[];       // repeating items: dates to leave out
+  until?: string;        // repeating items: last date
+  sup?: string;          // shifts: supervisor id
+  course?: string;       // deadlines
+  done?: boolean;        // deadlines
+  rem?: Rem;
+  note?: string;         // e.g. "Moved from Wednesday"
+}
+
+export interface Sup {
+  id: string; name: string; role: string; place: string; phone?: string;
+  pr: 'she' | 'he' | 'they'; ob: 'her' | 'him' | 'them';
+}
+
+export interface Classes { days: Day[]; start: string; end: string }
+
+export interface Entry { t: string; en: number; tg: string[]; fw: string[]; note: string }
+export interface BodyDay { sl: number | null; en: number | null; tg: string[]; fw: string[]; ent?: Entry[]; note?: string }
+
+export interface FcAdj { from: Weather; to: Weather; src?: string; dir: Dir; manual?: boolean }
+export interface FcSug { iso: string; from: Weather; to: Weather; src: string; dir: Dir; status: 'pending' | 'yes' | 'kept' | 'undone'; shown: boolean }
+export interface Mismatch { dir: Dir; reasons: string[] }
+
+export type AskKind = 'swap' | 'short' | 'light' | 'other';
+export interface Req {
+  id: number;
+  iso: string;               // the heavy day
+  kind: 'request' | 'headsup';
+  ask: AskKind;
+  askOther: string;
+  offer: boolean;
+  msg: string;
+  to: string;                // supervisor id
+  status: 'draft' | 'sent';
+  at: string;                // "Sun 7:40 PM"
+  reply: null | 'agreed' | 'no' | 'none';
+  swapTo?: string;
+  remindDraft?: boolean;
+  sentIso?: string;          // the day it was sent
+  askedIso?: string;         // the day we last asked if they replied
+  due?: boolean;             // she chose to name what is due that day (never sleep or energy)
+  makeUp?: string;           // the day she makes up the hours she offered
+}
+
+export interface Moment { id: number; at: string; iso: string; to: string; caption: string; en: number | null; photo?: string }
+export interface Group { id: string; name: string; members: string[] }
+export interface Friend { n: string; u: string; en?: number; t?: string; cap?: string; pic?: string }
+/** One chat message. `mom` is the friend (username) whose moment it replies or reacts to. */
+export interface Msg { id: number; me?: boolean; from?: string; text?: string; react?: string; mom?: string; at: string }
+
+export type DemoDay = 'sun' | 'mon' | 'tue';
+export type Theme = 'light' | 'dark' | 'auto';
+
+export interface State {
+  v: 1;
+  onboarded: boolean;
+  demo: boolean;
+  demoDay: DemoDay;
+  name: string;
+  lastName: string;
+  username: string;
+  school: string;
+  items: Item[];
+  nextId: number;
+  classes: Classes | null;
+  sups: Sup[];
+  bodyLog: Record<string, BodyDay>;
+  sleepGoal: number;                 // hours
+  firstUse: string;                  // ISO of the first day using the app
+  theme: Theme;
+  pal: string;
+  remind: { sun: boolean; mon: boolean; pm: boolean; items: boolean; fc: boolean };
+  times: { sun: string; mon: string; pm: string };
+  notifOK: boolean;
+  myWords: string[];
+  myTags: string[];
+  courses: string[];
+  fcAdj: Record<string, FcAdj>;
+  fcSug: FcSug | null;
+  mm: Record<string, Mismatch>;
+  nv: Record<string, 'yes' | 'no' | null>;
+  nvNote: Record<string, string>;
+  helped: string[];
+  reqs: Req[];
+  planned: Record<string, boolean>;  // Monday ISO -> planned
+  moments: Moment[];
+  groups: Group[];
+  friends: Friend[];
+  freq: Friend[];
+  sent: Friend[];                    // friend requests you sent
+  chats: Record<string, Msg[]>;      // key: a friend's username, or a group id
+  unread: Record<string, number>;
+  react: Record<string, string>;     // friend username -> your reaction to their moment
+  typing: string | null;             // "chat|name" while a friend is typing
+  seenTips: string[];
+}
