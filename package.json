@@ -1,0 +1,56 @@
+{
+  "name": "somaway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Body weather for working students: your week as a forecast, so you can ask for help before a stormy day.",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "lint": "expo lint",
+    "check": "npm run typecheck && npm test && npm run lint"
+  },
+  "dependencies": {
+    "@expo-google-fonts/fraunces": "^0.4.1",
+    "@expo-google-fonts/rubik": "^0.4.1",
+    "@expo/metro-runtime": "~58.0.18",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "~58.1.1",
+    "expo-constants": "~58.0.16",
+    "expo-font": "~58.0.12",
+    "expo-image-picker": "~58.0.10",
+    "expo-linear-gradient": "~58.0.4",
+    "expo-linking": "~58.0.17",
+    "expo-notifications": "~58.1.11",
+    "expo-router": "~58.0.34",
+    "expo-splash-screen": "~58.0.15",
+    "expo-status-bar": "~58.0.5",
+    "expo-system-ui": "~58.0.7",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "~0.21.4"
+  },
+  "devDependencies": {
+    "@jest/globals": "^30.0.0",
+    "@types/react": "~19.3.0",
+    "eslint": "^9.18.0",
+    "eslint-config-expo": "~58.0.4",
+    "jest": "^30.0.0",
+    "jest-expo": "~58.0.16",
+    "typescript": "~6.0.3"
+  },
+  "jest": {
+    "preset": "jest-expo"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

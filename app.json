@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "SomaWay",
+    "slug": "somaway",
+    "version": "1.0.0",
+    "scheme": "somaway",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.somalab.somaway"
+    },
+    "android": {
+      "package": "com.somalab.somaway",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#6656AE"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#EFF4FA",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0D1421"
+          }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#6656AE"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SomaWay uses your photos only when you choose one to add to a moment you want to share.",
+          "cameraPermission": "SomaWay uses the camera only when you take a photo for a moment you want to share."
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
