@@ -11,13 +11,13 @@ describe('messages to a supervisor', () => {
 
   it('drafts a shift swap request', () => {
     expect(buildMsg(s, { iso: WED, kind: 'request', ask: 'swap', other: '', offer: false, sup })).toBe(
-      "Hi Mrs. Boateng, it's Sena. Wednesday 25 Nov is a heavy school day for me. Could I swap my 12:00–4:30 PM shift to another day this week? Thank you.",
+      "Hi Mrs. Boateng, it's Efua. Wednesday 25 Nov is a heavy school day for me. Could I swap my 12:00–4:30 PM shift to another day this week? Thank you.",
     );
   });
 
   it('asks for a shorter shift and offers to make up the hours', () => {
     expect(buildMsg(s, { iso: WED, kind: 'request', ask: 'short', other: '', offer: true, sup })).toBe(
-      "Hi Mrs. Boateng, it's Sena. Wednesday 25 Nov is a heavy school day for me. Could I do a shorter shift that day, finishing at 2:30? I'm happy to make up the hours another day. Thank you.",
+      "Hi Mrs. Boateng, it's Efua. Wednesday 25 Nov is a heavy school day for me. Could I do a shorter shift that day, finishing at 2:30? I'm happy to make up the hours another day. Thank you.",
     );
   });
 

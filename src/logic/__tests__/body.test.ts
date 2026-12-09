@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { gridSummary, lwRows, makeSug } from '../body';
+import { gridSummary, lwRows, makeSug, stepSleepGoal } from '../body';
 import { demoState } from '../state';
 
 describe('looking back at last week', () => {
@@ -14,5 +14,18 @@ describe('looking back at last week', () => {
     expect(makeSug(s, '2026-11-17')).toBeNull();
     s.mm['2026-11-17'] = { dir: 'heavier', reasons: ['Shift right after class'] };
     expect(makeSug(s, '2026-11-17')).toMatchObject({ iso: '2026-11-24', from: 'Cloudy', status: 'pending' });
+  });
+});
+
+describe('stepSleepGoal', () => {
+  it('moves 15 minutes a tap', () => {
+    expect(stepSleepGoal(7, 1)).toBe(7.25);
+    expect(stepSleepGoal(7, -1)).toBe(6.75);
+  });
+  it('allows any goal from 15 minutes to 24 hours', () => {
+    expect(stepSleepGoal(4, -1)).toBe(3.75);
+    expect(stepSleepGoal(0.25, -1)).toBe(0.25);
+    expect(stepSleepGoal(11, 1)).toBe(11.25);
+    expect(stepSleepGoal(24, 1)).toBe(24);
   });
 });

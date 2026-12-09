@@ -42,7 +42,7 @@ export function tkey(t?: string | null): number | null {
 export function fromKey(k: number) { const h = Math.floor(k / 60) % 24, m = k % 60; return `${h % 12 || 12}:${pad(m)} ${h >= 12 ? 'PM' : 'AM'}`; }
 export function fmtT(t?: string | null) { const k = tkey(t); return k == null ? t || '' : fromKey(k); }
 export function durM(a?: string, b?: string) { const x = tkey(a), y = tkey(b); if (x == null || y == null) return null; return (y - x + 1440) % 1440; }
-export function fmtH(h: number) { const w = Math.floor(h), m = Math.round((h - w) * 60); return m === 60 ? `${w + 1}h` : m ? `${w}h ${m}m` : `${w}h`; }
+export function fmtH(h: number) { const w = Math.floor(h), m = Math.round((h - w) * 60); return m === 60 ? `${w + 1}h` : m ? (w ? `${w}h ${m}m` : `${m}m`) : `${w}h`; }
 export function fmtSl(min: number) { const h = Math.floor(min / 60), m = Math.round(min % 60); return m ? `${h}h ${m}m` : `${h}h`; }
 /** "12:00–4:30 PM", or "11:00 AM–1:00 PM" when the halves differ */
 export function fmtR(a?: string, b?: string) {

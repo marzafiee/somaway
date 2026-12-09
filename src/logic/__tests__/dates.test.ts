@@ -57,6 +57,7 @@ describe('text helpers', () => {
   it('formats hours', () => {
     expect(fmtH(2)).toBe('2h');
     expect(fmtH(4.5)).toBe('4h 30m');
+    expect(fmtH(0.25)).toBe('15m');
     expect(fmtH(1.999)).toBe('2h');
   });
 
