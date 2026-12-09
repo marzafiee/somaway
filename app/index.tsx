@@ -1,10 +1,7 @@
-import React from 'react';
-import { Text, View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { useStore } from '../src/store';
 
 export default function Index() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>SomaWay</Text>
-    </View>
-  );
+  const s = useStore();
+  return <Redirect href={s.onboarded ? '/home' : '/welcome'} />;
 }
