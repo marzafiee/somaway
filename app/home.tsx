@@ -13,9 +13,10 @@ import { lwRows } from '../src/logic/body';
 import { PALETTES } from '../src/theme';
 import { QuickCheckin } from '../src/ui/quick';
 import Today from '../src/screens/Today';
+import Body from '../src/screens/Body';
 
 type Tab = 'today' | 'week' | 'body' | 'friends';
-const TABS: [Tab, string, string][] = [['today', 'Today', 'home']];
+const TABS: [Tab, string, string][] = [['today', 'Today', 'home'], ['body', 'Body', 'heart']];
 
 export default function Home() {
   const s = useStore(), C = useColors(), ins = useSafeAreaInsets();
@@ -55,7 +56,7 @@ export default function Home() {
       </>
     }>
       <View style={{ paddingBottom: 90 }}>
-        {<Today s={s} onMenu={() => setMenu(true)} />}
+        {tab === 'body' ? <Body s={s} onMenu={() => setMenu(true)} /> : <Today s={s} onMenu={() => setMenu(true)} />}
       </View>
 
       <Sheet visible={add} onClose={() => setAdd(false)} title="Add">
