@@ -1,8 +1,8 @@
 // Pieces that know about SomaWay: weather tiles, the week strip, avatars.
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { useColors } from '../theme';
+import { F, useColors } from '../theme';
 import { Battery, Icon, WxIcon } from './icons';
 import { Txt } from './kit';
 import { dNum, wdOf, weekIsos } from '../logic/dates';
@@ -29,16 +29,18 @@ export function Initials({ text, size = 40 }: { text: string; size?: number }) {
 export function WeekStrip({ s, mon, today }: { s: State; mon: string; today: string }) {
   const C = useColors();
   return (
-    <View style={{ flexDirection: 'row', gap: 6 }}>
+    <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: 4, paddingVertical: 4 }}>
       {weekIsos(mon).map((iso) => {
-        const w = fc(s, iso), on = iso === today;
+        const w = fc(s, iso), on = iso === today, ink = C.wxInk[w];
+        const t = { fontFamily: F.med, color: ink, textAlign: 'center' as const };
         return (
-          <Pressable key={iso} accessibilityRole="button" accessibilityLabel={`${wdOf(iso)} ${dNum(iso)}, ${w}`} onPress={() => router.push(`/day/${iso}`)}
-            style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 16, backgroundColor: on ? C.tint : C.surface, borderWidth: 1, borderColor: on ? C.primary : C.border, opacity: pressed ? 0.8 : 1, gap: 4 })}>
-            <Txt v="small" style={{ fontSize: 12 }}>{wdOf(iso)}</Txt>
-            <Txt v="med" style={{ fontSize: 15 }}>{dNum(iso)}</Txt>
-            <WxIcon w={w} size={20} color={C.text} />
-            <Txt v="small" style={{ fontSize: 10.5 }} numberOfLines={1}>{w}</Txt>
+          <Pressable key={iso} accessibilityRole="button" accessibilityLabel={`${wdOf(iso)} ${dNum(iso)}, ${w}${on ? ', today' : ''}`} onPress={() => router.push(`/day/${iso}`)}
+            style={({ pressed }) => ({ flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: 6, paddingHorizontal: 1, gap: 2, borderRadius: 12, backgroundColor: C.wx[w], borderWidth: 1, borderColor: C.wx[w], opacity: pressed ? 0.8 : 1 })}>
+            {on ? <View pointerEvents="none" style={{ position: 'absolute', top: -3.5, left: -3.5, right: -3.5, bottom: -3.5, borderRadius: 15.5, borderWidth: 1.5, borderColor: C.tabOnIcon }} /> : null}
+            <Text style={[t, { fontSize: 9.5, color: w === 'Stormy' ? 'rgba(255,255,255,0.85)' : ink }]}>{wdOf(iso)}</Text>
+            <Text style={[t, { fontSize: 16, lineHeight: 16 }]}>{dNum(iso)}</Text>
+            <WxIcon w={w} size={16} color={ink} />
+            <Text style={[t, { fontSize: 9 }]} numberOfLines={1}>{w}</Text>
           </Pressable>
         );
       })}

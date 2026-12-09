@@ -177,10 +177,13 @@ export default function Today({ s, onMenu }: { s: State; onMenu: () => void }) {
         </HScroll>
       </Sec>
 
-      <Sec title="From friends" right={s.friends.some((f) => f.cap) ? <Pressable accessibilityRole="button" onPress={() => router.push('/home?tab=friends')}><Txt v="small" style={{ textDecorationLine: 'underline' }}>See all</Txt></Pressable> : undefined}>
-        <FriendMoments s={s} />
-        <Row style={{ marginTop: s.friends.some((f) => f.cap) ? 10 : 0 }} icon="cam" title="Share a moment" sub={last ? `Last shared with ${last.to} · ${last.at}` : "A photo and a caption. Your sleep and energy stay with you."} onPress={() => router.push('/share')} />
-      </Sec>
+      {/* friends parts wait for the first friend */}
+      {s.friends.length ? (
+        <Sec title="From friends" right={s.friends.some((f) => f.cap) ? <Pressable accessibilityRole="button" onPress={() => router.push('/home?tab=friends')}><Txt v="small" style={{ textDecorationLine: 'underline' }}>See all</Txt></Pressable> : undefined}>
+          <FriendMoments s={s} />
+          <Row style={{ marginTop: s.friends.some((f) => f.cap) ? 10 : 0 }} icon="cam" title="Share a moment" sub={last ? `Last shared with ${last.to} · ${last.at}` : "A photo and a caption. Your sleep and energy stay with you."} onPress={() => router.push('/share')} />
+        </Sec>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
         <Icon name="info" size={14} color={C.muted} />
         <Txt v="small" style={{ flex: 1 }}>A forecast, not a score. A guide, not a diagnosis.</Txt>

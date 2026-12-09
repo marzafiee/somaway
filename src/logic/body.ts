@@ -167,3 +167,6 @@ export function rollUp(sl: number | null, ent: Entry[]): BodyDay {
   return { sl, en: E.length ? E[E.length - 1].en : null, tg: union(E, 'tg'), fw: union(E, 'fw'), ent: E };
 }
 function tk(t: string) { const m = t.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)/i); if (!m) return 0; let h = +m[1] % 12; if (/pm/i.test(m[3])) h += 12; return h * 60 + +m[2]; }
+
+/** One tap on the sleep goal: 15 minutes up or down. Any goal from 15 minutes to 24 hours is fine. */
+export function stepSleepGoal(h: number, dir: 1 | -1) { return Math.min(24, Math.max(0.25, Math.round((h + dir * 0.25) * 4) / 4)); }

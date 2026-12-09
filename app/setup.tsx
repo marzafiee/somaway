@@ -39,7 +39,7 @@ export default function Setup() {
     body = <>
       {kick}<Txt v="h1" style={{ marginTop: 6 }}>About you</Txt>
       <Txt v="lead" style={{ marginBottom: 18 }}>We use this to write your messages. It stays on your phone.</Txt>
-      <Field label="Your first name" value={name} onChange={setName} placeholder="e.g. Sena" />
+      <Field label="Your first name" value={name} onChange={setName} placeholder="e.g. Efua" />
       {places.map((p, i) => (
         <Card key={i} style={{ marginBottom: 12 }}>
           <Txt v="med" style={{ marginBottom: 10 }}>{i ? `Workplace ${i + 1}` : 'Where you work'}<Txt v="small"> · Optional</Txt></Txt>

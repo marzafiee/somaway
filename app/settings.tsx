@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { colorsFor, PALETTES, useColors } from '../src/theme';
+import { PALETTES, useColors } from '../src/theme';
 import { Btn, Card, Header, Row, Screen, Sec, Seg, TimeSheet, Toggle, Txt, toast } from '../src/ui/kit';
 import { Avatar } from '../src/ui/parts';
 import { Icon } from '../src/ui/icons';
 import { fmtH } from '../src/logic/dates';
+import { stepSleepGoal } from '../src/logic/body';
 import { enterDemo, leaveDemo, resetAll, setDemoDay, update, useStore } from '../src/store';
 import { askPermission, previewReminder } from '../src/notify';
 import type { DemoDay, State, Theme } from '../src/logic/types';
@@ -40,13 +41,7 @@ export default function Settings() {
       </Sec>
       <Sec title="Appearance">
         <Seg options={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match phone']]} value={s.theme} onChange={(v) => update((d) => { d.theme = v as Theme; })} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
-          {PALETTES.map((p) => { const c = colorsFor(p.id, C.dark), on = s.pal === p.id; return (
-            <Pressable key={p.id} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={p.name} onPress={() => update((d) => { d.pal = p.id; })} style={{ width: '30.5%', alignItems: 'center', padding: 10, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.border, backgroundColor: c.bg }}>
-              <View style={{ flexDirection: 'row', gap: 4 }}><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: c.primary }} /><View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: c.tint }} /></View>
-              <Txt v="small" color={c.text} style={{ marginTop: 6, fontSize: 12 }}>{p.name}</Txt>
-            </Pressable>); })}
-        </View>
+        <Row icon="palette" title="Theme" sub={PALETTES.find((p) => p.id === s.pal)?.name || 'Midnight'} onPress={() => router.push('/themes')} style={{ marginTop: 12 }} />
       </Sec>
       <Sec title="Reminders">
         <Card style={{ paddingVertical: 4 }}>
@@ -63,9 +58,9 @@ export default function Settings() {
       </Sec>
       <Sec title="Sleep goal">
         <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Btn small kind="light" label="−" onPress={() => update((d) => { d.sleepGoal = Math.max(5, d.sleepGoal - 0.5); })} />
+          <Btn small kind="light" label="−" onPress={() => update((d) => { d.sleepGoal = stepSleepGoal(d.sleepGoal, -1); })} />
           <Txt v="title" style={{ flex: 1, textAlign: 'center' }}>{fmtH(s.sleepGoal)}</Txt>
-          <Btn small kind="light" label="+" onPress={() => update((d) => { d.sleepGoal = Math.min(10, d.sleepGoal + 0.5); })} />
+          <Btn small kind="light" label="+" onPress={() => update((d) => { d.sleepGoal = stepSleepGoal(d.sleepGoal, 1); })} />
         </Card>
       </Sec>
       <Sec title="Privacy">
@@ -78,12 +73,12 @@ export default function Settings() {
       <Sec title="Demo">
         {s.demo ? (
           <Card>
-            <Txt v="med">You're in Sena's demo week</Txt>
+            <Txt v="med">You're in Efua's demo week</Txt>
             <Txt v="small" style={{ marginBottom: 10 }}>Jump to a day. This resets the demo to that day.</Txt>
             <Seg options={[['sun', 'Sun 22'], ['mon', 'Mon 23'], ['tue', 'Tue 24']]} value={s.demoDay} onChange={(d) => { setDemoDay(d as DemoDay); toast('Demo moved to ' + ({ sun: 'Sunday evening', mon: 'Monday morning', tue: 'Tuesday morning' } as Record<string, string>)[d]); router.replace('/home'); }} />
             <Btn kind="light" style={{ marginTop: 12 }} label="Leave the demo" onPress={() => { leaveDemo(); router.replace('/'); }} />
           </Card>
-        ) : <Row icon="star" title="Try the demo week" sub="Sena's week, ready to explore. Your data stays safe." onPress={() => { enterDemo('sun'); router.replace('/home'); }} />}
+        ) : <Row icon="star" title="Try the demo week" sub="Efua's week, ready to explore. Your data stays safe." onPress={() => { enterDemo('sun'); router.replace('/home'); }} />}
       </Sec>
       <Sec title="Your data">
         <Btn kind="danger" label="Delete all my data" onPress={() => Alert.alert('Delete everything?', 'Your plans, check-ins and settings will be removed from this phone. This cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { await resetAll(); router.replace('/welcome'); } }])} />

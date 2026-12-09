@@ -1,4 +1,4 @@
-// Sena's demo week (the prototype's data), so the app can be shown without setting anything up.
+// Efua's demo week (the prototype's data), so the app can be shown without setting anything up.
 import type { BodyDay, DemoDay, Item, State, Sup } from './types';
 
 export const DEMO_TODAY: Record<DemoDay, string> = { sun: '2026-11-22', mon: '2026-11-23', tue: '2026-11-24' };
@@ -72,7 +72,7 @@ export function demoPatch(day: DemoDay): Partial<State> {
   if (day === 'tue') body['2026-11-23'] = { sl: 340 / 60, en: 1, tg: ['Headache'], fw: ['Stressed'], ent: [{ t: '7:30 AM', en: 1, tg: ['Headache'], fw: ['Stressed'], note: '' }] };
   if (day === 'tue') body['2026-11-24'] = { sl: 410 / 60, en: 2, tg: [], fw: ['Focused'], ent: [{ t: '8:40 AM', en: 2, tg: [], fw: ['Focused'], note: '' }] };
   return {
-    onboarded: true, demo: true, demoDay: day, name: 'Sena', lastName: 'Mensah', username: 'sena.m', school: '',
+    onboarded: true, demo: true, demoDay: day, name: 'Efua', lastName: 'Mensah', username: 'efua.m', school: '',
     items: demoItems(), nextId: 20, classes: { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], start: '8:00 AM', end: '11:00 AM' },
     sups: SUPS0.map((x) => ({ ...x })), bodyLog: body, firstUse: '2026-11-02',
     courses: ['Statistics', 'HCI', 'Writing'],
@@ -80,7 +80,7 @@ export function demoPatch(day: DemoDay): Partial<State> {
     friends: FRIENDS0.map((x) => ({ ...x })), freq: [{ n: 'Kojo Mensah', u: 'kojo.m' }],
     groups: [{ id: 'g1', name: 'Close friends', members: ['Ama', 'Kofi', 'Esi'] }, { id: 'g2', name: 'Study group', members: ['Yaw', 'Esi'] }],
     reqs: day === 'tue' ? [{ id: 1, iso: '2026-11-25', kind: 'request', ask: 'swap', askOther: '', offer: false, to: 'mb', status: 'sent', at: 'Sun 7:40 PM', reply: null,
-      msg: "Hi Mrs. Boateng, it's Sena. Wednesday 25 Nov is a heavy school day for me. Could I swap my 12:00–4:30 PM shift to another day this week? Thank you." }] : [],
+      msg: "Hi Mrs. Boateng, it's Efua. Wednesday 25 Nov is a heavy school day for me. Could I swap my 12:00–4:30 PM shift to another day this week? Thank you." }] : [],
     fcAdj: {}, fcSug: null, mm: {}, nv: {}, nvNote: {}, helped: [], moments: [],
     ...demoChats(),
   };

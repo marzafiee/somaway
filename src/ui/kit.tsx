@@ -1,28 +1,52 @@
 // Building blocks used on every screen.
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { F, useColors, type Colors } from '../theme';
+import { F, gradProps, useColors, type Colors, type Grad } from '../theme';
 import { Icon } from './icons';
 
 /* ---------- text ---------- */
-type TV = 'h1' | 'h2' | 'title' | 'body' | 'med' | 'small' | 'kicker' | 'lead' | 'big';
+// v7 type: Fraunces 500 only for big page titles (h1). Everything else is Rubik.
+type TV = 'h1' | 'h2' | 'title' | 'sec' | 'body' | 'med' | 'small' | 'kicker' | 'lead' | 'big';
+/** Text colours for whatever surface the text sits on (a coloured card, a hero, a sheet) */
+export const Ink = createContext<{ text: string; muted: string; fill?: boolean } | null>(null);
 export function Txt({ v = 'body', style, children, color, numberOfLines, onPress }: { v?: TV; style?: StyleProp<TextStyle>; children?: React.ReactNode; color?: string; numberOfLines?: number; onPress?: () => void }) {
-  const C = useColors();
+  const C = useColors(), ink = useContext(Ink);
+  const text = ink ? ink.text : C.text, muted = ink ? ink.muted : C.muted;
   const base: TextStyle = {
-    h1: { fontFamily: F.serif, fontSize: 34, lineHeight: 38, letterSpacing: -1.2, color: C.text },
-    h2: { fontFamily: F.serif, fontSize: 26, lineHeight: 30, letterSpacing: -0.8, color: C.text },
-    big: { fontFamily: F.serif, fontSize: 44, lineHeight: 48, letterSpacing: -1.6, color: C.text },
-    title: { fontFamily: F.serif, fontSize: 21, lineHeight: 25, letterSpacing: -0.6, color: C.text },
-    body: { fontFamily: F.body, fontSize: 15, lineHeight: 21, color: C.text },
-    med: { fontFamily: F.med, fontSize: 15, lineHeight: 20, color: C.text },
-    small: { fontFamily: F.body, fontSize: 13, lineHeight: 18, color: C.muted },
-    kicker: { fontFamily: F.med, fontSize: 13.5, lineHeight: 18, color: C.muted },
-    lead: { fontFamily: F.body, fontSize: 14.5, lineHeight: 21, color: C.muted },
+    h1: { fontFamily: F.serif, fontSize: 36, lineHeight: 37, letterSpacing: -1.98, color: text },
+    big: { fontFamily: F.med, fontSize: 35, lineHeight: 37, letterSpacing: -1.75, color: text },
+    h2: { fontFamily: F.med, fontSize: 25, lineHeight: 30, letterSpacing: -0.6, color: text },
+    title: { fontFamily: F.med, fontSize: 21, lineHeight: 25, letterSpacing: -0.21, color: text },
+    sec: { fontFamily: F.med, fontSize: 17, lineHeight: 22, letterSpacing: -0.17, color: text },
+    body: { fontFamily: F.body, fontSize: 15, lineHeight: 21, color: text },
+    med: { fontFamily: F.med, fontSize: 15, lineHeight: 19, color: text },
+    small: { fontFamily: F.body, fontSize: 12.5, lineHeight: 17, color: muted },
+    kicker: { fontFamily: F.body, fontSize: 13.5, lineHeight: 18, color: muted },
+    lead: { fontFamily: F.body, fontSize: 14, lineHeight: 21.7, color: muted },
   }[v];
   return <Text onPress={onPress} numberOfLines={numberOfLines} style={[base, color ? { color } : null, style]}>{children}</Text>;
+}
+
+/** A box filled with a v7 gradient. Bold themes add a soft glow, drawn with an SVG radial gradient. */
+export function GradBox({ g, style, children }: { g: Grad; style?: StyleProp<ViewStyle>; children?: React.ReactNode }) {
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const glow = g.g;
+  let xml = '';
+  if (glow && box) {
+    const cx = glow.x * box.w, cy = glow.y * box.h;
+    const far = Math.max(Math.hypot(cx, cy), Math.hypot(box.w - cx, cy), Math.hypot(cx, box.h - cy), Math.hypot(box.w - cx, box.h - cy));
+    xml = `<svg viewBox="0 0 ${box.w} ${box.h}"><defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${far * glow.r}"><stop offset="0" stop-color="${glow.c}"/><stop offset="1" stop-color="${glow.c}" stop-opacity="0"/></radialGradient></defs><rect width="${box.w}" height="${box.h}" fill="url(#g)"/></svg>`;
+  }
+  return (
+    <LinearGradient {...gradProps(g)} style={[{ overflow: 'hidden' }, style]} onLayout={glow ? (e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }) : undefined}>
+      {xml && box ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}><SvgXml xml={xml} width={box.w} height={box.h} /></View> : null}
+      {children}
+    </LinearGradient>
+  );
 }
 
 /* ---------- screen ---------- */
@@ -64,9 +88,11 @@ export function Round({ icon, onPress, label, size = 42, bg }: { icon: string; o
 /* ---------- buttons ---------- */
 type BK = 'primary' | 'light' | 'ghost' | 'danger';
 export function Btn({ label, onPress, kind = 'primary', icon, disabled, small, style, arrow }: { label: string; onPress: () => void; kind?: BK; icon?: string; disabled?: boolean; small?: boolean; style?: StyleProp<ViewStyle>; arrow?: boolean }) {
-  const C = useColors();
-  const bg = disabled ? C.primaryOff : kind === 'primary' ? C.primary : kind === 'light' ? C.tint : kind === 'danger' ? 'transparent' : 'transparent';
-  const fg = disabled ? (C.dark ? C.muted : '#FFFFFF') : kind === 'primary' ? C.onPrimary : kind === 'danger' ? C.danger : kind === 'light' ? C.tintText : C.text;
+  const C = useColors(), ink = useContext(Ink);
+  // on a filled colour card (bold themes) the main button turns white so it still stands out
+  const onFill = !!ink?.fill && kind === 'primary';
+  const bg = disabled ? C.primaryOff : onFill ? '#FFFFFF' : kind === 'primary' ? C.primary : kind === 'light' ? C.tint : 'transparent';
+  const fg = disabled ? C.primaryOffText : onFill ? C.primary : kind === 'primary' ? C.onPrimary : kind === 'danger' ? C.danger : kind === 'light' ? C.tintText : ink ? ink.text : C.text;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', justifyContent: small ? 'center' : arrow ? 'space-between' : 'center', alignSelf: small ? 'flex-start' : 'stretch',
@@ -89,9 +115,9 @@ export function Card({ children, style, onPress }: { children: React.ReactNode; 
 export function TCard({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const C = useColors();
   return (
-    <LinearGradient colors={C.tcard} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.dark ? 'rgba(255,255,255,0.06)' : 'rgba(22,37,64,0.06)' }, style]}>
-      {children}
-    </LinearGradient>
+    <GradBox g={C.tcardG} style={[{ borderRadius: 20, padding: 18 }, style]}>
+      <Ink.Provider value={{ text: C.tcardText, muted: C.tcardMuted, fill: C.fill }}>{children}</Ink.Provider>
+    </GradBox>
   );
 }
 export function Sq({ icon, bg, color, size = 40, children }: { icon?: string; bg?: string; color?: string; size?: number; children?: React.ReactNode }) {
@@ -145,8 +171,9 @@ export function Seg<T extends string>({ options, value, onChange, style }: { opt
     <View style={[{ flexDirection: 'row', backgroundColor: C.seg, borderRadius: 100, padding: 4 }, style]}>
       {options.map(([k, l]) => (
         <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: value === k }} onPress={() => onChange(k)}
-          style={{ flex: 1, minHeight: 38, borderRadius: 100, alignItems: 'center', justifyContent: 'center', backgroundColor: value === k ? C.segOn : 'transparent' }}>
-          <Text style={{ fontFamily: F.med, fontSize: 14, color: value === k ? C.text : C.muted }}>{l}</Text>
+          style={[{ flex: 1, minHeight: 38, borderRadius: 100, alignItems: 'center', justifyContent: 'center', backgroundColor: value === k ? C.segOn : 'transparent' },
+            value === k ? { shadowColor: '#000', shadowOpacity: C.dark ? 0.5 : 0.15, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 } : null]}>
+          <Text style={{ fontFamily: F.med, fontSize: 13.5, color: value === k ? C.text : C.segText }}>{l}</Text>
         </Pressable>
       ))}
     </View>

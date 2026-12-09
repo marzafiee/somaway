@@ -14,7 +14,7 @@ export function defaults(): State {
   };
 }
 
-/** Sena's demo week on a given day */
+/** Efua's demo week on a given day */
 export function demoState(day: DemoDay): State {
   return { ...defaults(), ...demoPatch(day) };
 }

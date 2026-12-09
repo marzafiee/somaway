@@ -15,9 +15,10 @@ import { QuickCheckin } from '../src/ui/quick';
 import Today from '../src/screens/Today';
 import Week from '../src/screens/Week';
 import Body from '../src/screens/Body';
+import Friends from '../src/screens/Friends';
 
 type Tab = 'today' | 'week' | 'body' | 'friends';
-const TABS: [Tab, string, string][] = [['today', 'Today', 'home'], ['week', 'Week', 'cal'], ['body', 'Body', 'heart']];
+const TABS: [Tab, string, string][] = [['today', 'Today', 'home'], ['week', 'Week', 'cal'], ['body', 'Body', 'heart'], ['friends', 'Friends', 'people']];
 
 export default function Home() {
   const s = useStore(), C = useColors(), ins = useSafeAreaInsets();
@@ -42,35 +43,46 @@ export default function Home() {
 
   return (
     <Screen below={
-      <>
-        <Pressable accessibilityRole="button" accessibilityLabel="Add" onPress={() => setAdd(true)}
-          style={({ pressed }) => ({ position: 'absolute', right: 20, bottom: ins.bottom + 78, width: 58, height: 58, borderRadius: 29, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1, elevation: 4, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } })}>
-          <Icon name="plus" size={26} color="#FFFFFF" />
-        </Pressable>
-        <View style={{ flexDirection: 'row', backgroundColor: C.tab, borderTopWidth: 1, borderColor: C.border, paddingTop: 8, paddingBottom: ins.bottom + 8 }}>
-          {TABS.map(([k, l, ic]) => (
-            <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4 }}>
-              <View style={{ paddingHorizontal: 16, paddingVertical: 4, borderRadius: 100, backgroundColor: tab === k ? C.tint : 'transparent' }}><Icon name={ic} size={22} color={tab === k ? C.text : C.muted} />{k === 'friends' && unread ? <View accessibilityLabel="New messages" style={{ position: 'absolute', top: 2, right: 12, width: 10, height: 10, borderRadius: 5, backgroundColor: '#D2463C', borderWidth: 2, borderColor: C.tab }} /> : null}</View>
-              <Text style={{ fontFamily: F.med, fontSize: 12, color: tab === k ? C.text : C.muted }}>{l}</Text>
+      <View style={{ flexDirection: 'row', backgroundColor: C.tab, borderTopWidth: 1, borderColor: C.tabBorder, paddingTop: 7, paddingHorizontal: 6, paddingBottom: Math.max(ins.bottom - 7, 10) }}>
+        {TABS.map(([k, l, ic], i) => (
+          <React.Fragment key={k}>
+            {i === 2 ? (
+              <View style={{ flex: 1, alignItems: 'center' }}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Check in or add something" onPress={() => setAdd(true)} hitSlop={4}
+                  style={({ pressed }) => ({ position: 'absolute', top: -30, width: 58, height: 58, borderRadius: 29, borderWidth: 4, borderColor: C.plusRing, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }],
+                    shadowColor: '#14224F', shadowOpacity: 0.28, shadowRadius: 9, shadowOffset: { width: 0, height: 8 }, elevation: 6 })}>
+                  <Icon name="plus" size={26} color={C.onPrimary} />
+                </Pressable>
+              </View>
+            ) : null}
+            <Pressable accessibilityRole="tab" accessibilityLabel={l} accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ flex: 1, alignItems: 'center', gap: 3, paddingTop: 2, minHeight: 42 }}>
+              <View>
+                <Icon name={ic} size={23} color={tab === k ? C.tabOnIcon : C.tabOff} />
+                {k === 'friends' && unread ? <View accessibilityLabel="New messages" style={{ position: 'absolute', top: -1, right: -3, width: 9, height: 9, borderRadius: 5, backgroundColor: '#D2463C', borderWidth: 1.5, borderColor: C.tab }} /> : null}
+              </View>
+              <Text style={{ fontFamily: tab === k ? F.med : F.body, fontSize: 12, color: tab === k ? C.tabOn : C.tabOff }}>{l}</Text>
             </Pressable>
-          ))}
-        </View>
-      </>
+          </React.Fragment>
+        ))}
+      </View>
     }>
       <View style={{ paddingBottom: 90 }}>
-        {tab === 'week' ? <Week s={s} view={view} setView={setView} /> : tab === 'body' ? <Body s={s} onMenu={() => setMenu(true)} /> : <Today s={s} onMenu={() => setMenu(true)} />}
+        {tab === 'today' ? <Today s={s} onMenu={() => setMenu(true)} /> : tab === 'week' ? <Week s={s} view={view} setView={setView} /> : tab === 'body' ? <Body s={s} onMenu={() => setMenu(true)} /> : <Friends s={s} onMenu={() => setMenu(true)} />}
       </View>
 
       <Sheet visible={add} onClose={() => setAdd(false)} title="Add">
-        <View style={{ backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 20, padding: 16, marginBottom: 8 }}>
+        <View style={{ backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 20, padding: 16 }}>
           <QuickCheckin s={s} inSheet onDone={() => setAdd(false)} />
         </View>
-        <Row icon="cal" title="Check in for another day" sub="Missed a day? Add it" onPress={() => go('/checkin?pick=1')} />
-        <Txt v="kicker" style={{ marginTop: 12, marginBottom: 10 }}>Add to your week</Txt>
+        <Pressable accessibilityRole="button" onPress={() => go('/checkin?pick=1')} style={{ alignSelf: 'center', paddingVertical: 12, marginTop: 2 }}>
+          <Txt v="med" style={{ fontSize: 13, textDecorationLine: 'underline' }}>Check in for another day</Txt>
+        </Pressable>
+        <Txt v="sec" style={{ marginTop: 4, marginBottom: 10, fontFamily: F.body, fontSize: 15 }}>Add to your week</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {[['shift', 'Shift', 'shift'], ['deadline', 'Deadline', 'flag'], ['activity', 'Activity', 'star'], ['other', 'Other', 'cal']].map(([t, l, ic]) => (
-            <Pressable key={t} accessibilityRole="button" onPress={() => go(`/edit?type=${t}`)} style={({ pressed }) => ({ width: '48%', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 17, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, opacity: pressed ? 0.8 : 1 })}>
-              <Icon name={ic} size={20} color={C.text} /><Txt v="med">{l}</Txt>
+          {[['shift', 'Shift', 'shift'], ['deadline', 'Deadline', 'flag'], ['class', 'Class', 'book'], ['activity', 'Activity', 'star']].map(([t, l, ic]) => (
+            <Pressable key={t} accessibilityRole="button" onPress={() => go(t === 'class' ? '/profile' : `/edit?type=${t}`)} style={({ pressed }) => ({ width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 56, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, opacity: pressed ? 0.8 : 1 })}>
+              <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' }}><Icon name={ic} size={18} color={C.tintText} /></View>
+              <Txt v="body">{l}</Txt>
             </Pressable>
           ))}
         </View>
@@ -85,8 +97,9 @@ export default function Home() {
         <Row icon="star" title="Extracurriculars" onPress={() => go('/list?kind=activities')} />
         <Txt v="kicker" style={{ marginTop: 10, marginBottom: 8 }}>People</Txt>
         <Row icon="user" title="Supervisors" badge={s.sups.length || undefined} onPress={() => go('/profile')} />
+        <Row icon="people" title="Friends and groups" onPress={() => { setMenu(false); setTab('friends'); }} />
         <Txt v="kicker" style={{ marginTop: 10, marginBottom: 8 }}>App</Txt>
-        <Row icon="palette" title="Theme" sub={pal} onPress={() => go('/settings')} />
+        <Row icon="palette" title="Theme" sub={pal} onPress={() => go('/themes')} />
         <Row icon="sliders" title="Settings" onPress={() => go('/settings')} />
         <Row icon="book" title="How SomaWay works" onPress={() => go('/learn/about')} />
         <Txt v="small" style={{ textAlign: 'center', marginTop: 10 }}>SomaWay 1.0 · made by SomaLab{s.demo ? ' · Demo week' : ''}</Txt>

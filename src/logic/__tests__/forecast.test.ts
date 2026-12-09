@@ -85,7 +85,7 @@ describe('changes to the forecast', () => {
   });
 });
 
-describe("Sena's demo week", () => {
+describe("Efua's demo week", () => {
   it('opens on Sunday 22 November and plans the week ahead', () => {
     const s = demoState('sun');
     expect(todayIso(s)).toBe('2026-11-22');
