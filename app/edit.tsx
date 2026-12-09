@@ -1,0 +1,132 @@
+import React, { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useColors } from '../src/theme';
+import { Btn, Card, Chip, Chips, Field, Header, OwnChip, PickRow, Round, Screen, Sec, Seg, Sheet, TimeSheet, Toggle, Txt, toast } from '../src/ui/kit';
+import { addDays, dLabel, dNum, durM, fmtH, FULL, wdOf, weekIsos, wkOf, wkRange, tkey } from '../src/logic/dates';
+import { todayIso, TYPE_LABEL } from '../src/logic/forecast';
+import { deleteItem, newSupId, saveItem, saveSup, useStore } from '../src/store';
+import type { Item, ItemType, Rem } from '../src/logic/types';
+
+const REM_T: [Rem, string][] = [['none', 'None'], ['start', 'At start'], ['30m', '30 min before'], ['1h', '1 hour before'], ['morning', 'Morning of']];
+const REM_D: [Rem, string][] = [['none', 'None'], ['morning', 'Morning of'], ['1d', '1 day before'], ['2d', '2 days before']];
+const HINT: Record<string, string> = { shift: 'Shifts count the most toward your forecast.', deadline: 'Counts toward your forecast until you tick it off.', activity: 'Counts toward your forecast, a little less than a shift.', other: 'Counts a little toward your forecast.', rest: 'Rest makes a day a little lighter.' };
+
+export default function Edit() {
+  const s = useStore(), C = useColors();
+  const p = useLocalSearchParams<{ id?: string; type?: string; iso?: string }>();
+  const ti = todayIso(s);
+  const old = p.id ? s.items.find((i) => i.id === +p.id!) : undefined;
+  const [type, setType] = useState<ItemType>(old ? old.type : ((p.type as ItemType) || 'shift'));
+  const places = useMemo(() => Array.from(new Set([...s.sups.map((x) => x.place), ...s.items.filter((i) => i.type === 'shift').map((i) => i.title)].filter(Boolean))), [s.sups, s.items]);
+  const [f, setF] = useState<Item>(() => old ? { ...old, date: old.repeat && p.iso ? p.iso : old.date } : {
+    id: 0, type: (p.type as ItemType) || 'shift', title: (p.type || 'shift') === 'shift' ? places[0] || '' : '', date: p.iso && p.iso >= ti ? p.iso : ti,
+    start: (p.type || 'shift') === 'shift' ? '12:00 PM' : '', end: (p.type || 'shift') === 'shift' ? '4:30 PM' : '', due: '', repeat: (p.type || 'shift') === 'shift',
+    sup: s.sups[0]?.id, rem: (p.type || 'shift') === 'deadline' ? '1d' : (p.type || 'shift') === 'shift' ? '1h' : 'none', course: '',
+  });
+  const [wk, setWk] = useState(wkOf(f.date));
+  const [pick, setPick] = useState<null | 'start' | 'end' | 'due'>(null);
+  const [scope, setScope] = useState<null | 'save' | 'delete'>(null);
+  const [newSup, setNewSup] = useState(false), [sn, setSn] = useState(''), [sr, setSr] = useState('');
+  const set = (x: Partial<Item>) => setF({ ...f, ...x });
+  const chType = (t: ItemType) => { setType(t); set({ type: t, repeat: t === 'shift' || t === 'activity' ? f.repeat : false, rem: t === 'deadline' ? '1d' : t === 'shift' ? '1h' : 'none', title: t === 'shift' && !f.title ? places[0] || '' : f.title, start: t === 'deadline' ? '' : f.start, end: t === 'deadline' ? '' : f.end }); };
+  const isRep = !!(old && old.repeat && p.iso);
+  const m = durM(f.start, f.end);
+  const bad = type !== 'deadline' && f.start && f.end && tkey(f.end)! <= tkey(f.start)! ? 'Ends before it starts. Overnight? Split it into two.' : '';
+  const ok = !!f.title.trim() && !bad && (type !== 'shift' || (!!f.start && !!f.end));
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
+  const doSave = (sc: 'all' | 'one') => {
+    const it: Item = { ...f, type, title: f.title.trim(), repeat: type === 'deadline' ? false : f.repeat };
+    if (old && old.repeat && sc === 'all' && wdOf(f.date) === wdOf(old.date)) it.date = old.date;   // keep the series start
+    if (type !== 'deadline') { delete it.due; delete it.course; delete it.done; }
+    if (type === 'deadline') { delete it.start; delete it.end; }
+    if (type !== 'shift') delete it.sup;
+    saveItem(it, sc, p.iso);
+    toast(old ? 'Saved' : `${TYPE_LABEL[type]} added to ${FULL[wdOf(it.date)]}`);
+    close();
+  };
+  const doDelete = (sc: 'all' | 'one') => { if (!old) return; deleteItem(old.id, sc, p.iso); toast(sc === 'one' ? `Removed from ${dLabel(p.iso!)}` : 'Deleted'); close(); };
+  const remOpts = type === 'deadline' ? REM_D : REM_T;
+
+  return (
+    <Screen footer={<>
+      <Btn label="Save" disabled={!ok} onPress={() => (isRep ? setScope('save') : doSave('all'))} />
+      {old ? <Btn kind="danger" style={{ marginTop: 6 }} label="Delete" onPress={() => (isRep ? setScope('delete') : doDelete('all'))} /> : null}
+    </>}>
+      <Header title={`${old ? 'Edit' : 'Add'} ${TYPE_LABEL[type].toLowerCase()}`} />
+      {!old ? <Seg style={{ marginBottom: 16 }} options={[['shift', 'Shift'], ['deadline', 'Deadline'], ['activity', 'Activity'], ['other', 'Other']]} value={type === 'rest' ? 'other' : type} onChange={(t) => chType(t as ItemType)} /> : null}
+
+      {type === 'shift' ? (
+        <>
+          <Field label="Place" value={f.title} onChange={(t) => set({ title: t })} placeholder="e.g. Ashesi Shop" />
+          {places.length > 1 || (places.length === 1 && places[0] !== f.title) ? <Chips style={{ marginTop: -6, marginBottom: 8 }}>{places.map((x) => <Chip key={x} small label={x} on={f.title === x} onPress={() => set({ title: x })} />)}</Chips> : null}
+          <Txt v="kicker" style={{ marginBottom: 8 }}>Supervisor</Txt>
+          <Chips>
+            {s.sups.map((x) => <Chip key={x.id} label={x.name} on={f.sup === x.id} onPress={() => set({ sup: f.sup === x.id ? undefined : x.id })} />)}
+            <Chip label="New" icon="plus" onPress={() => { setSn(''); setSr(''); setNewSup(true); }} />
+          </Chips>
+          <Txt v="small" style={{ marginBottom: 10 }}>We'll address messages about this shift to them.</Txt>
+        </>
+      ) : (
+        <Field label="Name" value={f.title} onChange={(t) => set({ title: t })} placeholder={type === 'deadline' ? 'e.g. Statistics quiz' : type === 'activity' ? 'e.g. Choir rehearsal' : 'e.g. Hall meeting'} />
+      )}
+      {type === 'deadline' ? (
+        <>
+          <Txt v="kicker" style={{ marginBottom: 8 }}>Course<Txt v="small"> · Optional</Txt></Txt>
+          <Chips>{s.courses.map((c) => <Chip key={c} label={c} on={f.course === c} onPress={() => set({ course: f.course === c ? '' : c })} />)}{f.course && !s.courses.includes(f.course) ? <Chip label={f.course} on /> : null}<OwnChip label="Add course" placeholder="e.g. Statistics" onAdd={(c) => set({ course: c })} /></Chips>
+        </>
+      ) : null}
+
+      <Sec title="Date" style={{ marginTop: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+          <Round icon="chevL" size={34} label="Earlier week" onPress={() => setWk(addDays(wk, -7))} />
+          <Txt v="med" style={{ flex: 1, textAlign: 'center' }}>{wkRange(wk)}</Txt>
+          <Round icon="chevR" size={34} label="Later week" onPress={() => setWk(addDays(wk, 7))} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 5 }}>
+          {weekIsos(wk).map((d) => { const on = d === f.date; return (
+            <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => set({ date: d })} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primary : C.surface }}>
+              <Txt v="small" color={on ? '#FFFFFF' : C.muted} style={{ fontSize: 12 }}>{wdOf(d)}</Txt>
+              <Txt v="med" color={on ? '#FFFFFF' : d < ti ? C.muted : C.text}>{dNum(d)}</Txt>
+            </Pressable>); })}
+        </View>
+        {isRep ? <Txt v="small" style={{ marginTop: 8 }}>Editing {dLabel(p.iso!)}. You'll pick this week only or every week when you save.</Txt> : null}
+      </Sec>
+
+      {type === 'deadline' ? (
+        <Sec title="Due at"><View style={{ flexDirection: 'row' }}><PickRow label="Time" value={f.due || 'No set time'} onPress={() => setPick('due')} /></View></Sec>
+      ) : (
+        <Sec title={type === 'shift' ? 'Time' : 'Time · optional'}>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <PickRow label="Starts" value={f.start} placeholder="Pick a time" onPress={() => setPick('start')} />
+            <PickRow label="Ends" value={f.end} placeholder="Pick a time" onPress={() => setPick('end')} />
+          </View>
+          {bad ? <Txt v="small" color={C.danger} style={{ marginTop: 6 }}>{bad}</Txt> : m ? <Txt v="small" style={{ marginTop: 6 }}>{fmtH(m / 60)}</Txt> : null}
+        </Sec>
+      )}
+      {type !== 'deadline' ? <Sec title="Repeats"><Seg options={[['yes', 'Every week'], ['no', "Doesn't repeat"]]} value={f.repeat ? 'yes' : 'no'} onChange={(v) => set({ repeat: v === 'yes' })} /></Sec> : null}
+      <Sec title="Remind me"><Chips>{remOpts.map(([k, l]) => <Chip key={k} small label={l} on={(f.rem || 'none') === k} onPress={() => set({ rem: k })} />)}</Chips></Sec>
+      {type === 'deadline' && old ? (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+          <View style={{ flex: 1 }}><Txt v="med">Done</Txt><Txt v="small">Done deadlines stop counting toward your forecast.</Txt></View>
+          <Toggle label="Done" value={!!f.done} onChange={(v) => set({ done: v })} />
+        </Card>
+      ) : null}
+      <Txt v="small" style={{ marginTop: 12 }}>{HINT[type]}</Txt>
+
+      <TimeSheet visible={!!pick} title={pick === 'due' ? 'Due at' : pick === 'start' ? 'Starts' : 'Ends'} value={pick ? (f[pick] || (pick === 'due' ? '11:59 PM' : pick === 'end' && f.start ? f.start : '9:00 AM')) : ''}
+        presets={pick === 'due' ? ['9:00 AM', '12:00 PM', '5:00 PM', '11:59 PM'] : undefined} allowNone={pick === 'due' || type !== 'shift'} noneLabel={pick === 'due' ? 'No set time' : 'No time'}
+        onClose={() => setPick(null)} onDone={(t) => pick && set({ [pick]: t } as Partial<Item>)} />
+      <Sheet visible={!!scope} onClose={() => setScope(null)} title={scope === 'delete' ? 'Delete which?' : 'Change which?'} sub={`${f.title || TYPE_LABEL[type]} repeats every ${FULL[wdOf(old?.date || f.date)]}.`}>
+        <Btn label={`Just ${p.iso ? dLabel(p.iso) : 'this one'}`} onPress={() => { const sc = scope; setScope(null); sc === 'delete' ? doDelete('one') : doSave('one'); }} />
+        <Btn kind="light" style={{ marginTop: 10 }} label={scope === 'delete' ? 'This and every week after' : 'Every week'} onPress={() => { const sc = scope; setScope(null); sc === 'delete' ? doDelete('all') : doSave('all'); }} />
+      </Sheet>
+      <Sheet visible={newSup} onClose={() => setNewSup(false)} title="Add supervisor">
+        <Field label="Name" value={sn} onChange={setSn} placeholder="e.g. Mrs. Boateng" />
+        <Field label="Role" opt value={sr} onChange={setSr} placeholder="e.g. Shift supervisor" />
+        <Btn label="Save" disabled={!sn.trim()} onPress={() => { const id = newSupId(s); saveSup({ id, name: sn.trim(), role: sr.trim() || 'Supervisor', place: f.title.trim(), phone: '', pr: 'they', ob: 'them' }); set({ sup: id }); setNewSup(false); }} />
+        <Txt v="small" style={{ marginTop: 10 }}>Add their WhatsApp number later in Profile, so messages open straight in their chat.</Txt>
+      </Sheet>
+    </Screen>
+  );
+}
