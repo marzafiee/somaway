@@ -11,6 +11,8 @@ export function defaults(): State {
     remind: { sun: true, mon: true, pm: false, items: true, fc: true }, times: { sun: '7:00 PM', mon: '7:30 AM', pm: '3:00 PM' }, notifOK: false,
     myWords: [], myTags: [], courses: [], fcAdj: {}, fcSug: null, mm: {}, nv: {}, nvNote: {}, helped: [], reqs: [], planned: {},
     moments: [], groups: [], friends: [], freq: [], sent: [], chats: {}, unread: {}, react: {}, typing: null, seenTips: [],
+    // feat/checkin-v7
+    naps: {}, rested: {},
   };
 }
 

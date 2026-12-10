@@ -10,6 +10,7 @@ import { BL, bodyOf, fwOf, headacheCount } from '../../src/logic/body';
 import { ARTS } from '../../src/logic/content';
 import { fcFit, fcKeep, fcUndo, fcYes, reqFor, useStore } from '../../src/store';
 import { supName } from '../../src/screens/Today';
+import { PastDayFeel } from '../../src/ui/pastday';
 
 export default function Day() {
   const s = useStore(), C = useColors();
@@ -30,6 +31,7 @@ export default function Day() {
     <Screen>
       <Header title={day} />
       <Txt v="kicker">{dLong(iso)}{rel}</Txt>
+      <PastDayFeel s={s} iso={iso} />
       <TCard style={{ marginTop: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <WxTile w={w} size={64} />
@@ -93,8 +95,7 @@ export default function Day() {
       {past ? (
         <Card style={{ marginTop: 12 }}>
           <Txt v="med">{dLabel(iso)} has passed</Txt>
-          <Txt v="small" style={{ marginTop: 4 }}>The forecast said {w}.{b && b.en != null ? ` Your energy was ${BL[b.en]}.` : ' You did not check in that day.'}{fwOf(b).length ? ` You felt ${andJ(fwOf(b))}.` : ''}</Txt>
-          {!b || b.en == null ? <Btn small kind="light" style={{ marginTop: 10 }} label="Add a check-in for that day" onPress={() => router.push(`/checkin?iso=${iso}`)} /> : null}
+          <Txt v="small" style={{ marginTop: 4 }}>The forecast said {w}.{b && b.en != null ? ` Your energy was ${BL[b.en]}.` : ''}{fwOf(b).length ? ` You felt ${andJ(fwOf(b))}.` : ''}</Txt>
         </Card>
       ) : tooEarly ? (
         <Card style={{ marginTop: 12 }}>
