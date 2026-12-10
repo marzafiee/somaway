@@ -106,7 +106,7 @@ function DayPanel({ s, iso, onDone }: { s: State; iso: string; onDone: () => voi
     if (isT) {
       const r = quickCheckin(ti, en, s.demo ? DEMO_CLOCK[s.demoDay] : nowT(), s.demo ? DEMO_SLEEP[s.demoDay] : null);
       toast(r === 'new' ? `Checked in · ${BL[en]}` : r === 'changed' ? `Energy changed to ${BL[en]}` : r === 'same' ? `Still ${BL[en]}. Saved.` : `Check-in added · ${BL[en]}`);
-    } else toast(`${setDayEnergy(iso, en) ? 'Changed' : 'Saved'} for ${full} · ${BL[en]}`);
+    } else toast(setDayEnergy(iso, en));
     onDone();
   };
   const more = () => { onDone(); router.push((isT ? '/checkin?again=1' : `/checkin?iso=${iso}${last ? `&idx=${E.length - 1}` : ''}`) as never); };
