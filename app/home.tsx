@@ -3,14 +3,14 @@ import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { F, useColors } from '../src/theme';
-import { Btn, Row, Screen, Sheet, Txt, toast } from '../src/ui/kit';
-import { Avatar, WxTile } from '../src/ui/parts';
+import { Btn, Screen, Sheet, Txt, toast } from '../src/ui/kit';
+import { WxTile } from '../src/ui/parts';
+import { Menu } from '../src/ui/menu';
 import { Icon } from '../src/ui/icons';
 import { fcKeep, fcShown, fcYes, useStore } from '../src/store';
 import { FULL, fmtH, wdOf } from '../src/logic/dates';
-import { clsH, hours, shiftOn, todayIso, live } from '../src/logic/forecast';
+import { clsH, hours, shiftOn } from '../src/logic/forecast';
 import { lwRows } from '../src/logic/body';
-import { PALETTES } from '../src/theme';
 import { QuickCheckin } from '../src/ui/quick';
 import Today from '../src/screens/Today';
 import Week from '../src/screens/Week';
@@ -33,12 +33,9 @@ export default function Home() {
     if (g && g.status === 'pending' && (!g.shown || p.sug) && tab === 'today') { const t = setTimeout(() => { setSug(true); fcShown(); }, 500); return () => clearTimeout(t); }
   }, [g?.iso, g?.status, p.sug, tab]);
   if (!s.onboarded) return null;
-  const ti = todayIso(s);
   const go = (u: string) => { setAdd(false); setMenu(false); setTimeout(() => router.push(u as never), 60); };
   const src = g ? lwRows(s).find((r) => r.iso === g.src) : null;
   const ctx = g ? (() => { const sh = !!shiftOn(s, g.iso), c = clsH(s, g.iso) > 0; return sh && c ? 'class straight into your shift' : sh ? 'a shift' : fmtH(hours(s, g.iso)) + ' busy'; })() : '';
-  const todo = s.items.filter((i) => i.type === 'deadline' && live(i) && i.date >= ti).length;
-  const pal = PALETTES.find((x) => x.id === s.pal)?.name || 'Midnight';
   const unread = Object.values(s.unread || {}).reduce((a, b) => a + b, 0);
 
   return (
@@ -85,22 +82,7 @@ export default function Home() {
         </View>
       </Sheet>
 
-      <Sheet visible={menu} onClose={() => setMenu(false)} title="SomaWay">
-        <Row sq={<Avatar name={s.name} />} title={s.name || 'You'} sub={`${s.username ? '@' + s.username + ' · ' : ''}Your profile`} onPress={() => go('/profile')} />
-        <Txt v="kicker" style={{ marginTop: 10, marginBottom: 8 }}>Your plans</Txt>
-        <Row icon="send" title="Your requests" badge={s.reqs.length || undefined} onPress={() => go('/list?kind=requests')} />
-        <Row icon="flag" title="Deadlines" badge={todo || undefined} onPress={() => go('/list?kind=deadlines')} />
-        <Row icon="shift" title="Shifts" badge={s.items.filter((i) => i.type === 'shift' && i.repeat && !i.until).length || undefined} onPress={() => go('/list?kind=shifts')} />
-        <Row icon="star" title="Extracurriculars" onPress={() => go('/list?kind=activities')} />
-        <Txt v="kicker" style={{ marginTop: 10, marginBottom: 8 }}>People</Txt>
-        <Row icon="user" title="Supervisors" badge={s.sups.length || undefined} onPress={() => go('/profile')} />
-        <Row icon="people" title="Friends and groups" onPress={() => { setMenu(false); setTab('friends'); }} />
-        <Txt v="kicker" style={{ marginTop: 10, marginBottom: 8 }}>App</Txt>
-        <Row icon="palette" title="Theme" sub={pal} onPress={() => go('/themes')} />
-        <Row icon="sliders" title="Settings" onPress={() => go('/settings')} />
-        <Row icon="book" title="How SomaWay works" onPress={() => go('/learn/about')} />
-        <Txt v="small" style={{ textAlign: 'center', marginTop: 10 }}>SomaWay 1.0 · made by SomaLab{s.demo ? ' · Demo week' : ''}</Txt>
-      </Sheet>
+      <Menu s={s} open={menu} onClose={() => setMenu(false)} go={go} onTab={(k) => { setMenu(false); setTab(k); }} />
 
       <Sheet visible={sug && !!g && g.status === 'pending'} onClose={() => setSug(false)} title={g ? `Update ${FULL[wdOf(g.iso)]}'s forecast?` : ''}>
         {g ? <>
