@@ -170,3 +170,15 @@ export function nfmMsg(kind: TipKind, picked: string[]) {
   if (kind === 'night' && picked.includes("I can't sleep that early")) return "Got it. We'll suggest a later time, or a short rest in the day.";
   return "Thanks. We'll suggest something else next time.";
 }
+/** What a tip reminder says and when it goes off (day + minutes), from its key and the time she picked */
+export function tipRemNote(s: State, k: string, time: string) {
+  const m = tkey(time);
+  if (m == null) return null;
+  const night = k.startsWith('night-'), d = k.slice(k.indexOf('-') + 1);
+  if (night) return { title: 'Lights out soon', body: `Lights out by ${fromKey(lightsOut(s, d).t)} tonight. Phone across the room helps.`, iso: m < 12 * 60 ? d : addDays(d, -1), min: m };
+  return { title: 'Step outside for a bit', body: 'Daylight and a short walk help you feel more awake.', iso: d, min: m };
+}
+/** Every tip reminder she set, so they can be added back when reminders are rebuilt */
+export function tipRems(s: State) {
+  return Object.entries(s.tipRem || {}).map(([k, t]) => tipRemNote(s, k, t)).filter((x): x is NonNullable<ReturnType<typeof tipRemNote>> => !!x);
+}

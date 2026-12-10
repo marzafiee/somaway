@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { learnRow, lightsOut, nfmMsg, nfmToggle, remOpts, tipList, tipView, todayTip, todayTips } from '../content';
+import { learnRow, lightsOut, nfmMsg, nfmToggle, remOpts, tipList, tipRems, tipView, todayTip, todayTips } from '../content';
 import { defaults, demoState } from '../state';
 import type { State } from '../types';
 
@@ -83,5 +83,16 @@ describe('one tip on a heavy day', () => {
     expect(nfmToggle('rest', [2], 0)).toEqual([0]);
     expect(nfmToggle('night', [0], 0)).toEqual([]);
     expect(nfmMsg('night', ["I can't sleep that early"])).toBe("Got it. We'll suggest a later time, or a short rest in the day.");
+  });
+});
+
+describe('tip reminders', () => {
+  it('goes off the night before for lights out, and stays on the phone', () => {
+    const s = demoState('mon');
+    s.tipRem = { 'night-2026-11-24': '10:30 PM', 'rest-2026-11-23': '11:30 AM' };
+    expect(tipRems(s)).toEqual([
+      { title: 'Lights out soon', body: 'Lights out by 11:30 PM tonight. Phone across the room helps.', iso: '2026-11-23', min: 22 * 60 + 30 },
+      { title: 'Step outside for a bit', body: 'Daylight and a short walk help you feel more awake.', iso: '2026-11-23', min: 11 * 60 + 30 },
+    ]);
   });
 });

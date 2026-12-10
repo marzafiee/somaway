@@ -2,15 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { F, mix, useColors } from '../theme';
-import { Btn, Card, Row, Sec, Sheet, Sq, TCard, Txt } from '../ui/kit';
-import { Avatar, HScroll, Initials, WeekStrip, WxTile } from '../ui/parts';
+import { Btn, Card, Row, Sec, Sheet, TCard, Txt } from '../ui/kit';
+import { Avatar, Initials, WeekStrip, WxTile } from '../ui/parts';
 import { Battery, Icon } from '../ui/icons';
 import { QuickCheckin } from '../ui/quick';
 import { addDays, dLong, FULL, fmtH, fmtSl, fmtT, partOfDay, wdOf } from '../logic/dates';
 import { bodyBump, checkedIn, energyNow, fc, fcBase, focusMon, hours, nowKey, sleepMin, stormDay, stormSub, todayIso } from '../logic/forecast';
 import { BL, bodyOf, enSub, entsOf, sleepSub, union } from '../logic/body';
 import { withNap } from '../logic/checkin';
-import { ARTS, TIPS } from '../logic/content';
+import { PickedRow, TryToday } from '../ui/tips';
+import { TourSpot } from '../ui/tour';
 import { PICS } from '../logic/pics';
 import type { Req, State, Weather } from '../logic/types';
 
@@ -156,13 +157,6 @@ export default function Today({ s, onMenu }: { s: State; onMenu: () => void }) {
     router.setParams({ ci: undefined });
   }, [q.ci]);
   const bump = bodyBump(s, ti), n = upNext(s), sd = stormDay(s);
-  const picks: { id: string; t: string; ic: string; c?: string; sub: string; go: string }[] = [];
-  const tips = TIPS.filter((t) => (t.id === 'again' ? ci : true));
-  const arts = ARTS.slice();
-  while (tips.length || arts.length) {
-    const t = tips.shift(); if (t) picks.push({ id: t.id, t: t.t, ic: t.ic, sub: 'Try it · 1 min', go: `/learn/${t.id}` });
-    const a = arts.shift(); if (a) picks.push({ id: a.id, t: a.t, ic: a.ic, c: a.c, sub: a.r, go: `/learn/${a.id}` });
-  }
   const last = s.moments[s.moments.length - 1];
 
   return (
@@ -173,6 +167,7 @@ export default function Today({ s, onMenu }: { s: State; onMenu: () => void }) {
           <Txt v="h1" style={{ marginTop: 4 }}>{partOfDay(nowKey(s))}{s.name ? `, ${s.name}` : ''}</Txt>
         </View>
         <Avatar name={s.name} size={44} onPress={onMenu} />
+        <TourSpot id="t-head" />
       </View>
 
       {!ci ? (
@@ -185,16 +180,14 @@ export default function Today({ s, onMenu }: { s: State; onMenu: () => void }) {
           <QuickCheckin s={s} inSheet start={addDays(ti, -1)} onDone={() => setYs(false)} />
         </View>
       </Sheet>
+      <TourSpot id="t-mid" fill={false} />
 
       {bump ? (
         <TCard style={{ marginTop: 12 }}>
           <Txt v="kicker">{fc(s, ti)}, not {fcBase(s, ti)}</Txt>
           <Txt v="title" style={{ marginTop: 8 }}>{fc(s, ti) === 'Stormy' ? 'Keep today light.' : 'Go easy tonight.'}</Txt>
           <Txt v="lead" style={{ marginTop: 4 }}>{bumpWhy(s, ti)}</Txt>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            <Btn small arrow label="What helps" onPress={() => router.push(`/learn/${(sleepMin(s) ?? 999) < 360 ? 'sleep' : 'empty'}`)} />
-            <Btn small kind="ghost" label="Why" onPress={() => router.push(`/day/${ti}`)} />
-          </View>
+          <TryToday s={s} iso={ti} />
         </TCard>
       ) : (
         <TCard style={{ marginTop: 12 }}>
@@ -204,6 +197,7 @@ export default function Today({ s, onMenu }: { s: State; onMenu: () => void }) {
           {n.btn ? <View style={{ marginTop: 12 }}><Btn small arrow kind={n.btn[2] ? 'light' : 'primary'} label={n.btn[0]} onPress={n.btn[1]} /></View> : null}
         </TCard>
       )}
+      <TourSpot id="t-end" fill={false} />
       {bump && sd && sd !== ti ? (
         <Row style={{ marginTop: 10 }} sq={<WxTile w="Stormy" size={40} />} title={`Your ${FULL[wdOf(sd)]} looks Stormy`} sub={`${fmtH(hours(s, sd))} busy · Plan it`} onPress={() => router.push(`/day/${sd}`)} />
       ) : null}
@@ -212,17 +206,7 @@ export default function Today({ s, onMenu }: { s: State; onMenu: () => void }) {
         <WeekStrip s={s} mon={focusMon(s)} today={ti} />
       </Sec>
 
-      <Sec title="Picked for your week">
-        <HScroll>
-          {picks.map((p) => (
-            <Pressable key={p.id} accessibilityRole="button" onPress={() => router.push(p.go as never)}
-              style={({ pressed }) => ({ width: 168, minHeight: 132, borderRadius: 18, padding: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, opacity: pressed ? 0.85 : 1, justifyContent: 'space-between' })}>
-              <Sq icon={p.ic} bg={p.c} color={p.c ? '#14224F' : undefined} size={36} />
-              <View style={{ marginTop: 10 }}><Txt v="med" style={{ fontSize: 14.5 }} numberOfLines={3}>{p.t}</Txt><Txt v="small" style={{ marginTop: 3 }}>{p.sub}</Txt></View>
-            </Pressable>
-          ))}
-        </HScroll>
-      </Sec>
+      <PickedRow s={s} />
 
       {/* friends parts wait for the first friend */}
       {s.friends.length ? (
