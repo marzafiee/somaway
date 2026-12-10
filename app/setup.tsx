@@ -1,130 +1,157 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Btn, Card, Chip, Chips, Field, Header, PickRow, Screen, Sec, TimeSheet, Toggle, Txt, Note } from '../src/ui/kit';
-import { DAYS, durM, fmtH, type Day } from '../src/logic/dates';
-import { finishSetup, update } from '../src/store';
+import { Btn, Chip, Chips, Field, Header, Row, Screen, Toggle, Txt, toast } from '../src/ui/kit';
+import { Icon } from '../src/ui/icons';
+import { TimeField, TimeHint, TimePicker, type TimePick } from '../src/ui/time';
+import { DAYS, fmtT, type Day } from '../src/logic/dates';
+import { EN_PRE, ST_PRE } from '../src/logic/time';
+import { checkAbout, checkClasses, checkShifts, hasPlace, wp0, type ClsDraft, type WpDraft } from '../src/logic/setup';
+import { finishOnboarding, useStore } from '../src/store';
 import { askPermission } from '../src/notify';
-import { useColors } from '../src/theme';
+import { F, useColors } from '../src/theme';
 
-interface Place { place: string; sup: string; role: string; phone: string; days: Day[]; start: string; end: string }
-const P0 = (): Place => ({ place: '', sup: '', role: '', phone: '', days: [], start: '12:00 PM', end: '4:30 PM' });
+// Set up from the v7 prototype. The sleep set up can slot its steps into STEPS later.
+const STEPS = ['about', 'shifts', 'classes', 'remind'] as const;
+type Step = (typeof STEPS)[number];
+type RemKey = 'sun' | 'mon' | 'items';
 
 export default function Setup() {
-  const C = useColors();
-  const [step, setStep] = useState(1);
-  const [name, setName] = useState('');
-  const [places, setPlaces] = useState<Place[]>([P0()]);
-  const [cls, setCls] = useState<{ days: Day[]; start: string; end: string }>({ days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], start: '8:00 AM', end: '11:00 AM' });
-  const [noCls, setNoCls] = useState(false);
-  const [rem, setRem] = useState({ sun: true, mon: true, pm: false, items: true, fc: true });
-  const [times, setTimes] = useState({ sun: '7:00 PM', mon: '7:30 AM', pm: '3:00 PM' });
-  const [pick, setPick] = useState<null | { title: string; value: string; set: (t: string) => void }>(null);
+  const C = useColors(), s = useStore();
+  const [step, setStep] = useState<Step>('about');
+  const [name, setName] = useState(s.name);
+  const [wps, setWps] = useState<WpDraft[]>([wp0()]);
+  const [cls, setCls] = useState<ClsDraft>({ days: [], start: '', end: '' });
+  const [rem, setRem] = useState({ sun: false, mon: false, items: false });
+  const [times, setTimes] = useState({ sun: '7:00 PM', mon: '7:30 AM' });
+  const [ok, setOk] = useState(s.notifOK);
+  const [pick, setPick] = useState<TimePick | null>(null);
 
-  const working = places.filter((p) => p.place.trim());
-  const setP = (i: number, x: Partial<Place>) => setPlaces(places.map((p, k) => (k === i ? { ...p, ...x } : p)));
-  const next = () => setStep(step === 1 && !working.length ? 3 : step + 1);
-  const back = () => (step === 1 ? router.back() : setStep(step === 3 && !working.length ? 1 : step - 1));
-  const done = async () => {
-    const ok = rem.sun || rem.mon || rem.pm || rem.items ? await askPermission() : false;
-    finishSetup({ name, places: working, classes: noCls || !cls.days.length ? null : cls, remind: rem, times });
-    update((d) => { d.notifOK = ok; });
+  const working = wps.some(hasPlace), many = wps.length > 1;
+  const setW = (i: number, x: Partial<WpDraft>) => setWps((p) => p.map((w, k) => (k === i ? { ...w, ...x } : w)));
+  const go = (x: Step) => { setPick(null); setStep(x); };
+  const back = () => {
+    if (step === 'about') return router.canGoBack() ? router.back() : router.replace('/welcome?s=hello');
+    go(step === 'remind' ? 'classes' : step === 'classes' && working ? 'shifts' : 'about');
+  };
+
+  const about = () => {
+    const r = checkAbout(name, wps);
+    if ('err' in r) return toast(r.err);
+    setWps(r.wps);
+    go(r.wps.some(hasPlace) ? 'shifts' : 'classes');
+  };
+  const shifts = () => { const e = checkShifts(wps); if (e) return toast(e); go('classes'); };
+  const noShifts = () => { setWps(wps.map((w) => ({ ...w, days: [], start: '', end: '' }))); go('classes'); };
+  const classes = () => { const e = checkClasses(cls); if (e) return toast(e); go('remind'); };
+  const noClasses = () => { setCls({ days: [], start: '', end: '' }); go('remind'); };
+  const togRem = async (k: RemKey) => {
+    if (rem[k]) return setRem({ ...rem, [k]: false });
+    if (!ok) {
+      const yes = await askPermission();
+      if (!yes) return toast('Okay, reminders stay off');
+      setOk(true);
+    }
+    setRem({ ...rem, [k]: true });
+  };
+  const done = () => {
+    finishOnboarding({ name, wps, cls: cls.days.length ? cls : null, remind: rem, times }, ok);
     router.replace('/home');
   };
-  const days = (v: Day[], set: (d: Day[]) => void) => <Chips>{DAYS.map((d) => <Chip key={d} small label={d} on={v.includes(d)} onPress={() => set(v.includes(d) ? v.filter((x) => x !== d) : DAYS.filter((x) => v.includes(x) || x === d))} />)}</Chips>;
-  const kick = <Txt v="kicker">Step {step} of 4</Txt>;
+
+  const days = (v: Day[], set: (d: Day[]) => void) => (
+    <View style={{ marginBottom: 6 }}>
+      <Txt v="kicker" style={{ marginBottom: 7 }}>Days</Txt>
+      <Chips>{DAYS.map((d) => <Chip key={d} small label={d} on={v.includes(d)} onPress={() => set(v.includes(d) ? v.filter((x) => x !== d) : DAYS.filter((x) => v.includes(x) || x === d))} />)}</Chips>
+    </View>
+  );
+  const range = (a: string, b: string, la: string, lb: string, open: (end: boolean) => void) => (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <TimeField label={la} value={a} onPress={() => open(false)} />
+      <TimeField label={lb} value={b} onPress={() => open(true)} />
+    </View>
+  );
+  const head = (t: string, lead: string) => <>
+    <Txt v="kicker">Step {STEPS.indexOf(step) + 1} of {STEPS.length}</Txt>
+    <Txt v="h1" style={{ marginTop: 6 }}>{t}</Txt>
+    <Txt v="lead" style={{ marginTop: 8, marginBottom: 20 }}>{lead}</Txt>
+  </>;
+  const quiet = (label: string, onPress: () => void) => (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ alignSelf: 'center', marginTop: 14, paddingVertical: 2 }}>
+      <Text style={{ fontFamily: F.med, fontSize: 13, color: C.muted, textDecorationLine: 'underline' }}>{label}</Text>
+    </Pressable>
+  );
+  const card = (children: React.ReactNode, key?: number) => <View key={key} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingTop: 12, paddingHorizontal: 12, marginBottom: 12 }}>{children}</View>;
 
   let body: React.ReactNode, foot: React.ReactNode;
-  if (step === 1) {
+  if (step === 'about') {
     body = <>
-      {kick}<Txt v="h1" style={{ marginTop: 6 }}>About you</Txt>
-      <Txt v="lead" style={{ marginBottom: 18 }}>We use this to write your messages. It stays on your phone.</Txt>
+      {head('About you', 'We use this to write your messages. It stays on your phone.')}
       <Field label="Your first name" value={name} onChange={setName} placeholder="e.g. Efua" />
-      {places.map((p, i) => (
-        <Card key={i} style={{ marginBottom: 12 }}>
-          <Txt v="med" style={{ marginBottom: 10 }}>{i ? `Workplace ${i + 1}` : 'Where you work'}<Txt v="small"> · Optional</Txt></Txt>
-          <Field label="Place" value={p.place} onChange={(t) => setP(i, { place: t })} placeholder="e.g. Ashesi Shop" />
-          <Field label="Supervisor" opt value={p.sup} onChange={(t) => setP(i, { sup: t })} placeholder="e.g. Mrs. Boateng" />
-          <Field label="Their role" opt value={p.role} onChange={(t) => setP(i, { role: t })} placeholder="e.g. Shift supervisor" />
-          <Field label="Their WhatsApp number" opt value={p.phone} onChange={(t) => setP(i, { phone: t })} placeholder="e.g. 024 123 4567" keyboard="phone-pad" />
-          {i ? <Btn kind="danger" small label="Remove" onPress={() => setPlaces(places.filter((_, k) => k !== i))} /> : null}
-        </Card>
-      ))}
-      <Btn kind="light" icon="plus" label="Add another workplace" onPress={() => setPlaces([...places, P0()])} />
-      <Txt v="small" style={{ marginTop: 12 }}>Not working yet, or not sure where? Leave it empty and add it later in Profile.</Txt>
-    </>;
-    foot = <Btn label="Continue" arrow disabled={!name.trim()} onPress={next} />;
-  } else if (step === 2) {
-    body = <>
-      {kick}<Txt v="h1" style={{ marginTop: 6 }}>Your shifts</Txt>
-      <Txt v="lead" style={{ marginBottom: 18 }}>Which days do you usually work at each place? We'll add them to every week.</Txt>
-      {working.map((p) => {
-        const i = places.indexOf(p), m = durM(p.start, p.end);
-        return (
-          <Card key={i} style={{ marginBottom: 12 }}>
-            <Txt v="title" style={{ marginBottom: 10 }}>{p.place}</Txt>
-            <Txt v="kicker" style={{ marginBottom: 8 }}>Days</Txt>
-            {days(p.days, (d) => setP(i, { days: d }))}
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
-              <PickRow label="Starts" value={p.start} onPress={() => setPick({ title: 'Shift starts', value: p.start, set: (t) => setP(i, { start: t }) })} />
-              <PickRow label="Ends" value={p.end} onPress={() => setPick({ title: 'Shift ends', value: p.end, set: (t) => setP(i, { end: t }) })} />
-            </View>
-            {m ? <Txt v="small" style={{ marginTop: 8 }}>{fmtH(m / 60)} each shift</Txt> : null}
-          </Card>
-        );
-      })}
-      <Txt v="small">No regular days at one place? Leave its days empty. You can still add a single shift later.</Txt>
-    </>;
-    foot = <><Btn label="Continue" arrow onPress={next} /><Btn kind="ghost" style={{ marginTop: 10 }} label="I don't have regular shifts" onPress={() => { setPlaces(places.map((p) => ({ ...p, days: [] }))); next(); }} /></>;
-  } else if (step === 3) {
-    const m = durM(cls.start, cls.end);
-    body = <>
-      {kick}<Txt v="h1" style={{ marginTop: 6 }}>Your classes</Txt>
-      <Txt v="lead" style={{ marginBottom: 18 }}>Which days do you have classes? We'll count them in your busy hours.</Txt>
-      <Card>
-        <Txt v="kicker" style={{ marginBottom: 8 }}>Days</Txt>
-        {days(cls.days, (d) => setCls({ ...cls, days: d }))}
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
-          <PickRow label="First class" value={cls.start} onPress={() => setPick({ title: 'First class', value: cls.start, set: (t) => setCls((c) => ({ ...c, start: t })) })} />
-          <PickRow label="Last class ends" value={cls.end} onPress={() => setPick({ title: 'Last class ends', value: cls.end, set: (t) => setCls((c) => ({ ...c, end: t })) })} />
+      {wps.map((w, i) => card(<>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32, marginBottom: 8 }}>
+          <Txt v="kicker">{many ? `Workplace ${i + 1}` : 'Where you work'}{many ? null : <Txt v="small"> · Optional</Txt>}</Txt>
+          {i ? <Pressable accessibilityRole="button" accessibilityLabel={`Remove workplace ${i + 1}`} hitSlop={8} onPress={() => setWps(wps.filter((_, k) => k !== i))}
+            style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }}><Icon name="x" size={14} color={C.text} /></Pressable> : null}
         </View>
-        {m ? <Txt v="small" style={{ marginTop: 8 }}>{fmtH(m / 60)} of classes a day</Txt> : null}
-      </Card>
-      <Txt v="small" style={{ marginTop: 12 }}>Different times each day? Pick a usual day. You can change this later in Profile.</Txt>
-    </>;
-    foot = <><Btn label="Continue" arrow onPress={() => { setNoCls(false); next(); }} /><Btn kind="ghost" style={{ marginTop: 10 }} label="Skip for now" onPress={() => { setNoCls(true); next(); }} /></>;
-  } else {
-    const row = (k: keyof typeof rem, t: string, sub: string) => (
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 }}>
-        <View style={{ flex: 1 }}><Txt v="med">{t}</Txt><Txt v="small">{sub}</Txt></View>
-        <Toggle label={t} value={rem[k]} onChange={(v) => setRem({ ...rem, [k]: v })} />
-      </View>
-    );
-    body = <>
-      {kick}<Txt v="h1" style={{ marginTop: 6 }}>Reminders</Txt>
-      <Txt v="lead" style={{ marginBottom: 18 }}>A nudge to plan on Sunday evening, to check in each morning, and before things are due. You can change these any time.</Txt>
-      <Card>
-        {row('sun', 'Sunday planning', `Sundays · ${times.sun}`)}
-        {row('mon', 'Daily check-in', `Every day · ${times.mon}`)}
-        {row('items', 'Deadlines and plans', 'A nudge before each one')}
-      </Card>
-      <Sec title="Times">
+        <Field label="Place" value={w.place} onChange={(t) => setW(i, { place: t })} placeholder={i ? 'e.g. Library front desk' : 'e.g. Campus café'} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <PickRow label="Sunday planning" value={times.sun} onPress={() => setPick({ title: 'Sunday planning time', value: times.sun, set: (t) => setTimes((x) => ({ ...x, sun: t })) })} />
-          <PickRow label="Check-in" value={times.mon} onPress={() => setPick({ title: 'Check-in time', value: times.mon, set: (t) => setTimes((x) => ({ ...x, mon: t })) })} />
+          <View style={{ flex: 1 }}><Field label="Supervisor" opt value={w.sup} onChange={(t) => setW(i, { sup: t })} placeholder={i ? 'e.g. Mr. Owusu' : 'e.g. Mrs. Boateng'} /></View>
+          <View style={{ flex: 1 }}><Field label="Their role" value={w.role} onChange={(t) => setW(i, { role: t })} placeholder="e.g. Shift supervisor" /></View>
         </View>
-      </Sec>
-      <Note icon="bell">We'll ask your phone for permission first.</Note>
+      </>, i))}
+      <Pressable accessibilityRole="button" onPress={() => setWps([...wps, wp0()])} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 12, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.muted, marginBottom: 12, opacity: pressed ? 0.7 : 1 })}>
+        <Icon name="plus" size={16} color={C.text} /><Text style={{ fontFamily: F.med, fontSize: 14, color: C.text }}>Add another workplace</Text>
+      </Pressable>
+      <Txt v="small" style={{ marginHorizontal: 4 }}>Not working yet, or not sure where? Leave it empty and add it later in Profile. Work in more than one place? Add each one.</Txt>
     </>;
-    foot = <Btn label="Done" onPress={done} />;
+    foot = <Btn label="Continue" arrow onPress={about} />;
+  } else if (step === 'shifts') {
+    body = <>
+      {head('Your shifts', `${many ? 'Which days do you usually work at each place?' : 'Which days do you usually work?'} We'll add them to every week.`)}
+      {wps.map((w, i) => {
+        const open = (end: boolean) => setPick({ title: end ? 'Shift ends' : 'Shift starts', sub: many ? w.place.trim() : undefined, value: end ? w.end : w.start, pair: end ? w.start : undefined, presets: end ? EN_PRE : ST_PRE, onDone: (v) => setW(i, end ? { end: v } : { start: v }) });
+        const inner = <>
+          {many ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, marginBottom: 8 }}><Icon name="shift" size={16} color={C.text} /><Txt v="med">{w.place.trim()}</Txt></View> : null}
+          {days(w.days, (d) => setW(i, { days: d }))}
+          {range(w.start, w.end, 'Starts', 'Ends', open)}
+          <TimeHint a={w.start} b={w.end} noun="each shift" />
+        </>;
+        return many ? card(inner, i) : <View key={i}>{inner}</View>;
+      })}
+      <Txt v="small" style={{ marginHorizontal: 4 }}>{many ? 'No regular days at one place? Leave its days empty. ' : ''}You can still change a single week later, like a swap.</Txt>
+    </>;
+    foot = <><Btn label="Continue" arrow onPress={shifts} />{quiet("I don't have regular shifts", noShifts)}</>;
+  } else if (step === 'classes') {
+    const open = (end: boolean) => setPick({ title: end ? 'Last class ends' : 'First class starts', value: end ? cls.end : cls.start, pair: end ? cls.start : undefined, presets: end ? EN_PRE : ST_PRE, onDone: (v) => setCls((c) => ({ ...c, [end ? 'end' : 'start']: v })) });
+    body = <>
+      {head('Your classes', "Which days do you have classes? We'll count them in your busy hours.")}
+      {days(cls.days, (d) => setCls({ ...cls, days: d }))}
+      {range(cls.start, cls.end, 'First class', 'Last class ends', open)}
+      <TimeHint a={cls.start} b={cls.end} noun="of classes a day" />
+      <Txt v="small" style={{ marginHorizontal: 4 }}>Different times each day? Pick a usual day. You can change this later in Settings.</Txt>
+    </>;
+    foot = <><Btn label="Continue" arrow onPress={classes} />{quiet('Skip for now', noClasses)}</>;
+  } else {
+    const tg = (k: RemKey, title: string, sub: string) => <Row icon="clock" title={title} sub={sub} chev={false} onPress={() => togRem(k)} right={<Toggle value={rem[k]} onChange={() => togRem(k)} label={title} />} />;
+    body = <>
+      {head('Reminders', 'A nudge to plan on Sunday evening, to check in each morning, and before things are due. You can change these any time.')}
+      {tg('sun', 'Sunday planning', 'Sundays · ' + fmtT(times.sun))}
+      {tg('mon', 'Daily check-in', 'Every day · ' + fmtT(times.mon))}
+      {tg('items', 'Deadlines and plans', 'A nudge before each one')}
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+        <TimeField label="Sunday planning time" value={times.sun} onPress={() => setPick({ title: 'Sunday planning reminder', sub: 'Every Sunday. Pick any time.', value: times.sun, presets: ['5:00 PM', '6:00 PM', '7:00 PM', '8:00 PM', '9:00 PM'], onDone: (v) => setTimes((t) => ({ ...t, sun: v })) })} />
+        <TimeField label="Check-in time" value={times.mon} onPress={() => setPick({ title: 'Check-in reminder', sub: 'Every day. Pick any time.', value: times.mon, presets: ['6:30 AM', '7:00 AM', '7:30 AM', '8:00 AM', '9:00 AM'], onDone: (v) => setTimes((t) => ({ ...t, mon: v })) })} />
+      </View>
+      <Txt v="small" style={{ marginHorizontal: 4 }}>{"We'll ask your phone for permission first."}</Txt>
+    </>;
+    foot = <Btn label="Done" arrow onPress={done} />;
   }
+
   return (
-    <Screen footer={foot}>
+    <Screen footer={foot} below={<TimePicker pick={pick} onClose={() => setPick(null)} />}>
       <Header title="Set up" onBack={back} />
-      {body}
-      <TimeSheet visible={!!pick} title={pick?.title || ''} value={pick?.value} onClose={() => setPick(null)} onDone={(t) => pick?.set(t)}
-        presets={pick?.title.includes('Sunday') ? ['6:00 PM', '7:00 PM', '8:00 PM'] : pick?.title.includes('Check-in') ? ['6:30 AM', '7:00 AM', '7:30 AM', '8:00 AM'] : undefined} />
-      <View style={{ height: 1, backgroundColor: C.bg }} />
+      <View style={{ marginTop: 6 }}>{body}</View>
     </Screen>
   );
 }

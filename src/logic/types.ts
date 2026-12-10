@@ -112,4 +112,6 @@ export interface State {
   // feat/checkin-v7
   naps: Record<string, number>;      // iso -> nap minutes from the full check-in
   rested: Record<string, number>;    // iso -> did you wake up rested? 0 Not really, 1 A bit, 2 Yes
+  // feat/onboarding-v7
+  places: string[];                  // your workplaces, the main one first
 }
