@@ -12,6 +12,7 @@ import { DAYS, durM, fmtH, type Day } from '../src/logic/dates';
 import { initials } from '../src/logic/ask';
 import { deleteSup, newSupId, saveSup, setAvatar, update, useStore } from '../src/store';
 import type { MyAv, State, Sup } from '../src/logic/types';
+import { WorkplacesSec } from '../src/ui/places';
 
 const PR: Record<string, [Sup['pr'], Sup['ob']]> = { she: ['she', 'her'], he: ['he', 'him'], they: ['they', 'them'] };
 
@@ -49,7 +50,8 @@ export default function Profile() {
         <Txt v="small" style={{ marginTop: -8, marginBottom: 14 }}>Friends find you with this. Letters, numbers, dots and underscores.</Txt>
         <Field label="School" opt value={s.school} onChange={(t) => set('school', t)} placeholder="Your school or university" />
       </Sec>
-      <Sec title="Where you work and who to message">
+      <WorkplacesSec />
+      <Sec title="Who to message">
         {s.sups.map((x) => <Row key={x.id} sq={<Initials text={initials(x.name)} />} title={x.name} sub={`${x.role}${x.place ? ', ' + x.place : ''}${x.phone ? ' · ' + x.phone : ' · No WhatsApp number'}`} onPress={() => setEd({ ...x })} />)}
         <Row icon="plus" title="Add supervisor" sub="Then pick them on a shift" onPress={() => setEd({ id: '', name: '', role: '', place: s.sups[0]?.place || '', phone: '', pr: 'they', ob: 'them' })} />
         <Txt v="small">Messages open in WhatsApp or your phone's share sheet. SomaWay never sends anything on its own.</Txt>
