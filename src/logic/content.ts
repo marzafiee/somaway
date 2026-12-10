@@ -35,3 +35,11 @@ export const TIPS: Tip[] = [
   { id: 'body', t: 'Meet your Body tab', ic: 'heart', intro: 'Your sleep, energy and busy hours side by side. More unlocks as you check in.',
     steps: [['Open the Body tab.', 'It sits next to Friends at the bottom.'], ['Check in for a few days.', 'Averages unlock after 3 days.'], ['Read what we noticed.', 'Patterns, not causes.']], btn: 'Open Body', go: '/home?tab=body' },
 ];
+
+// feat/checkin-v7: the earlier-days tip follows the day pill on the check-in card
+const ADD_DAY: Partial<Tip> = {
+  t: 'Add an earlier day', intro: 'Forgot to check in yesterday? You can still add it. Any day you add helps your patterns.',
+  steps: [['Tap the Today pill on the check-in card.', "You'll find it on Today and in the + menu."], ['Pick Yesterday or Other day.', 'You can also open a past day in Week.'], ['Tap your energy for that day.', 'That saves it. Add sleep or tags if you want.']],
+  btn: 'Add yesterday', go: '/home?tab=today&ci=y',
+};
+Object.assign(TIPS.find((x) => x.id === 'missed') || {}, ADD_DAY);
