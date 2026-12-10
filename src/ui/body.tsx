@@ -17,8 +17,9 @@ import type { State } from '../logic/types';
 
 /** The waving cloud from v7, drawn in the theme's art colours */
 function buddyXml(C: Colors) {
-  const k = C.art.ink, w = C.art.w, c = C.art.cloud, blob = '<circle cx="-24" cy="6" r="17"/><circle cx="-2" cy="-8" r="24"/><circle cx="24" cy="3" r="18"/><rect x="-41" y="4" width="83" height="23" rx="11.5"/>';
-  return `<svg viewBox="0 0 100 80" fill="none"><g transform="translate(46 44) scale(.6)"><path d="M-12 26l-2 15h-6M12 26l2 15h6" stroke="${k}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M40 6q14-2 20-20" stroke="${k}" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><ellipse cx="62" cy="-22" rx="7" ry="8.5" transform="rotate(20 62 -22)" fill="${w}" stroke="${k}" stroke-width="3.4"/><path d="M72 -42l6-6M77 -30l8-1M70 -52l1-8" stroke="${k}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><g fill="${k}" stroke="${k}" stroke-width="6">${blob}</g><g fill="${w}">${blob}</g><circle cx="-9" cy="4" r="2.5" fill="${k}"/><circle cx="5" cy="4" r="2.5" fill="${k}"/><path d="M-7 10q5 5 10 0" stroke="${k}" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="-17" cy="11" r="3.2" fill="${c}"/><circle cx="13" cy="11" r="3.2" fill="${c}"/></g></svg>`;
+  // In dark themes the outline and arms use the cloud colour so they show on the dark panel
+  const k = C.art.ink, w = C.art.w, c = C.art.cloud, o = C.dark ? C.art.cloud : C.art.ink, blob = '<circle cx="-24" cy="6" r="17"/><circle cx="-2" cy="-8" r="24"/><circle cx="24" cy="3" r="18"/><rect x="-41" y="4" width="83" height="23" rx="11.5"/>';
+  return `<svg viewBox="0 0 100 80" fill="none"><g transform="translate(46 44) scale(.6)"><path d="M-12 26l-2 15h-6M12 26l2 15h6" stroke="${o}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M40 6q14-2 20-20" stroke="${o}" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><ellipse cx="62" cy="-22" rx="7" ry="8.5" transform="rotate(20 62 -22)" fill="${w}" stroke="${o}" stroke-width="3.4"/><path d="M72 -42l6-6M77 -30l8-1M70 -52l1-8" stroke="${o}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><g fill="${o}" stroke="${o}" stroke-width="6">${blob}</g><g fill="${w}">${blob}</g><circle cx="-9" cy="4" r="2.5" fill="${k}"/><circle cx="5" cy="4" r="2.5" fill="${k}"/><path d="M-7 10q5 5 10 0" stroke="${k}" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="-17" cy="11" r="3.2" fill="${c}"/><circle cx="13" cy="11" r="3.2" fill="${c}"/></g></svg>`;
 }
 export function Buddy({ size = 74 }: { size?: number }) { const C = useColors(); return <SvgXml xml={buddyXml(C)} width={size} height={size * 0.8} />; }
 
@@ -28,7 +29,7 @@ const alpha = (c: string, a: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c + a : c);
 export function Soon({ k, n, sample, style }: { k: keyof typeof UNLOCK; n: number; sample?: React.ReactNode; style?: object }) {
   const C = useColors(), line = soonLine(k, n);
   return (
-    <View accessible accessibilityLabel={`${line} Check back soon.`} style={[{ borderRadius: 18, minHeight: 118, overflow: 'hidden', backgroundColor: alpha(C.surface, '61'), borderWidth: StyleSheet.hairlineWidth, borderColor: alpha(C.border, '80') }, style]}>
+    <View accessible accessibilityLabel={`${line} Check back soon.`} style={[{ borderRadius: 18, minHeight: 172, overflow: 'hidden', backgroundColor: alpha(C.surface, '61'), borderWidth: StyleSheet.hairlineWidth, borderColor: alpha(C.border, '80') }, style]}>
       {sample ? (
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ opacity: 0.22, padding: 2 }}>
           <Ink.Provider value={{ text: 'transparent', muted: 'transparent' }}>{sample}</Ink.Provider>
