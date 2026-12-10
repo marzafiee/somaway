@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { addDays, fromKey, FULL, localIso, tkey, wdOf, weekIsos, wkOf } from './logic/dates';
 import { MAKEUP_H } from './logic/ask';
+import { applyMakeUp, applyMove, applyRest, applyShort } from './logic/ask';
 import { demoPatch } from './logic/demo';
 import { defaults } from './logic/state';
 import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast';
@@ -315,3 +316,13 @@ export function saveWorkplace(orig: string, name: string, main = false) {
 }
 /** Remove a workplace and its shifts. Supervisors stay. */
 export function removeWorkplace(p: string) { update((d) => removePlace(d, p)); }
+// ---------- feat/week-v7 ----------
+// Replies from a supervisor. Marking the reply never changes her week; each change below runs only after she taps yes.
+export function replyAgreed(id: number) { update((d) => { const r = d.reqs.find((x) => x.id === id); if (r) r.reply = 'agreed'; }); }
+export function replyNo(id: number) { update((d) => { const r = d.reqs.find((x) => x.id === id); if (r) r.reply = 'no'; }); }
+/** No reply yet: we ask again tomorrow */
+export function askAgain(id: number) { update((d) => { const r = d.reqs.find((x) => x.id === id); if (r) r.askedIso = todayIso(d); }); }
+export function moveShift(id: number, to: string) { update((d) => applyMove(d, id, to)); }
+export function shortenShift(id: number) { update((d) => applyShort(d, id)); }
+export function addMakeUp(id: number, day: string) { update((d) => applyMakeUp(d, id, day)); }
+export function addRestBlock(iso: string) { update((d) => applyRest(d, iso)); }
