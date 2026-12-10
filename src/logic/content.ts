@@ -24,8 +24,9 @@ export interface Tip { id: string; t: string; ic: string; intro?: string; steps:
 export const TIPS: Tip[] = [
   { id: 'again', t: 'Energy changed? Check in again', ic: 'reset', intro: 'Your energy can change a lot in one day. Add a check-in whenever it does, so you can see how your day really went.',
     steps: [['Tap Check in again on Today.', 'Or tap +, then tap how you feel now.'], ['Pick how your energy is now.', 'Adding it later? Change the time.'], ['See your whole day.', 'Today lists each check-in. Your week shows your latest.']], btn: 'Check in again', go: '/checkin?again=1' },
-  { id: 'missed', t: 'Missed a day? Add it', ic: 'cal',
-    steps: [['Tap the button below.', 'Or tap +, then Check in for another day.'], ['Pick your energy for that day.', 'Add tags if something was going on.'], ['Tap Save.', 'It shows up in your Body tab.']], btn: 'Add a missed day', go: '/checkin?pick=1' },
+  { id: 'missed', t: 'Add an earlier day', ic: 'cal', intro: 'Forgot to check in yesterday? You can still add it. Any day you add helps your patterns.',
+    steps: [['Tap the Today pill on the check-in card.', "You'll find it on Today and in the + menu."], ['Pick Yesterday or Other day.', 'You can also open a past day in Week.'], ['Tap your energy for that day.', 'That saves it. Add sleep or tags if you want.']],
+    btn: 'Add yesterday', go: '/home?tab=today&ci=y' },
   { id: 'times', t: 'Pick your reminder times', ic: 'clock', intro: 'Reminders work best at times that fit your day.',
     steps: [['Open Settings.', 'Reminders are near the top.'], ['Tap a time.', 'Your Sunday planning time or your check-in time.'], ['Pick any time.', 'Use the quick times or set your own.']], btn: 'Open Settings', go: '/settings' },
   { id: 'theme', t: 'Make SomaWay yours', ic: 'palette', intro: 'Pick colours you like, or switch to dark mode.',
@@ -36,13 +37,6 @@ export const TIPS: Tip[] = [
     steps: [['Open the Body tab.', 'It sits next to Friends at the bottom.'], ['Check in for a few days.', 'Averages unlock after 3 days.'], ['Read what we noticed.', 'Patterns, not causes.']], btn: 'Open Body', go: '/home?tab=body' },
 ];
 
-// feat/checkin-v7: the earlier-days tip follows the day pill on the check-in card
-const ADD_DAY: Partial<Tip> = {
-  t: 'Add an earlier day', intro: 'Forgot to check in yesterday? You can still add it. Any day you add helps your patterns.',
-  steps: [['Tap the Today pill on the check-in card.', "You'll find it on Today and in the + menu."], ['Pick Yesterday or Other day.', 'You can also open a past day in Week.'], ['Tap your energy for that day.', 'That saves it. Add sleep or tags if you want.']],
-  btn: 'Add yesterday', go: '/home?tab=today&ci=y',
-};
-Object.assign(TIPS.find((x) => x.id === 'missed') || {}, ADD_DAY);
 // ---------- feat/buddy: tips picked for the week, and one tip on Today ----------
 // (imports kept here so the lines above stay untouched for merging)
 import { addDays, fmtSl, fromKey, tkey } from './dates';
@@ -67,7 +61,7 @@ const RULES: TipRule[] = [
   // only for days she already had the app
   { id: 'missed', show: (s) => yIso(s) >= (s.firstUse || ''), done: (s) => logged(s, yIso(s)),
     v: (s) => { const d = FULL[wdOf(yIso(s))];
-      return { t: 'Forgot a day? Add it', ic: 'cal', intro: `Forgot to check in on ${d}? You can still add it. Your patterns get clearer with every day.`, steps: stepsOf('missed'), btn: `Add ${d}`, go: `/checkin?iso=${yIso(s)}`, w: isFirstWeek(s) ? 8 : 3 }; } },
+      return { t: 'Add an earlier day', ic: 'cal', intro: `Forgot to check in on ${d}? You can still add it. Any day you add helps your patterns.`, steps: stepsOf('missed'), btn: `Add ${d}`, go: '/home?tab=today&ci=y', w: isFirstWeek(s) ? 8 : 3 }; } },
   { id: 'again', show: (s) => checkedIn(s), done: (s) => entsOf(bodyOf(s, todayIso(s))).length > 1,
     v: () => ({ t: 'Energy changed? Check in again', ic: 'reset', intro: introOf('again'), steps: stepsOf('again'), btn: 'Check in again', go: '/checkin?again=1', w: 7 }) },
   { id: 'storm', show: (s) => !!stormOpen(s),

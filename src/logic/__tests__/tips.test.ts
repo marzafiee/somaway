@@ -46,8 +46,8 @@ describe('tips picked for the week', () => {
   it('names yesterday when a day has no check-in, and only after she had the app', () => {
     const s = demoState('mon');
     delete s.bodyLog['2026-11-22'];
-    expect(tipView(s, 'missed')).toMatchObject({ btn: 'Add Sunday', go: '/checkin?iso=2026-11-22' });
-    expect(tipView(s, 'missed')?.intro).toBe('Forgot to check in on Sunday? You can still add it. Your patterns get clearer with every day.');
+    expect(tipView(s, 'missed')).toMatchObject({ t: 'Add an earlier day', btn: 'Add Sunday', go: '/home?tab=today&ci=y' });
+    expect(tipView(s, 'missed')?.intro).toBe('Forgot to check in on Sunday? You can still add it. Any day you add helps your patterns.');
     expect(ids(s).includes('missed')).toBe(true);
     expect(ids(fresh()).includes('missed')).toBe(false);
   });
