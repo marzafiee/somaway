@@ -1,9 +1,9 @@
 // Local reminders. Nothing is sent to a server. Works in Expo Go (local notifications only).
 import { Platform } from 'react-native';
-import { addDays, dObj, FULL, fmtR, fmtT, localIso, tkey, wdOf } from './logic/dates';
-import { itemsOn, fc, hours, stormDay } from './logic/forecast';
-import { fmtH } from './logic/dates';
-import type { Item, State } from './logic/types';
+import { FULL, fmtH, wdOf } from './logic/dates';
+import { fc, hours, stormDay } from './logic/forecast';
+import { planReminders } from './logic/reminders';
+import type { State } from './logic/types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let N: any = null;
@@ -37,63 +37,58 @@ export async function askPermission(): Promise<boolean> {
 }
 
 const T = (n: any) => n.SchedulableTriggerInputTypes || {};
-function hm(t: string) { const k = tkey(t) ?? 0; return { hour: Math.floor(k / 60) % 24, minute: k % 60 }; }
-function at(iso: string, k: number) { const d = dObj(iso); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Math.floor(k / 60), k % 60, 0); }
 
-/** When to remind about one item on one date */
-function itemWhen(i: Item, iso: string): Date | null {
-  const r = i.rem || 'none'; if (r === 'none') return null;
-  const st = tkey(i.type === 'deadline' ? i.due : i.start);
-  if (r === 'morning') return at(iso, 7 * 60);
-  if (r === '1d') return at(addDays(iso, -1), st ?? 18 * 60);
-  if (r === '2d') return at(addDays(iso, -2), st ?? 18 * 60);
-  if (st == null) return at(iso, 7 * 60);
-  return at(iso, st - (r === '30m' ? 30 : r === '1h' ? 60 : 0));
-}
-function itemText(i: Item, iso: string) {
-  const day = FULL[wdOf(iso)], when = iso === localIso() ? 'Today' : day;
-  if (i.type === 'deadline') return { title: `${when}: ${i.title}`, body: `${i.due ? 'Due ' + fmtT(i.due) : 'Due that day'}. Tap to see your ${day}.` };
-  if (i.type === 'shift') return { title: `${when}: ${i.title} shift`, body: `${fmtR(i.start, i.end)}. Tap to see your ${day}.` };
-  return { title: `${when}: ${i.title}`, body: `${i.start ? fmtR(i.start, i.end) + '. ' : ''}Tap to see your ${day}.` };
+/** Is SomaWay allowed to remind you? 'off' when this phone can't show reminders at all. */
+export async function permStatus(): Promise<'granted' | 'denied' | 'ask' | 'off'> {
+  const n = mod(); if (!n) return 'off';
+  try {
+    const p = await n.getPermissionsAsync();
+    if (p.granted || p.status === 'granted') return 'granted';
+    return p.canAskAgain === false || p.status === 'denied' ? 'denied' : 'ask';
+  } catch { return 'off'; }
 }
 
-let busy = false, again = false;
+/** Reminders SomaWay sets from your plans carry a url and no `keep`. Others (like tips from Learn) stay put. */
+const isAuto = (r: any) => { const d = r?.content?.data; return !!(d && typeof d.url === 'string' && !d.keep); };
+async function clearAuto(n: any) {
+  if (!n.getAllScheduledNotificationsAsync || !n.cancelScheduledNotificationAsync) { await n.cancelAllScheduledNotificationsAsync(); return; }
+  const all: any[] = (await n.getAllScheduledNotificationsAsync()) || [];
+  for (const r of all) if (isAuto(r) && r.identifier) await n.cancelScheduledNotificationAsync(r.identifier).catch(() => {});
+}
+
+/** Reminders you set yourself, outside your plans (for example a tip from Learn) */
+export async function otherReminders(): Promise<{ id: string; title: string; body: string }[]> {
+  const n = mod(); if (!n || !n.getAllScheduledNotificationsAsync) return [];
+  try {
+    const all: any[] = (await n.getAllScheduledNotificationsAsync()) || [];
+    return all.filter((r) => !isAuto(r) && !r?.content?.data?.keep).map((r) => ({ id: String(r.identifier || ''), title: String(r.content?.title || 'Reminder'), body: String(r.content?.body || '') })).filter((r) => r.id);
+  } catch { return []; }
+}
+export async function cancelReminder(id: string) {
+  const n = mod(); if (!n || !n.cancelScheduledNotificationAsync) return false;
+  try { await n.cancelScheduledNotificationAsync(id); return true; } catch { return false; }
+}
+
+let busy = false, again: State | null = null;
 /** Cancel and re-add every reminder from the current plans. Called after changes. */
 export async function reschedule(s: State) {
   const n = mod(); if (!n || !s.onboarded || !s.notifOK) return;
-  if (busy) { again = true; return; }
+  if (busy) { again = s; return; }
   busy = true;
   try {
     if (s.demo) return;            // the demo never touches your real reminders
-    await n.cancelAllScheduledNotificationsAsync();
+    await clearAuto(n);
     const ch = Platform.OS === 'android' ? { channelId: 'default' } : {};
-    const add = (title: string, body: string, url: string, trigger: any) => n.scheduleNotificationAsync({ content: { title, body, data: { url } }, trigger: { ...trigger, ...ch } }).catch(() => {});
     const tt = T(n);
-    if (s.remind.sun) await add('Plan your week', 'Two minutes to see your forecast for the week ahead.', '/plan', { type: tt.WEEKLY ?? 'weekly', weekday: 1, ...hm(s.times.sun) });
-    if (s.remind.mon) await add(`Morning${s.name ? ', ' + s.name : ''}`, "How's your body doing? Tap to check in.", '/checkin', { type: tt.DAILY ?? 'daily', ...hm(s.times.mon) });
-    if (s.remind.pm) await add('Energy changed?', 'Check in again. It takes a few seconds.', '/checkin?again=1', { type: tt.DAILY ?? 'daily', ...hm(s.times.pm) });
-    // the night before a Stormy day
-    const sd = stormDay(s);
-    if (sd) { const w = at(addDays(sd, -1), 20 * 60); if (w.getTime() > Date.now()) await add(`Your ${FULL[wdOf(sd)]} looks Stormy`, `${fmtH(hours(s, sd))} busy. A good night's sleep helps more than late prep.`, `/day/${sd}`, { type: tt.DATE ?? 'date', date: w }); }
-    if (s.remind.fc && s.fcSug && s.fcSug.status === 'pending') {
-      // the morning before that day, so it never interrupts you now
-      const g = s.fcSug, w = at(addDays(g.iso, -1), tkey(s.times.mon) ?? 450);
-      if (w.getTime() > Date.now()) await add(`${FULL[wdOf(g.iso)]} might feel ${g.dir}`, `It looks like last ${FULL[wdOf(g.iso)]}. Open SomaWay to review a forecast change.`, '/home?sug=1', { type: tt.DATE ?? 'date', date: w });
-    }
-    if (s.remind.items) {
-      let c = 0; const now = Date.now(), t0 = localIso();
-      for (let k = 0; k < 14 && c < 45; k++) {
-        const iso = addDays(t0, k);
-        for (const i of itemsOn(s, iso)) {
-          if (i.type === 'rest' || (i.type === 'deadline' && i.done)) continue;
-          const w = itemWhen(i, iso); if (!w || w.getTime() <= now + 60000) continue;
-          const tx = itemText(i, iso); await add(tx.title, tx.body, `/day/${iso}`, { type: tt.DATE ?? 'date', date: w }); c++;
-        }
-      }
+    for (const p of planReminders(s)) {
+      const trigger = p.repeat === 'weekly' ? { type: tt.WEEKLY ?? 'weekly', weekday: p.weekday ?? 1, hour: p.hour, minute: p.minute }
+        : p.repeat === 'daily' ? { type: tt.DAILY ?? 'daily', hour: p.hour, minute: p.minute }
+        : { type: tt.DATE ?? 'date', date: p.date };
+      await n.scheduleNotificationAsync({ content: { title: p.title, body: p.body, data: { url: p.url, key: p.key } }, trigger: { ...trigger, ...ch } }).catch(() => {});
     }
   } catch { /* reminders are best effort */ } finally {
     busy = false;
-    if (again) { again = false; reschedule(s); }
+    if (again) { const x = again; again = null; reschedule(x); }
   }
 }
 
@@ -105,7 +100,7 @@ export async function previewReminder(s: State) {
   const title = sd ? `Your ${FULL[wdOf(sd)]} looks ${fc(s, sd)}` : 'Plan your week';
   const body = sd ? `${fmtH(hours(s, sd))} busy. Tap to plan it.` : 'Two minutes to see your forecast for the week ahead.';
   try {
-    await n.scheduleNotificationAsync({ content: { title, body, data: { url: sd ? `/day/${sd}` : '/plan' } }, trigger: { type: T(n).TIME_INTERVAL ?? 'timeInterval', seconds: 5, ...(Platform.OS === 'android' ? { channelId: 'default' } : {}) } });
+    await n.scheduleNotificationAsync({ content: { title, body, data: { url: sd ? `/day/${sd}` : '/plan', keep: true } }, trigger: { type: T(n).TIME_INTERVAL ?? 'timeInterval', seconds: 5, ...(Platform.OS === 'android' ? { channelId: 'default' } : {}) } });
     return true;
   } catch { return false; }
 }
