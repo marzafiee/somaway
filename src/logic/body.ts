@@ -48,6 +48,8 @@ export function entsOf(b: BodyDay | null): Entry[] { if (!b) return []; return b
 /** Days with at least one check-in */
 export function ciDays(s: State) { return Object.keys(s.bodyLog).filter((k) => s.bodyLog[k] && s.bodyLog[k].en != null).length; }
 export function avg(a: (number | null | undefined)[]) { const v = a.filter((x): x is number => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0; }
+/** Sleep for a day in hours: the night plus any naps. Your goal counts naps, so Body does too. null when the night isn't logged. */
+export function daySleep(sl: number | null | undefined, napM: number | null | undefined) { return sl == null ? null : sl + (napM || 0) / 60; }
 
 /** The week the Body tab and the Sunday review look at */
 export function bodyMon(s: State) { return isFirstWeek(s) ? wkOf(todayIso(s)) : reviewMon(s); }
@@ -57,7 +59,7 @@ export function lwk(s: State, mon = bodyMon(s)): LRow[] {
   const ti = todayIso(s);
   return weekIsos(mon).map((iso) => {
     const fut = iso > ti, b = fut ? null : bodyOf(s, iso);
-    return { d: wdOf(iso), iso, fut, h: hours(s, iso), sh: !!shiftOn(s, iso), cls: clsH(s, iso) > 0, sl: b && b.sl != null ? b.sl : null, en: b && b.en != null ? b.en : null, tg: (b && b.tg) || [], fw: fwOf(b), ent: (b && b.ent) || null };
+    return { d: wdOf(iso), iso, fut, h: hours(s, iso), sh: !!shiftOn(s, iso), cls: clsH(s, iso) > 0, sl: b ? daySleep(b.sl, s.naps && s.naps[iso]) : null, en: b && b.en != null ? b.en : null, tg: (b && b.tg) || [], fw: fwOf(b), ent: (b && b.ent) || null };
   });
 }
 
@@ -87,8 +89,9 @@ export function noticed(s: State): Note[] {
   const S7 = 'From your sleep logs · last 7 days', sl = L.filter((x) => !x.fut && x.sl != null), g = s.sleepGoal;
   if (sl.length && g > 0) {
     const un = sl.filter((x) => (x.sl as number) < g), ov = sl.filter((x) => (x.sl as number) >= g), shd = sl.filter((x) => x.sh), allSh = shd.length > 0 && shd.every((x) => (x.sl as number) < g);
+    const R: Record<string, number> = s.rested || {}, rs = sl.filter((x) => R[x.iso] != null), ry = rs.filter((x) => R[x.iso] === 2).length;
     out.push({ k: 'goal', ic: 'moon', src: S7, t: `Under your ${fmtH(g)} goal on ${un.length} of ${sl.length} days.`,
-      s: `${allSh ? 'Every shift day was under. ' : ''}${ov.length ? andJ(ov.map((x) => x.d)) + (ov.length > 1 ? ' were' : ' was') + ' over.' : 'None were over.'}` });
+      s: `${allSh ? 'Every shift day was under. ' : ''}${ov.length ? andJ(ov.map((x) => x.d)) + (ov.length > 1 ? ' were' : ' was') + ' over.' : 'None were over.'}${rs.length ? ` You woke up rested on ${ry} of ${rs.length} days.` : ''}` });
   }
   if (sh.length && ot.length) {
     const df = avg(ot.map((x) => x.sl)) - avg(sh.map((x) => x.sl));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { dayChipLabel, earlierDays, enSub, gridSummary, heroLine, lwRows, makeSug, noticed, soonLine, STEPS, stepSleepGoal, tiles } from '../body';
+import { dayChipLabel, daySleep, earlierDays, enSub, gridSummary, heroLine, lwRows, makeSug, noticed, soonLine, STEPS, stepSleepGoal, tiles } from '../body';
 import { demoState } from '../state';
 
 describe('looking back at last week', () => {
@@ -69,5 +69,26 @@ describe('tiles and lines on the Body tab', () => {
     expect(N.map((n) => n.k)).toEqual(['goal', 'sleep', 'head', 'bounce']);
     expect(N[0]).toMatchObject({ t: 'Under your 7h goal on 4 of 7 days.', src: 'From your sleep logs · last 7 days' });
     expect(JSON.stringify(N)).not.toMatch(/not a cause|—/);
+  });
+});
+
+describe('naps on the Body tab', () => {
+  it('adds nap minutes to the night', () => {
+    expect(daySleep(6, 30)).toBe(6.5);
+    expect(daySleep(6, undefined)).toBe(6);
+    expect(daySleep(null, 45)).toBeNull();
+  });
+  it('counts naps in the sleep average and the goal', () => {
+    const s = demoState('sun');
+    expect(tiles(s)[0].v).toBe('6h 39m');
+    s.naps = { '2026-11-18': 90, '2026-11-20': 45 };
+    expect(tiles(s)[0].v).toBe('6h 58m');
+    expect(noticed(s)[0].t).toBe('Under your 7h goal on 3 of 7 days.');
+  });
+  it('says how often you woke up rested', () => {
+    const s = demoState('sun');
+    expect(noticed(s)[0].s).not.toMatch(/rested/);
+    s.rested = { '2026-11-19': 0, '2026-11-21': 2, '2026-11-22': 2 };
+    expect(noticed(s)[0].s).toMatch(/ You woke up rested on 2 of 3 days\.$/);
   });
 });
