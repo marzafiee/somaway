@@ -33,10 +33,10 @@ function goStep(i: number) { step = i; emit(); }
 export function openTab(t: TabK) { pend = t; emit(); }
 
 /* ---------- spots: invisible markers the tour measures ---------- */
-const refs = new Map<string, { current: View | null }>();
+const refs = new Map<string, { current: React.ComponentRef<typeof View> | null }>();
 /** Marks a part of a screen for the tour. fill: covers its parent. Otherwise a zero-height line between blocks. */
 export function TourSpot({ id, fill = true }: { id: string; fill?: boolean }) {
-  const r = useRef<View>(null);
+  const r = useRef<React.ComponentRef<typeof View>>(null);
   useEffect(() => { refs.set(id, r); return () => { if (refs.get(id) === r) refs.delete(id); }; }, [id]);
   return <View ref={r} collapsable={false} pointerEvents="none" testID={'tour-' + id} style={fill ? { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 } : { height: 0, alignSelf: 'stretch' }} />;
 }
