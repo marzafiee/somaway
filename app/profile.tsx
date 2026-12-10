@@ -91,8 +91,8 @@ function PhotoSheet({ s, visible, onClose }: { s: State; visible: boolean; onClo
   const photo = async (cam: boolean) => {
     try {
       if (cam) { const p = await ImagePicker.requestCameraPermissionsAsync(); if (!p.granted) { toast('Camera is off for SomaWay. You can pick a photo instead.'); return; } }
-      const o = { mediaTypes: ['images'], quality: 0.7, allowsEditing: true, aspect: [1, 1] };
-      const r = cam ? await ImagePicker.launchCameraAsync({ ...o, cameraType: 'front' }) : await ImagePicker.launchImageLibraryAsync(o);
+      const o: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, allowsEditing: true, aspect: [1, 1] };
+      const r = cam ? await ImagePicker.launchCameraAsync({ ...o, cameraType: ImagePicker.CameraType.front }) : await ImagePicker.launchImageLibraryAsync(o);
       const uri = !r.canceled && r.assets && r.assets[0] ? r.assets[0].uri : '';
       if (!uri) return;
       // TODO(menu-v7): copy the photo into the app's own storage (needs expo-file-system, not installed) so the phone can't clear it
