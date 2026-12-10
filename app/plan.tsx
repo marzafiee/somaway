@@ -5,7 +5,7 @@ import { useColors } from '../src/theme';
 import { Btn, Card, Chip, Chips, Header, Note, OwnChip, Row, Screen, Sec, Sheet, TCard, Txt, toast } from '../src/ui/kit';
 
 import { Battery, Icon, WxIcon } from '../src/ui/icons';
-import { andJ, dNum, FULL, fmtH, wdOf, weekIsos, wkRange } from '../src/logic/dates';
+import { addDays, andJ, dNum, FULL, fmtH, mon3, wdOf, weekIsos, wkRange } from '../src/logic/dates';
 import { focusMon, itemsOn } from '../src/logic/forecast';
 import { BL, bodyMon, gridSummary, HELP, lwRows, shiftVsOff, thanks, WHY_H, WHY_L, type LwRow } from '../src/logic/body';
 import { itemSub, supOf } from '../src/logic/labels';
@@ -14,11 +14,12 @@ import { EnergyCard, SleepChart, Tiles } from '../src/screens/Body';
 
 export default function Plan() {
   const s = useStore(), C = useColors();
-  const p = useLocalSearchParams<{ step?: string }>();
+  const p = useLocalSearchParams<{ step?: string; mon?: string }>();
   const R = lwRows(s), hasLast = R.some((x) => x.en != null) && bodyMon(s) !== focusMon(s);
   const [step, setStep] = useState(p.step === '2' || !hasLast ? 2 : 1);
   const [mm, setMm] = useState<LwRow | null>(null), [why, setWhy] = useState<string[]>([]);
   const fm = focusMon(s), total = hasLast ? 3 : 2, n = hasLast ? step : 1;
+  const wm = p.mon && p.mon > fm ? p.mon : fm, pl = !!s.planned[fm] || wm !== fm;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
   const openMM = (x: LwRow) => { setWhy(((s.mm[x.iso] || { reasons: [] }).reasons || []).slice()); setMm(x); };
   const done = R.filter((x) => x.en != null), miss = R.filter((x) => x.dir), th = thanks(s), svo = shiftVsOff(s);
@@ -38,10 +39,10 @@ export default function Plan() {
             <View key={x.iso} style={{ flex: 1, alignItems: 'center' }}>
               <Txt v="small" style={{ fontSize: 11.5, height: 18 }}>{x.d}</Txt>
               <View style={{ height: 46, alignItems: 'center', justifyContent: 'center' }}><WxIcon w={x.fc} size={20} color={C.text} /><Txt v="small" style={{ fontSize: 9.5 }} numberOfLines={1}>{x.fc}</Txt></View>
-              <Pressable disabled={!x.dir} accessibilityRole={x.dir ? 'button' : undefined} accessibilityLabel={x.dir ? `${FULL[x.d]} felt ${x.dir} than the forecast. Tell us more` : undefined} onPress={() => openMM(x)}
+              <Pressable disabled={!x.dir} accessibilityRole={x.dir ? 'button' : undefined} accessibilityLabel={x.dir ? `${FULL[x.d]} felt ${x.dir} than the forecast. Tell us more` : x.en == null ? `${FULL[x.d]}: no check-in` : undefined} onPress={() => openMM(x)}
                 style={{ height: 46, width: '94%', alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: x.dir ? C.tint : 'transparent', borderWidth: x.dir ? 1 : 0, borderColor: C.primary }}>
                 {x.en == null ? <Txt v="small">–</Txt> : <Battery n={x.en} size={20} color={C.text} />}
-                <Txt v="small" style={{ fontSize: 9.5 }} numberOfLines={1}>{x.en == null ? 'Missed' : BL[x.en]}</Txt>
+                <Txt v="small" style={{ fontSize: 9.5 }} numberOfLines={1}>{x.en == null ? ' ' : BL[x.en]}</Txt>
               </Pressable>
             </View>
           ))}
@@ -78,7 +79,7 @@ export default function Plan() {
       <View style={{ marginTop: 12 }}><Tiles s={s} /></View>
       <View style={{ marginTop: 12 }}><SleepChart s={s} /></View>
       <View style={{ marginTop: 12 }}><EnergyCard s={s} /></View>
-      {svo ? <Card style={{ marginTop: 12 }}><Txt v="kicker">Shift days vs days off</Txt><Txt v="med" style={{ marginTop: 6 }}>{svo}</Txt><Txt v="small" style={{ marginTop: 6 }}>A pattern, not a cause.</Txt></Card> : null}
+      {svo ? <Card style={{ marginTop: 12 }}><Txt v="kicker">Shift days vs days off</Txt><Txt v="med" style={{ marginTop: 6 }}>{svo}</Txt><Txt v="small" style={{ marginTop: 6 }}>Based on your check-ins so far.</Txt></Card> : null}
       <Txt v="small" style={{ marginTop: 10 }}>{done.length ? '' : 'No check-ins last week. That is okay.'}</Txt>
 
       <Sheet visible={!!mm} onClose={() => setMm(null)} title={mm ? `${FULL[mm.d]} felt ${mm.dir}` : ''}>
@@ -105,12 +106,12 @@ export default function Plan() {
   );
 
   return (
-    <Screen footer={<Btn label="See my week" arrow onPress={() => { markPlanned(fm); router.replace('/home?tab=week'); toast('Your week is planned'); }} />}>
-      <Header title="Sunday planning" onBack={hasLast && p.step !== '2' ? () => setStep(1) : close} />
-      <Txt v="kicker">Step {n} of {total} · {wkRange(fm)}</Txt>
-      <Txt v="h1" style={{ marginTop: 6 }}>This week</Txt>
+    <Screen footer={<Btn label="See my week" arrow onPress={() => { if (pl) { close(); return; } markPlanned(fm); router.replace('/home?tab=week'); toast('Your week is planned'); }} />}>
+      <Header title={pl ? 'Your week' : 'Sunday planning'} onBack={!pl && hasLast && p.step !== '2' ? () => setStep(1) : close} />
+      <Txt v="kicker">{pl ? wkRange(wm) : `Step ${n} of ${total} · ${wkRange(fm)}`}</Txt>
+      <Txt v="h1" style={{ marginTop: 6 }}>{wm === fm ? 'This week' : wm === addDays(fm, 7) ? 'Next week' : `Week of ${dNum(wm)} ${mon3(wm)}`}</Txt>
       <Txt v="lead">Add your shifts, deadlines and activities. Tap any item to change or delete it.</Txt>
-      {weekIsos(fm).map((iso) => {
+      {weekIsos(wm).map((iso) => {
         const its = itemsOn(s, iso);
         return (
           <Sec key={iso} title={`${FULL[wdOf(iso)]} ${dNum(iso)}`} style={{ marginTop: 18 }} right={<Pressable accessibilityRole="button" accessibilityLabel={`Add to ${FULL[wdOf(iso)]}`} onPress={() => router.push(`/edit?iso=${iso}`)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Icon name="plus" size={16} color={C.text} /><Txt v="med" style={{ fontSize: 13.5 }}>Add</Txt></Pressable>}>

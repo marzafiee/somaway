@@ -152,7 +152,7 @@ export default function Week({ s, view, setView, onMenu }: { s: State; view: 'we
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 8 }}>
         <View style={{ flex: 1 }}><Txt v="kicker">{mv ? 'Calendar' : dLabel(ti)}</Txt><Txt v="h1" style={{ marginTop: 4 }}>{mv ? 'Your month' : 'Your week'}</Txt></View>
-        {mv || off < 0 ? null : <Btn small kind="ghost" style={{ backgroundColor: C.surface }} label="Edit week" onPress={() => router.push('/plan?step=2')} />}
+        {mv || off < 0 ? null : <Btn small kind="ghost" style={{ backgroundColor: C.surface }} label="Edit week" onPress={() => router.push(off ? `/plan?step=2&mon=${mon}` : '/plan?step=2')} />}
         {onMenu ? <Avatar name={s.name} size={44} onPress={onMenu} /> : null}
       </View>
       <Seg style={{ marginTop: 14, marginBottom: 12 }} options={[['week', 'Week'], ['month', 'Month']]} value={view} onChange={setView} />
