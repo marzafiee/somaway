@@ -8,7 +8,7 @@ import { useColors, type Colors } from '../theme';
 type Mood = 'happy' | 'sleep' | 'worry' | 'wow';
 // The palette the shapes below draw with. Set by each scene before it builds its SVG.
 let AC = { k: '', w: '', l: '', m: '', g: '', sun: '', bolt: '', rain: '', moon: '', spark: '' };
-function use(a: Colors['art']) { AC = { k: a.ink, w: a.w, l: a.l, m: a.cloud, g: a.g, sun: a.sun, bolt: a.bolt, rain: a.rain, moon: a.moon, spark: a.spark }; }
+function paint(a: Colors['art']) { AC = { k: a.ink, w: a.w, l: a.l, m: a.cloud, g: a.g, sun: a.sun, bolt: a.bolt, rain: a.rain, moon: a.moon, spark: a.spark }; }
 
 const CLOUD = '<circle cx="-24" cy="6" r="17"/><circle cx="-2" cy="-8" r="24"/><circle cx="24" cy="3" r="18"/><rect x="-41" y="4" width="83" height="23" rx="11.5"/>';
 function cloudG(fill: string) { return `<g fill="${fill}">${CLOUD}</g>`; }
@@ -103,7 +103,7 @@ export type SceneName = keyof typeof SCENES;
 export function Scene({ name, width, style }: { name: SceneName; width: number; style?: StyleProp<ViewStyle> }) {
   const C = useColors();
   const sc = SCENES[name];
-  const xml = useMemo(() => { use(C.art); return sc.draw(); }, [C.art, sc]);
+  const xml = useMemo(() => { paint(C.art); return sc.draw(); }, [C.art, sc]);
   return <View style={style}><SvgXml xml={xml} width={width} height={Math.round((width * sc.h) / sc.w)} /></View>;
 }
 
@@ -123,6 +123,6 @@ const OB: Bud[][] = [
 /** The two buddies for intro slide k, placed around a 342 wide stage. Put it behind the phone. */
 export function ObBuddies({ k }: { k: number }) {
   const C = useColors();
-  const list = useMemo(() => { use(C.art); return (OB[k] || []).map((b) => ({ ...b, xml: svg(`0 0 ${b.vb[0]} ${b.vb[1]}`, b.draw()) })); }, [C.art, k]);
+  const list = useMemo(() => { paint(C.art); return (OB[k] || []).map((b) => ({ ...b, xml: svg(`0 0 ${b.vb[0]} ${b.vb[1]}`, b.draw()) })); }, [C.art, k]);
   return <>{list.map((b, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', ...b.pos }}><SvgXml xml={b.xml} width={b.pos.width} height={Math.round((b.pos.width * b.vb[1]) / b.vb[0])} /></View>)}</>;
 }
