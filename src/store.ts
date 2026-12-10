@@ -9,7 +9,7 @@ import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast
 import { makeSug, rollUp } from './logic/body';
 import { pastToast, savedEn, withEnergy } from './logic/checkin';
 import type { DemoDay, Dir, Entry, Friend, Item, Req, State, Sup } from './logic/types';
-import { applySetup, EMPTY_SETUP, type SetupDraft } from './logic/setup';
+import { applySetup, EMPTY_SETUP, makeMain, removePlace, renamePlace, workplaces, type SetupDraft } from './logic/setup';
 
 const KEY = 'somaway:v1', OWN = 'somaway:own', LIGHT = 'somaway:light-default';
 
@@ -309,3 +309,9 @@ export function replayFirstRun() {
   S = { ...defaults(), ...keep, demo: true, demoDay: 'sun', remind: { sun: false, mon: false, pm: false, items: false, fc: true } };
   emit();
 }
+/** Rename a workplace (its shifts and supervisors move with it), and make it your main one if asked */
+export function saveWorkplace(orig: string, name: string, main = false) {
+  update((d) => { const nm = name.trim(); if (orig) renamePlace(d, orig, nm); else if (!workplaces(d).includes(nm)) d.places = [...workplaces(d), nm]; if (main) makeMain(d, nm); });
+}
+/** Remove a workplace and its shifts. Supervisors stay. */
+export function removeWorkplace(p: string) { update((d) => removePlace(d, p)); }
