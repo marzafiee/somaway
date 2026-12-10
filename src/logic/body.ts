@@ -1,5 +1,5 @@
 // The Body tab and the Sunday review: what your check-ins say about last week.
-import { addDays, andJ, DAYS, FULL, fmtH, wdOf, weekIsos, wkOf, type Day } from './dates';
+import { addDays, andJ, DAYS, dNum, FULL, fmtH, wdOf, weekIsos, wkOf, type Day } from './dates';
 import { BETTER, fcBase, focusMon, hours, isFirstWeek, reviewMon, shiftOn, clsH, base, todayIso, WORSE } from './forecast';
 import type { BodyDay, Dir, Entry, FcSug, State, Weather } from './types';
 
@@ -10,7 +10,32 @@ export const WHY_H = ['Shift right after class', 'Short sleep', 'Skipped a meal'
 export const WHY_L = ['Slept well', 'Ate properly', 'A proper break', 'Friends', 'Light shift', 'Quiet time'];
 export const HELP = ['Slept in', 'Ate properly', 'Time outside', 'Moved my body', 'Friends', 'Quiet time'];
 /** How many days of check-ins each Body section needs */
-export const UNLOCK = { avg: 3, chart: 3, words: 4, tags: 5, noticed: 7 };
+export const UNLOCK = { avg: 3, chart: 3, words: 4, tags: 5, noticed: 7, energy: 7 };
+/** The three steps on the Body hero, and what each one opens */
+export const STEPS = [
+  { n: 3, l: 'Averages', what: 'your averages and the sleep chart' },
+  { n: 5, l: 'Tags', what: 'your most common tags' },
+  { n: 7, l: 'Patterns', what: 'what we noticed and your energy by day' },
+];
+/** The line under the steps: what the next step opens, and how many days it needs */
+export function heroLine(n: number) {
+  const nx = STEPS.find((u) => n < u.n);
+  if (!nx) return 'Your Body tab is all set. Keep checking in to see more patterns.';
+  const k = nx.n - n;
+  return `Check in ${k} more ${k === 1 ? 'day' : 'days'} to see ${nx.what}.`;
+}
+/** Body sections that wait for more check-ins: their title and what they will show */
+export const SOON: Record<keyof typeof UNLOCK, [string, string]> = {
+  avg: ['Your averages', 'to show your averages'], words: ['In your words', 'to show the words you use most'], chart: ['Sleep vs busy hours', 'to draw this chart'],
+  tags: ['Most common tags', 'to show your most common tags'], noticed: ['What we noticed', 'to spot patterns'], energy: ['Energy by day', 'to show your energy by day'],
+};
+export function soonLine(k: keyof typeof UNLOCK, n: number) {
+  const left = Math.max(1, UNLOCK[k] - n);
+  return `We need ${left} more ${left === 1 ? 'day' : 'days'} of check-ins ${SOON[k][1]}.`;
+}
+/** Days before today she can still add with one tap (the Body hero) */
+export function earlierDays(s: State) { const ti = todayIso(s); return [1, 2, 3].map((k) => addDays(ti, -k)); }
+export function dayChipLabel(s: State, iso: string) { return iso === addDays(todayIso(s), -1) ? 'Yesterday' : `${wdOf(iso)} ${dNum(iso)}`; }
 
 export function union(E: Entry[] | undefined, k: 'tg' | 'fw') {
   const u: string[] = [];
@@ -46,28 +71,35 @@ export function story(s: State) {
   };
 }
 
+/** Three tiles: average sleep, Low days, days with a check-in. No "missed" days: a day without a check-in just isn't counted. */
 export function tiles(s: State) {
-  const L = lwk(s).filter((x) => !x.fut), low = L.filter((x) => x.en != null && x.en <= 1), ci = L.filter((x) => x.en != null), miss = L.filter((x) => x.en == null);
+  const L = lwk(s).filter((x) => !x.fut), low = L.filter((x) => x.en != null && x.en <= 1), ci = L.filter((x) => x.en != null), sl = L.filter((x) => x.sl != null);
   return [
-    { ic: 'moon', l: 'Avg sleep', v: fmtH(Math.round(avg(L.map((x) => x.sl)) * 60) / 60), s: `Your goal: ${fmtH(s.sleepGoal)}` },
+    { ic: 'moon', l: 'Avg sleep', v: sl.length ? fmtH(Math.round(avg(sl.map((x) => x.sl)) * 60) / 60) : '–', s: `Your goal: ${fmtH(s.sleepGoal)}` },
     { ic: 'bat', l: 'Low days', v: String(low.length), s: low.length ? andJ(low.map((x) => x.d)) : 'None' },
-    { ic: 'check', l: 'Check-ins', v: `${ci.length} of ${L.length}`, s: miss.length ? 'Missed ' + andJ(miss.map((x) => x.d)) : 'Every day' },
+    { ic: 'check', l: 'Check-ins', v: String(ci.length), s: `${ci.length === 1 ? 'day' : 'days'} with a check-in` },
   ];
 }
 
-export interface Note { k: 'sleep' | 'head' | 'bounce'; ic: string; t: string; s: string }
+export interface Note { k: 'goal' | 'sleep' | 'head' | 'bounce'; ic: string; src: string; t: string; s: string }
 export function noticed(s: State): Note[] {
   const L = lwk(s), sh = L.filter((x) => x.sh && x.sl != null), ot = L.filter((x) => !x.sh && x.sl != null), out: Note[] = [];
+  const S7 = 'From your sleep logs · last 7 days', sl = L.filter((x) => !x.fut && x.sl != null), g = s.sleepGoal;
+  if (sl.length && g > 0) {
+    const un = sl.filter((x) => (x.sl as number) < g), ov = sl.filter((x) => (x.sl as number) >= g), shd = sl.filter((x) => x.sh), allSh = shd.length > 0 && shd.every((x) => (x.sl as number) < g);
+    out.push({ k: 'goal', ic: 'moon', src: S7, t: `Under your ${fmtH(g)} goal on ${un.length} of ${sl.length} days.`,
+      s: `${allSh ? 'Every shift day was under. ' : ''}${ov.length ? andJ(ov.map((x) => x.d)) + (ov.length > 1 ? ' were' : ' was') + ' over.' : 'None were over.'}` });
+  }
   if (sh.length && ot.length) {
     const df = avg(ot.map((x) => x.sl)) - avg(sh.map((x) => x.sl));
-    if (df > 0.25) out.push({ k: 'sleep', ic: 'shift', t: `On shift days you slept ${fmtH(Math.round(df * 6) / 6)} less.`, s: `${andJ(sh.map((x) => x.d))}, compared with your other days.` });
+    if (df > 0.25) out.push({ k: 'sleep', ic: 'shift', src: S7, t: `On shift days you slept ${fmtH(Math.round(df * 6) / 6)} less.`, s: `${andJ(sh.map((x) => x.d))}, compared with your other days.` });
   }
-  const hd = L.filter((x) => x.tg.includes('Headache'));
+  const hd = L.filter((x) => x.tg.includes('Headache')), HS = 'From your check-in tags';
   if (hd.length) {
     const lg = hd.filter((x) => { const k = DAYS.indexOf(x.d); return x.h >= 8 || (k > 0 && L[k - 1].h >= 8); });
     out.push(lg.length
-      ? { k: 'head', ic: 'pulse', t: lg.length === hd.length ? 'Headaches came on or after long days.' : 'Some headaches came after long days.', s: `${lg.length} of ${hd.length} headaches came on or after a day over 8h. A pattern, not a cause.` }
-      : { k: 'head', ic: 'pulse', t: `Headaches came up ${hd.length === 1 ? 'once' : hd.length + ' times'}.`, s: 'Not on or after your long days. A pattern, not a cause.' });
+      ? { k: 'head', ic: 'pulse', src: HS, t: lg.length === hd.length ? 'Headaches came on or after long days.' : 'Some headaches came after long days.', s: `${lg.length} of ${hd.length} headaches came on or after a day over 8h. Worth keeping an eye on.` }
+      : { k: 'head', ic: 'pulse', src: HS, t: `Headaches came up ${hd.length === 1 ? 'once' : hd.length + ' times'}.`, s: 'None came on or after your long days.' });
   }
   let mi = -1;
   L.forEach((x, i) => { if (x.en != null && (mi < 0 || x.en < (L[mi].en as number))) mi = i; });
@@ -75,7 +107,7 @@ export function noticed(s: State): Note[] {
     const up = L.slice(mi + 1).find((x) => x.en != null && x.en >= 3);
     if (up) {
       const ui = L.indexOf(up), lt = L.slice(mi + 1, ui + 1).some((x) => x.h < L[mi].h);
-      out.push({ k: 'bounce', ic: 'sun', t: lt ? 'Your energy bounced back after a lighter day.' : 'Your energy bounced back.', s: `${BL[L[mi].en as number]} on ${L[mi].d}, ${BL[up.en as number]} by ${up.d}.` });
+      out.push({ k: 'bounce', ic: 'sun', src: 'From your energy check-ins', t: lt ? 'Your energy bounced back after a lighter day.' : 'Your energy bounced back.', s: `${BL[L[mi].en as number]} on ${L[mi].d}, ${BL[up.en as number]} by ${up.d}.` });
     }
   }
   return out;
@@ -158,7 +190,7 @@ export function enSub(s: State, iso: string) {
   if (E.length >= 2) { const a = E[E.length - 2], c = E[E.length - 1]; return a.en === c.en ? `Same as at ${a.t}` : `${c.en > a.en ? 'Up' : 'Down'} from ${BL[a.en]} at ${a.t}`; }
   const y = bodyOf(s, addDays(iso, -1));
   if (!y || y.en == null) return '';
-  if (y.en === b.en) return b.en <= 1 ? '2nd day in a row' : 'Same as yesterday';
+  if (y.en === b.en) return 'Same as yesterday';
   return `${b.en > y.en ? 'Up' : 'Down'} from ${BL[y.en]} yesterday`;
 }
 /** Make a body day from its check-ins: latest energy, all tags and words */

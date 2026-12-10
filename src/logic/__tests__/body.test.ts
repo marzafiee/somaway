@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { gridSummary, lwRows, makeSug, stepSleepGoal } from '../body';
+import { dayChipLabel, earlierDays, enSub, gridSummary, heroLine, lwRows, makeSug, noticed, soonLine, STEPS, stepSleepGoal, tiles } from '../body';
 import { demoState } from '../state';
 
 describe('looking back at last week', () => {
@@ -27,5 +27,47 @@ describe('stepSleepGoal', () => {
     expect(stepSleepGoal(0.25, -1)).toBe(0.25);
     expect(stepSleepGoal(11, 1)).toBe(11.25);
     expect(stepSleepGoal(24, 1)).toBe(24);
+  });
+});
+
+describe('the Body hero and the sections that wait', () => {
+  it('names the next step and how many days it needs', () => {
+    expect(heroLine(0)).toBe('Check in 3 more days to see your averages and the sleep chart.');
+    expect(heroLine(4)).toBe('Check in 1 more day to see your most common tags.');
+    expect(heroLine(7)).toBe('Your Body tab is all set. Keep checking in to see more patterns.');
+    expect(STEPS.map((x) => x.n)).toEqual([3, 5, 7]);
+  });
+  it('says what each waiting section needs', () => {
+    expect(soonLine('avg', 1)).toBe('We need 2 more days of check-ins to show your averages.');
+    expect(soonLine('noticed', 6)).toBe('We need 1 more day of check-ins to spot patterns.');
+  });
+  it('offers the last three days to add', () => {
+    const s = demoState('sun');
+    expect(earlierDays(s).map((d) => dayChipLabel(s, d))).toEqual(['Yesterday', 'Fri 20', 'Thu 19']);
+  });
+});
+
+describe('tiles and lines on the Body tab', () => {
+  it('counts days with a check-in and never says missed', () => {
+    const t = tiles(demoState('sun'));
+    expect(t[2]).toMatchObject({ l: 'Check-ins', v: '6', s: 'days with a check-in' });
+    expect(JSON.stringify(t)).not.toMatch(/miss|in a row|streak/i);
+  });
+  it('shows a dash for sleep when none is logged', () => {
+    const s = demoState('sun');
+    Object.keys(s.bodyLog).forEach((k) => { s.bodyLog[k] = { ...s.bodyLog[k], sl: null }; });
+    expect(tiles(s)[0].v).toBe('–');
+  });
+  it('compares energy with yesterday without counting days in a row', () => {
+    const s = demoState('sun');
+    s.bodyLog['2026-11-20'] = { sl: 6, en: 1, tg: [], fw: [] };
+    s.bodyLog['2026-11-21'] = { sl: 6, en: 1, tg: [], fw: [] };
+    expect(enSub(s, '2026-11-21')).toBe('Same as yesterday');
+  });
+  it('lists what we noticed with where it came from', () => {
+    const N = noticed(demoState('sun'));
+    expect(N.map((n) => n.k)).toEqual(['goal', 'sleep', 'head', 'bounce']);
+    expect(N[0]).toMatchObject({ t: 'Under your 7h goal on 4 of 7 days.', src: 'From your sleep logs · last 7 days' });
+    expect(JSON.stringify(N)).not.toMatch(/not a cause|—/);
   });
 });
