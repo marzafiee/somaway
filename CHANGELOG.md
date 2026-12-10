@@ -2,6 +2,34 @@
 
 All notable changes to SomaWay. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-10
+
+SomaWay now matches the v7 prototype. This release brings in pull requests #1 to #8.
+
+### Added
+
+- **Friends and the v7 look (#1):** the Friends tab with moments, reactions and chat, plus People you may know from phone contacts after you allow it. New v7 themes and fonts, and a tab bar with a raised + in the middle.
+- **One-tap check-in (#2):** tap a battery to check in, and check in again later the same day. A day pill switches the card to yesterday or another day. Past days in Week ask "How did Friday feel?". The full check-in adds naps and "Did you wake up rested?".
+- **Body tab and counsellor summary (#3):** a first-week hero shows when sections unlock (averages at 3 days, tags at 5, patterns at 7). Sections that wait show a faded sample. "What we noticed" asks "Sounds like me" or "Not really". The new counsellor summary lets you pick what goes in, preview it and share it yourself.
+- **First run and setup (#4, #5):** a welcome screen, 4 intro slides, and sign up, privacy and hello screens, each with its own route so the back button works. Setup has 4 steps (about you, shifts, classes, reminders) and supports several workplaces, each with its own supervisor and shifts. A clock dial time picker adds quick times and a keyboard mode.
+- **Week and supervisor messages (#6):** a new Week tab with week arrows, a forecast card and one list of day rows. The day screen adds a busy bar, a timeline and one next-step button. Plan a heavy day with a heads-up or a request, add what's due or a make-up offer, then send the message through WhatsApp or another app. Log the reply, and SomaWay moves or shortens the shift only after your yes.
+- **Menu, profile, widgets and reminders (#7):** a side drawer menu, a profile picture from the camera, the library, a cloud buddy or your initial, an app icon picker, a new Settings layout, a Reminders page with a Coming up list, a widget preview gallery and a privacy page.
+- **Cloud buddy, tour and tips (#8):** the cloud buddy naps above the active tab and shares a tip when tapped. An 11-step guided tour with a one-time invite and a replay from the menu. Tips picked for your week, each with a Try it page, and a lights-out tip on heavy days. Settings > Demo adds "See the first run again".
+
+### Changed
+
+- Rebuilding the automatic reminders now keeps the reminders you set from Learn and from tips (#7, #8).
+- Days without a check-in show a dash in Body and in Sunday planning (#3, #6).
+- Profile lists your workplaces and supervisors under "Who to message" (#8).
+- The photo and camera permission text now mentions profile pictures (#8).
+
+### Known gaps
+
+- The counsellor summary is a preview only. It shares as plain text and has no PDF yet.
+- The app does not copy picked photos into its own storage, so the phone may clear them. The picture then falls back to your initial.
+- Sign in and the Terms and Privacy links are placeholders.
+- Body averages do not count naps yet.
+
 ## [1.0.0] - 2026-12-08
 
 First full build, for the CS314 final presentation.
