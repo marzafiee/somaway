@@ -185,7 +185,6 @@ export default function Week({ s, view, setView, onMenu }: { s: State; view: 'we
           <Card style={{ padding: 0, marginTop: 14, overflow: 'hidden', borderRadius: 19 }}>
             {weekIsos(mon).map((iso, k) => <DayRow key={iso} s={s} iso={iso} first={k === 0} />)}
           </Card>
-          {/* b1: past-day check-in card goes here */}
           <Txt v="small" style={{ marginTop: 14, textAlign: 'center', lineHeight: 19 }}>{weekNote(off, first, `${dNum(wkOf(s.firstUse || ti))} ${mon3(wkOf(s.firstUse || ti))}`)}</Txt>
           {off === 0 && !first ? link('See last week', () => router.push('/plan')) : null}
         </>
