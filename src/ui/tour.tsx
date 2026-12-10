@@ -33,10 +33,10 @@ function goStep(i: number) { step = i; emit(); }
 export function openTab(t: TabK) { pend = t; emit(); }
 
 /* ---------- spots: invisible markers the tour measures ---------- */
-const refs = new Map<string, { current: unknown }>();
+const refs = new Map<string, { current: View | null }>();
 /** Marks a part of a screen for the tour. fill: covers its parent. Otherwise a zero-height line between blocks. */
 export function TourSpot({ id, fill = true }: { id: string; fill?: boolean }) {
-  const r = useRef<unknown>(null);
+  const r = useRef<View>(null);
   useEffect(() => { refs.set(id, r); return () => { if (refs.get(id) === r) refs.delete(id); }; }, [id]);
   return <View ref={r} collapsable={false} pointerEvents="none" testID={'tour-' + id} style={fill ? { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 } : { height: 0, alignSelf: 'stretch' }} />;
 }
@@ -44,7 +44,7 @@ type Native = { measureInWindow?: (cb: (x: number, y: number, w: number, h: numb
 type Dom = { querySelector?: (q: string) => { getBoundingClientRect(): { left: number; top: number; width: number; height: number } } | null };
 function measure(id: string): Promise<Rect | null> {
   return new Promise((res) => {
-    const n = refs.get(id)?.current as Native | null | undefined;
+    const n = refs.get(id)?.current as unknown as Native | null | undefined;
     if (n && typeof n.measureInWindow === 'function') { n.measureInWindow((x, y, w, h) => res(Number.isFinite(y) ? { x, y, w, h } : null)); return; }
     // web preview: the marker is a div with data-testid
     const el = (globalThis as { document?: Dom }).document?.querySelector?.(`[data-testid="tour-${id}"]`);
