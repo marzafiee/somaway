@@ -2,14 +2,14 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useColors } from '../src/theme';
-import { Btn, Chip, Chips, Header, Row, Screen, Sec, Txt, toast } from '../src/ui/kit';
+import { Btn, Chip, Chips, Header, Row, Screen, Sec, Sq, Txt, toast } from '../src/ui/kit';
 import { Icon } from '../src/ui/icons';
 import { addDays, dLabel, dMid, FULL, fmtR, fmtT, wdOf } from '../src/logic/dates';
 import { focusMon, todayIso } from '../src/logic/forecast';
 import { REMS } from '../src/logic/labels';
-import { ASK_LABEL } from '../src/logic/ask';
+import { ASK_LABEL, reqName, reqPr } from '../src/logic/ask';
 import { toggleDone, useStore } from '../src/store';
-import type { Item } from '../src/logic/types';
+import type { Item, Req } from '../src/logic/types';
 
 export default function List() {
   const s = useStore(), C = useColors();
@@ -19,19 +19,32 @@ export default function List() {
   const sup = (id?: string) => s.sups.find((x) => x.id === id)?.name || 'your supervisor';
 
   if (kind === 'requests') {
-    const open = s.reqs.filter((r) => r.iso >= ti && !r.reply && r.kind === 'request').reverse();
-    const rest = s.reqs.filter((r) => !open.includes(r)).reverse();
-    const row = (r: typeof s.reqs[number]) => <Row key={r.id} icon={r.kind === 'headsup' ? 'msg' : 'send'} title={`${r.kind === 'headsup' ? 'Heads-up' : 'Request'} · ${dMid(r.iso)}`}
-      sub={`${r.kind === 'request' ? ASK_LABEL[r.ask] + ' · ' : ''}To ${sup(r.to)} · ${r.status === 'draft' ? 'Draft' : r.reply === 'agreed' ? 'They agreed' : r.reply === 'no' ? 'They said no' : r.kind === 'headsup' ? 'Sent ' + r.at : 'Sent ' + r.at + ' · Waiting'}`}
-      onPress={() => router.push(r.status === 'draft' ? `/ask?iso=${r.iso}&id=${r.id}` : r.kind === 'request' && !r.reply && r.iso >= ti ? `/reply?id=${r.id}` : `/day/${r.iso}`)} />;
+    const open = s.reqs.filter((r) => r.iso >= ti).reverse();
+    const past = s.reqs.filter((r) => r.iso < ti).reverse();
+    const stat = (r: Req) => r.status === 'draft' ? 'Draft' : r.reply === 'agreed' ? `${reqName(s, r)} agreed` : r.reply === 'no' ? `${reqPr(s, r)} said no` : r.kind === 'headsup' ? 'Sent' : 'Waiting for a reply';
+    const go = (r: Req) => router.push(r.status === 'draft' ? `/ask?iso=${r.iso}&id=${r.id}` : r.kind === 'request' && !r.reply ? `/reply?id=${r.id}` : `/day/${r.iso}`);
+    const row = (r: Req, now: boolean) => {
+      const dk = r.reply === 'agreed', nm = reqName(s, r);
+      const sub = now || r.kind === 'headsup' ? `To ${nm}${r.status === 'sent' && r.at ? ' · Sent ' + r.at : ''}` : `${r.ask === 'other' && r.askOther ? r.askOther : ASK_LABEL[r.ask]} · To ${nm}`;
+      const inner = <>
+        <Sq icon={r.kind === 'request' ? 'swap' : 'info'} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt v="med">{`${r.kind === 'request' ? 'Request' : 'Heads-up'} · ${dMid(r.iso)}`}</Txt>
+          <Txt v="small">{sub}</Txt>
+          <View style={{ alignSelf: 'flex-start', marginTop: 5, borderRadius: 100, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: dk ? C.primary : C.seg }}><Txt v="small" color={dk ? C.onPrimary : C.text} style={{ fontSize: 12 }}>{stat(r)}</Txt></View>
+        </View>
+        {now ? <Icon name="chevR" size={16} color={C.muted} /> : null}
+      </>;
+      const st = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 17, padding: 14, marginBottom: 9 };
+      return now ? <Pressable key={r.id} accessibilityRole="button" onPress={() => go(r)} style={({ pressed }) => [st, { opacity: pressed ? 0.8 : 1 }]}>{inner}</Pressable> : <View key={r.id} style={st}>{inner}</View>;
+    };
     return (
       <Screen>
-        <Header title="Your requests" />
+        <Header />
         <Txt v="h1">Your requests</Txt>
         <Txt v="lead">Messages you sent or saved for later. SomaWay never sends anything on its own.</Txt>
-        {open.length ? <Sec title="Open">{open.map(row)}</Sec> : null}
-        {rest.length ? <Sec title="Earlier">{rest.map(row)}</Sec> : null}
-        {!s.reqs.length ? <Txt v="lead" style={{ marginTop: 20 }}>Nothing yet. Open a Stormy day and tap Plan to write one.</Txt> : null}
+        <Sec title="Open">{open.length ? open.map((r) => row(r, true)) : <Txt v="small" style={{ paddingHorizontal: 4, paddingBottom: 8 }}>No open requests. Tap a stormy day in Your week to plan it.</Txt>}</Sec>
+        <Sec title="Earlier">{past.length ? past.map((r) => row(r, false)) : <Txt v="small" style={{ paddingHorizontal: 4, paddingBottom: 8 }}>Nothing yet.</Txt>}</Sec>
       </Screen>
     );
   }
@@ -39,26 +52,22 @@ export default function List() {
   if (kind === 'deadlines') {
     const all = s.items.filter((i) => i.type === 'deadline').sort((a, b) => (a.date + (a.due || '')).localeCompare(b.date + (b.due || '')));
     const vis = all.filter((i) => f === 'All' || (f === 'Done' ? i.done : i.course === f));
-    const todo = all.filter((i) => !i.done && i.date >= ti).length;
-    const sec = (t: string, a: Item[]) => a.length ? <Sec title={t}>{a.map((i) => (
+    const n = (f === 'Done' ? vis : vis.filter((i) => !i.done)).length;
+    const secs: [string, Item[]][] = [['This week', vis.filter((i) => !i.done && i.date <= end)], ['Coming up', vis.filter((i) => !i.done && i.date > end)], ['Done', vis.filter((i) => i.done)]];
+    const sec = (t: string, a: Item[]) => <Sec key={t} title={t}>{a.map((i) => (
       <Row key={i.id} title={i.title} sub={`${i.course ? i.course + ' · ' : ''}${dLabel(i.date)} · ${i.due ? 'Due ' + fmtT(i.due) : 'No set time'}${!i.done && i.rem && i.rem !== 'none' ? ' · ' + REMS[i.rem] : ''}`}
-        sq={<Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!i.done }} accessibilityLabel={`Mark ${i.title} done`} hitSlop={8} onPress={() => { toggleDone(i.id); toast(i.done ? 'Back on your list' : 'Done. It stops counting toward your forecast'); }}
-          style={{ width: 28, height: 28, borderRadius: 9, borderWidth: 2, borderColor: i.done ? C.primary : C.border, backgroundColor: i.done ? C.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{i.done ? <Icon name="check" size={16} color="#FFFFFF" /> : null}</Pressable>}
-        onPress={() => router.push(`/edit?id=${i.id}`)} />))}</Sec> : null;
+        sq={<Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!i.done }} accessibilityLabel={`${i.done ? 'Mark as not done' : 'Mark as done'}: ${i.title}`} hitSlop={8} onPress={() => { toggleDone(i.id); toast(i.done ? 'Back on your list' : 'Done. Taken out of your forecast'); }}
+          style={{ width: 28, height: 28, borderRadius: 9, borderWidth: 2, borderColor: i.done ? C.primary : C.border, backgroundColor: i.done ? C.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{i.done ? <Icon name="check" size={16} color={C.onPrimary} /> : null}</Pressable>}
+        onPress={() => router.push(`/edit?id=${i.id}`)} />))}</Sec>;
+    const shown = secs.filter(([, a]) => a.length);
     return (
       <Screen footer={<Btn label="Add deadline" icon="plus" onPress={() => router.push('/edit?type=deadline')} />}>
-        <Header title="Deadlines" />
-        <Txt v="kicker">{todo} to do</Txt>
-        <Txt v="h1" style={{ marginTop: 4 }}>Deadlines</Txt>
+        <Header />
+        <Txt v="kicker">{f === 'Done' ? `${n} done` : `${n} to do`}</Txt>
+        <Txt v="h1" style={{ marginTop: 10 }}>Deadlines</Txt>
         <Chips style={{ marginTop: 12 }}>{['All', ...s.courses, 'Done'].map((c) => <Chip key={c} small label={c} on={f === c} onPress={() => setF(c)} />)}</Chips>
-        {f === 'Done' ? sec('Done', vis) : <>
-          {sec('This week', vis.filter((i) => !i.done && i.date >= ti && i.date <= end))}
-          {sec('Coming up', vis.filter((i) => !i.done && i.date > end))}
-          {sec('Missed', vis.filter((i) => !i.done && i.date < ti))}
-          {sec('Done', vis.filter((i) => i.done))}
-        </>}
-        {!all.length ? <Txt v="lead" style={{ marginTop: 20 }}>No deadlines yet.</Txt> : null}
-        <Txt v="small" style={{ marginTop: 10 }}>Tick a deadline when it's done. It stops counting toward your forecast.</Txt>
+        {shown.length ? shown.map(([t, a]) => sec(t, a)) : <Txt v="small" style={{ marginTop: 16 }}>No deadlines here yet.</Txt>}
+        <Txt v="small" style={{ marginTop: 16 }}>Tick a deadline when it's done. It stops counting toward your forecast.</Txt>
       </Screen>
     );
   }
