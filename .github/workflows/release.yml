@@ -1,0 +1,83 @@
+name: Release
+
+# Drafts the release for the version in package.json, with its notes from
+# CHANGELOG.md, ready for you to attach the APK and publish. It never
+# publishes anything itself. Older versions in the changelog get a tag.
+# Pull requests named in a version's notes go into a milestone with the
+# same name, like v1.1.0. On a pull request it only previews the plan in
+# the job summary.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - app.json
+      - CHANGELOG.md
+      - .github/workflows/release.yml
+      - .github/scripts/release.mjs
+  pull_request:
+    paths:
+      - package.json
+      - app.json
+      - CHANGELOG.md
+      - .github/workflows/release.yml
+      - .github/scripts/release.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: Preview the release
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Preview the release plan
+        run: node .github/scripts/release.mjs
+        env:
+          DRY_RUN: '1'
+          GH_TOKEN: ${{ github.token }}
+
+  release:
+    name: Draft the release
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # draft the release and tag older versions
+      issues: write # create milestones
+      pull-requests: write # add pull requests to milestones
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Draft the release, tags and milestones
+        run: node .github/scripts/release.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
