@@ -17,7 +17,7 @@ export const ARTS: Article[] = [
     tips: [['Step outside.', 'Light and fresh air help more than scrolling.'], ['Breathe slowly.', 'In for 4, out for 6, five times.'], ['Name one thing.', 'Pick the one thing that matters most at work today.']] },
   { id: 'empty', t: "Signs you're running on empty", r: '3 min read', c: '#FBE0DD', ic: 'pulse',
     intro: (s) => { const n = lwk(s).filter((x) => !x.fut && x.en != null && x.en <= 1).length; return n ? `Your energy was Low or Empty on ${n} days last week. Here is what to watch for.` : 'Running low often shows up before you feel exhausted.'; },
-    tips: [['Watch for early signs.', 'Headaches, snapping at people and losing focus often come first.'], ['Two Low days in a row is your cue.', 'Drop or move one thing that week.'], ['If it keeps happening, talk to someone.', 'A friend, a supervisor or a health professional.']] },
+    tips: [['Watch for early signs.', 'Headaches, snapping at people and losing focus often come first.'], ['Two Low days close together is your cue.', 'Drop or move one thing that week.'], ['If it keeps happening, talk to someone.', 'A friend, a supervisor or a health professional.']] },
 ];
 
 export interface Tip { id: string; t: string; ic: string; intro?: string; steps: [string, string][]; btn?: string; go?: string }
