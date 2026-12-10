@@ -74,12 +74,12 @@ A peek at Efua's demo week in the Midnight theme.
 
 ## <img src="docs/readme/buddies/sun.svg" width="30" height="30" alt=""> Features
 
-- 🌦️ **A forecast for every day.** Clear, Clearing, Cloudy or Stormy, from what's on your plate and what collides.
-- 🔋 **One-tap check-ins.** Any day counts, even yesterday. No streaks to break.
-- 💬 **Help from your supervisor.** A short, polite message that never mentions your sleep or feelings.
-- 📊 **Body.** Sleep, energy and busy hours side by side, plus a summary you can show a counsellor.
-- 🫶 **Friends.** Share a moment, react and chat with your people.
-- 🎨 **Make it yours.** Themes in light and dark, app icons, widgets and a cloud buddy who naps above your tabs.
+- **A forecast for every day.** Clear, Clearing, Cloudy or Stormy, from what's on your plate and what collides.
+- **One-tap check-ins.** Any day counts, even yesterday. No streaks to break.
+- **Help from your supervisor.** A short, polite message that never mentions your sleep or feelings.
+- **Body.** Sleep, energy and busy hours side by side, plus a summary you can show a counsellor.
+- **Friends.** Share a moment, react and chat with your people.
+- **Make it yours.** Themes in light and dark, app icons, widgets and a cloud buddy who naps above your tabs.
 
 <details>
 <summary><b>First run</b></summary>
@@ -314,9 +314,9 @@ More in [docs/architecture.md](docs/architecture.md).
 
 The 1.1 known gaps are in [CHANGELOG.md](CHANGELOG.md). See the [issues](https://github.com/marzafiee/somaway/issues) for what comes next.
 
-## <img src="docs/readme/buddies/moon.svg" width="30" height="30" alt=""> Made by
+## <img src="docs/readme/buddies/moon.svg" width="30" height="30" alt=""> Contributors
 
-- **[Eyra Inez Agbenu](https://github.com/marzafiee)**, who built the app
+- **[Eyra Inez Agbenu](https://github.com/marzafiee)**
 - Omuwa George Divine
 - Eyram Divine Kwawukume
 - Afia Adjabeng Asare-Botwe
@@ -325,7 +325,7 @@ The 1.1 known gaps are in [CHANGELOG.md](CHANGELOG.md). See the [issues](https:/
 
 Want to help? Branches, commit style and pull requests are in [CONTRIBUTING.md](CONTRIBUTING.md). Changes by version are in [CHANGELOG.md](CHANGELOG.md).
 
-## <img src="docs/readme/buddies/sun.svg" width="30" height="30" alt=""> About this project
+## About this project
 
 <p>
   <img src="docs/readme/badges/course.svg" height="28" alt="CS314 HCI">
@@ -334,7 +334,7 @@ Want to help? Branches, commit style and pull requests are in [CONTRIBUTING.md](
 
 SomaWay started as a project by SomaLab (Group 3) for CS314 Human-Computer Interaction at Ashesi University. Version 1.1 matches the team's v7 prototype.
 
-© 2026 Eyra Inez Agbenu and SomaLab. All rights reserved.
+© 2026 SomaLab. All rights reserved.
 
 <br>
 
