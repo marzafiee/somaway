@@ -32,8 +32,9 @@ export function pastSub(iso: string, b: BodyDay | null) { const e = savedEn(b); 
 export function feelSub(b: BodyDay | null) { const e = savedEn(b); return e != null ? `You saved ${BL[e]}. Tap to change it.` : 'One tap saves it. You can add more later.'; }
 
 /** Quick check-in toasts on Today and in the + menu */
-export function quickToast(r: 'new' | 'changed' | 'same' | 'added', en: number) {
-  return r === 'new' ? `Checked in · ${BL[en]}` : r === 'changed' ? `Energy changed to ${BL[en]}` : r === 'same' ? `Still ${BL[en]}. Saved.` : `Check-in added · ${BL[en]}`;
+export function quickToast(r: 'new' | 'changed' | 'same' | 'added', en: number, from?: string, to?: string) {
+  const m = r === 'new' ? `Checked in · ${BL[en]}` : r === 'changed' ? `Energy changed to ${BL[en]}` : r === 'same' ? `Still ${BL[en]}. Saved.` : `Check-in added · ${BL[en]}`;
+  return from && to && from !== to ? `${m}. Today went from ${from} to ${to}` : m;
 }
 
 /** Naps on the full check-in, in minutes */

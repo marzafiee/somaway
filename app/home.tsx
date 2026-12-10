@@ -74,10 +74,7 @@ export default function Home() {
         <View style={{ backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 20, padding: 16 }}>
           <QuickCheckin s={s} inSheet onDone={() => setAdd(false)} />
         </View>
-        <Pressable accessibilityRole="button" onPress={() => go('/checkin?pick=1')} style={{ alignSelf: 'center', paddingVertical: 12, marginTop: 2 }}>
-          <Txt v="med" style={{ fontSize: 13, textDecorationLine: 'underline' }}>Check in for another day</Txt>
-        </Pressable>
-        <Txt v="sec" style={{ marginTop: 4, marginBottom: 10, fontFamily: F.body, fontSize: 15 }}>Add to your week</Txt>
+        <Txt v="sec" style={{ marginTop: 20, marginBottom: 10, fontFamily: F.body, fontSize: 15 }}>Add to your week</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {[['shift', 'Shift', 'shift'], ['deadline', 'Deadline', 'flag'], ['class', 'Class', 'book'], ['activity', 'Activity', 'star']].map(([t, l, ic]) => (
             <Pressable key={t} accessibilityRole="button" onPress={() => go(t === 'class' ? '/profile' : `/edit?type=${t}`)} style={({ pressed }) => ({ width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 56, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, opacity: pressed ? 0.8 : 1 })}>

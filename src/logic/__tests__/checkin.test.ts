@@ -58,6 +58,10 @@ describe('quick check-in', () => {
     expect(quickToast('same', 2)).toBe('Still Half. Saved.');
     expect(quickToast('added', 0)).toBe('Check-in added · Empty');
   });
+  it('says when the forecast for today changes', () => {
+    expect(quickToast('new', 3, 'Clear', 'Cloudy')).toBe('Checked in · Good. Today went from Clear to Cloudy');
+    expect(quickToast('new', 3, 'Clear', 'Clear')).toBe('Checked in · Good');
+  });
   it('adds a nap to the night', () => {
     expect(withNap(5 + 40 / 60, 30)).toBe(370);
     expect(withNap(7, null)).toBe(420);
