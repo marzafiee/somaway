@@ -1,6 +1,6 @@
 {
   "name": "somaway",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Body weather for working students: your week as a forecast, so you can ask for help before a stormy day.",
   "main": "expo-router/entry",
