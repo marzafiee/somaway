@@ -12,6 +12,7 @@ import { stepSleepGoal } from '../src/logic/body';
 import { aicName, fullName, unameOf } from '../src/logic/profile';
 import { enterDemo, leaveDemo, resetAll, setDemoDay, update, useStore } from '../src/store';
 import type { DemoDay, Theme } from '../src/logic/types';
+import { BuddyRow } from '../src/ui/tips';
 
 export default function Settings() {
   const s = useStore(), C = useColors();
@@ -35,6 +36,7 @@ export default function Settings() {
       <Seg options={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match phone']]} value={s.theme} onChange={(v) => update((d) => { d.theme = v as Theme; })} />
       <Row icon="palette" title="Theme" sub={PALETTES.find((p) => p.id === s.pal)?.name || 'Midnight'} onPress={() => router.push('/themes')} style={{ marginTop: 12 }} />
       <Row sq={<AppIcon size={40} />} title="App icon" sub={aicName(s.aic)} onPress={() => router.push('/themes')} />
+      <BuddyRow />
 
       {sec('Reminders')}
       <RemindRows s={s} />
