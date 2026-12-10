@@ -111,7 +111,7 @@ export function Menu({ s, open, onClose, go, onTab }: { s: State; open: boolean;
                 row('how', 'info', 'How SomaWay works', () => go('/learn/about')),
                 row('feedback', 'msg', 'Send feedback', () => { onClose(); setTimeout(() => setFb(true), 400); }),
               ])}
-              <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>SomaWay 1.0 · made by SomaLab{s.demo ? ' · Demo week' : ''}</Txt>
+              <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>SomaWay 1.1 · made by SomaLab{s.demo ? ' · Demo week' : ''}</Txt>
             </ScrollView>
           </Animated.View>
         </View>
