@@ -9,6 +9,7 @@ import { dNum, wdOf, weekIsos } from '../logic/dates';
 import { fc } from '../logic/forecast';
 import { BL } from '../logic/body';
 import type { State, Weather } from '../logic/types';
+import { MyAvatar } from './buddies';
 
 export function WxTile({ w, size = 40, radius }: { w: Weather; size?: number; radius?: number }) {
   const C = useColors();
@@ -16,6 +17,7 @@ export function WxTile({ w, size = 40, radius }: { w: Weather; size?: number; ra
 }
 export function Avatar({ name, size = 40, onPress, bg }: { name: string; size?: number; onPress?: () => void; bg?: string }) {
   const C = useColors();
+  if (!bg) return <MyAvatar name={name} size={size} onPress={onPress} />; // feat/menu-v7: your picked picture
   const t = (name || 'S').trim().slice(0, 1).toUpperCase() || 'S';
   const v = <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg || C.primary, alignItems: 'center', justifyContent: 'center' }}><Txt v="med" color="#FFFFFF" style={{ fontSize: size * 0.4, lineHeight: size * 0.5 }}>{t}</Txt></View>;
   return onPress ? <Pressable accessibilityRole="button" accessibilityLabel="Open menu" onPress={onPress} hitSlop={6}>{v}</Pressable> : v;

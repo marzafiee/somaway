@@ -11,6 +11,7 @@ import { makeSug, rollUp } from './logic/body';
 import { pastToast, savedEn, withEnergy } from './logic/checkin';
 import type { DemoDay, Dir, Entry, Friend, Item, Req, State, Sup } from './logic/types';
 import { applySetup, EMPTY_SETUP, makeMain, removePlace, renamePlace, workplaces, type SetupDraft } from './logic/setup';
+import type { MyAv } from './logic/types';
 
 const KEY = 'somaway:v1', OWN = 'somaway:own', LIGHT = 'somaway:light-default';
 
@@ -326,3 +327,13 @@ export function moveShift(id: number, to: string) { update((d) => applyMove(d, i
 export function shortenShift(id: number) { update((d) => applyShort(d, id)); }
 export function addMakeUp(id: number, day: string) { update((d) => applyMakeUp(d, id, day)); }
 export function addRestBlock(iso: string) { update((d) => applyRest(d, iso)); }
+// ---------- feat/menu-v7 ----------
+/** Your picture: a photo, a buddy, or your initial in a colour. null goes back to the default. */
+export function setAvatar(a: MyAv | null) { update((d) => { d.avatar = a; }); }
+/** The app icon you picked. The icon on your home screen changes in a native build. */
+export function setAic(id: string) { update((d) => { d.aic = id; }); }
+/** Turn one reminder on or off. It only turns on once the phone allows notifications (`allowed`). */
+export function setRemind(k: keyof State['remind'], on: boolean, allowed: boolean) {
+  update((d) => { if (on) d.notifOK = allowed; d.remind[k] = on && allowed; });
+}
+export function setRemindTime(k: keyof State['times'], t: string) { update((d) => { d.times[k] = t; }); }
