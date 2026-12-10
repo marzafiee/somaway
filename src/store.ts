@@ -9,6 +9,7 @@ import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast
 import { makeSug, rollUp } from './logic/body';
 import { pastToast, savedEn, withEnergy } from './logic/checkin';
 import type { DemoDay, Dir, Entry, Friend, Item, Req, State, Sup } from './logic/types';
+import { applySetup, EMPTY_SETUP, type SetupDraft } from './logic/setup';
 
 const KEY = 'somaway:v1', OWN = 'somaway:own', LIGHT = 'somaway:light-default';
 
@@ -292,4 +293,19 @@ export function setNapRested(iso: string, nap: number | null, rested: number | n
     if (nap == null) delete d.naps[iso]; else d.naps[iso] = nap;
     if (rested == null) delete d.rested[iso]; else d.rested[iso] = rested;
   });
+}
+
+// ---------- feat/onboarding-v7 ----------
+/** Finish the first run: your answers become your week. notifOK is what the phone said. */
+export function finishOnboarding(x: SetupDraft, notifOK: boolean) {
+  update((d) => { applySetup(d, x, todayIso(d)); d.notifOK = notifOK; });
+}
+/** Skip set up and go straight in. Nothing is added and reminders stay off. */
+export function skipOnboarding() { finishOnboarding(EMPTY_SETUP, S.notifOK); }
+/** See the first run again (for Settings > Demo). Your own data is kept safe, like the demo week. */
+export function replayFirstRun() {
+  if (!S.demo) { own = S; AsyncStorage.setItem(OWN, JSON.stringify(S)).catch(() => {}); }
+  const keep = { theme: S.theme, pal: S.pal };
+  S = { ...defaults(), ...keep, demo: true, demoDay: 'sun', remind: { sun: false, mon: false, pm: false, items: false, fc: true } };
+  emit();
 }
