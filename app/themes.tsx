@@ -1,10 +1,12 @@
 // The theme picker from v7: light, dark or match phone, then every theme in its group.
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { GradBox, Header, Screen, Seg, Txt, toast } from '../src/ui/kit';
+import { GradBox, Header, Note, Screen, Seg, Txt, toast } from '../src/ui/kit';
 import { Icon } from '../src/ui/icons';
 import { DEFAULT_THEME, GROUPS, THEMES, useColors, type Theme as Pal } from '../src/theme';
-import { update, useStore } from '../src/store';
+import { setAic, update, useStore } from '../src/store';
+import { AppIcon } from '../src/ui/buddies';
+import { AICS } from '../src/logic/profile';
 import type { Theme } from '../src/logic/types';
 
 function Preview({ t, on, dark }: { t: Pal; on: boolean; dark: boolean }) {
@@ -28,7 +30,8 @@ function Preview({ t, on, dark }: { t: Pal; on: boolean; dark: boolean }) {
 
 export default function Themes() {
   const s = useStore(), C = useColors();
-  const pick = (t: Pal) => { if (t.id === s.pal) return; update((d) => { d.pal = t.id; }); toast(`${t.name} theme on`); };
+  const pick = (t: Pal) => { if (t.id !== s.pal) update((d) => { d.pal = t.id; }); };
+  const icon = (id: string, n: string) => { if (id === s.aic) return; setAic(id); toast(`App icon changed to ${n}`); };
   return (
     <Screen>
       <Header />
@@ -36,6 +39,21 @@ export default function Themes() {
       <Txt v="lead" style={{ marginTop: 10 }}>Pick the colours you like. Every theme works in light and dark mode.</Txt>
       <Txt v="sec" style={{ marginTop: 22, marginBottom: 10 }}>Mode</Txt>
       <Seg options={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match phone']]} value={s.theme} onChange={(v) => update((d) => { d.theme = v as Theme; })} />
+      <Txt v="sec" style={{ marginTop: 26 }}>App icon</Txt>
+      <Txt v="small" style={{ fontSize: 13, lineHeight: 19, marginTop: 2, marginBottom: 14 }}>Changes the icon on your home screen, the launch screen and your notifications.</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
+        {AICS.map(([id, n]) => {
+          const on = (s.aic || 'sunny') === id;
+          return (
+            <Pressable key={id} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${n} app icon`} onPress={() => icon(id, n)}
+              style={({ pressed }) => ({ width: '33.33%', alignItems: 'center', gap: 6, opacity: pressed ? 0.85 : 1 })}>
+              <View style={{ padding: 3, borderRadius: 20, borderWidth: 2.5, borderColor: on ? C.tabOnIcon : 'transparent' }}><AppIcon id={id} size={64} /></View>
+              <Txt v="body" style={{ fontSize: 13.5 }}>{n}</Txt>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Note icon="info">Expo Go keeps its own icon, so for now you see your pick in SomaWay's menu. The home screen icon changes in the full app.</Note>
       {GROUPS.map(([g, desc]) => (
         <View key={g} style={{ marginTop: 26 }}>
           <Txt v="sec">{g}</Txt>
