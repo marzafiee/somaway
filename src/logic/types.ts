@@ -109,4 +109,7 @@ export interface State {
   react: Record<string, string>;     // friend username -> your reaction to their moment
   typing: string | null;             // "chat|name" while a friend is typing
   seenTips: string[];
+  // feat/checkin-v7
+  naps: Record<string, number>;      // iso -> nap minutes from the full check-in
+  rested: Record<string, number>;    // iso -> did you wake up rested? 0 Not really, 1 A bit, 2 Yes
 }

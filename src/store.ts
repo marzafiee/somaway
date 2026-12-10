@@ -7,6 +7,7 @@ import { demoPatch } from './logic/demo';
 import { defaults } from './logic/state';
 import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast';
 import { makeSug, rollUp } from './logic/body';
+import { pastToast, savedEn, withEnergy } from './logic/checkin';
 import type { DemoDay, Dir, Entry, Friend, Item, Req, State, Sup } from './logic/types';
 
 const KEY = 'somaway:v1', OWN = 'somaway:own', LIGHT = 'somaway:light-default';
@@ -276,3 +277,19 @@ export function finishSetup(x: SetupData) {
   });
 }
 export function today() { return todayIso(S); }
+
+// ---------- feat/checkin-v7 ----------
+/** One tap on the energy of an earlier day. Changes that day's last check-in or saves the first one. Returns the toast. */
+export function setDayEnergy(iso: string, en: number): string {
+  const b = S.bodyLog[iso] || null, m = pastToast(todayIso(S), iso, en, savedEn(b) != null);
+  update((d) => { d.bodyLog[iso] = withEnergy(d.bodyLog[iso] || null, en); });
+  return m;
+}
+/** Nap and "did you wake up rested?" from the full check-in. null clears it. */
+export function setNapRested(iso: string, nap: number | null, rested: number | null) {
+  update((d) => {
+    d.naps = d.naps || {}; d.rested = d.rested || {};
+    if (nap == null) delete d.naps[iso]; else d.naps[iso] = nap;
+    if (rested == null) delete d.rested[iso]; else d.rested[iso] = rested;
+  });
+}
