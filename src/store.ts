@@ -337,3 +337,14 @@ export function setRemind(k: keyof State['remind'], on: boolean, allowed: boolea
   update((d) => { if (on) d.notifOK = allowed; d.remind[k] = on && allowed; });
 }
 export function setRemindTime(k: keyof State['times'], t: string) { update((d) => { d.times[k] = t; }); }
+// ---------- feat/buddy ----------
+/** The tour was finished or skipped. Asking about it again is not needed. */
+export function setTourDone() { update((d) => { d.tourDone = true; d.tourAsked = true; }); }
+export function setTourAsked() { update((d) => { d.tourAsked = true; }); }
+export function setBodySeen() { if (!S.bodySeen) update((d) => { d.bodySeen = true; }); }
+export function setBuddy(on: boolean) { update((d) => { d.buddy = on; }); }
+/** A reminder she set from a tip on Today. Only she sees it. */
+export function setTipRem(k: string, t: string) { update((d) => { d.tipRem = { ...(d.tipRem || {}), [k]: t }; }); }
+export function clearTipRem(k: string) { update((d) => { const r = { ...(d.tipRem || {}) }; delete r[k]; d.tipRem = r; }); }
+/** "Not for me" on a tip, with the reasons she picked (or 'skip') */
+export function setTipNo(k: string, why: string[]) { update((d) => { d.tipNo = { ...(d.tipNo || {}), [k]: why.length ? why : ['skip'] }; }); }
