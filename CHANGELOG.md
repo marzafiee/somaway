@@ -4,7 +4,7 @@ All notable changes to SomaWay. The format follows [Keep a Changelog](https://ke
 
 ## [1.1.0] - 2026-12-10
 
-SomaWay now matches the v7 prototype. This release brings in pull requests #1 to #8.
+SomaWay now matches the v7 prototype. This release brings in pull requests #1 to #11.
 
 ### Added
 
@@ -22,13 +22,18 @@ SomaWay now matches the v7 prototype. This release brings in pull requests #1 to
 - Days without a check-in show a dash in Body and in Sunday planning (#3, #6).
 - Profile lists your workplaces and supervisors under "Who to message" (#8).
 - The photo and camera permission text now mentions profile pictures (#8).
+- The app version is now 1.1.0, and the menu shows SomaWay 1.1 (#11).
+- The README shows screenshots, the cloud buddies and new buddy badges (#11).
+
+### Fixed
+
+- Body averages, the sleep chart and What we noticed now count naps, matching the check-in sleep goal (#9).
 
 ### Known gaps
 
 - The counsellor summary is a preview only. It shares as plain text and has no PDF yet.
 - The app does not copy picked photos into its own storage, so the phone may clear them. The picture then falls back to your initial.
 - Sign in and the Terms and Privacy links are placeholders.
-- Body averages do not count naps yet.
 
 ## [1.0.0] - 2026-12-08
 
