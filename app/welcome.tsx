@@ -1,23 +1,24 @@
 import React from 'react';
-import { View, useWindowDimensions } from 'react-native';
-import { router } from 'expo-router';
-import { Art, WELCOME_ART } from '../src/ui/icons';
-import { Btn, Note, Screen, Txt } from '../src/ui/kit';
-import { enterDemo } from '../src/store';
+import { router, useLocalSearchParams } from 'expo-router';
+import { enterDemo, skipOnboarding } from '../src/store';
+import { HelloStage, IntroStage, PrivacyStage, SignUpStage, WelcomeStage } from '../src/ui/onboarding';
+import { toast } from '../src/ui/kit';
 
+// The first run before set up. Each stage is its own screen (?s=), so the phone's back works.
 export default function Welcome() {
-  const { width } = useWindowDimensions();
-  const w = Math.min(width - 40, 380);
-  return (
-    <Screen footer={<>
-      <Btn label="Get started" arrow onPress={() => router.push('/setup')} />
-      <Btn kind="ghost" style={{ marginTop: 10 }} label="Try the demo week" onPress={() => { enterDemo('sun'); router.replace('/home'); }} />
-    </>}>
-      <View style={{ alignItems: 'center', marginTop: 24 }}><Art xml={WELCOME_ART} width={w} height={(w * 310) / 342} /></View>
-      <Txt v="big" style={{ marginTop: 18 }}>SomaWay</Txt>
-      <Txt v="lead" style={{ fontSize: 16.5, lineHeight: 24, marginTop: 10 }}>Your busy week as a weather forecast. Spot the stormy days early and ask for help in time.</Txt>
-      <Note>Everything stays on your phone. Supervisors only see messages you send. Friends only see moments you share.</Note>
-      <Note icon="info">A guide, not a diagnosis. If you're struggling, talk to someone you trust or a campus counsellor.</Note>
-    </Screen>
-  );
+  const p = useLocalSearchParams<{ s?: string }>();
+  const s = p.s || '';
+  const go = (x: string) => router.push(`/welcome?s=${x}`);
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/welcome'));
+  const demo = () => { enterDemo('sun'); router.replace('/home'); };
+
+  if (s === 'ob') return <IntroStage onBack={back} onDone={() => go('signup')} />;
+  if (s === 'signup' || s === 'login') {
+    const login = s === 'login';
+    return <SignUpStage login={login} onBack={back} onToggle={() => router.replace(`/welcome?s=${login ? 'signup' : 'login'}`)}
+      onDone={() => (login ? (demo(), toast('Welcome back, Efua')) : go('privacy'))} />;
+  }
+  if (s === 'privacy') return <PrivacyStage onBack={back} onAgree={() => go('hello')} />;
+  if (s === 'hello') return <HelloStage onNext={() => router.push('/setup')} onSkip={() => { skipOnboarding(); router.replace('/home'); }} />;
+  return <WelcomeStage onStart={() => go('ob')} onLogin={() => go('login')} onDemo={demo} />;
 }
