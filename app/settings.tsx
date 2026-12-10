@@ -10,8 +10,9 @@ import { RemindRows } from '../src/ui/remind';
 import { fmtH } from '../src/logic/dates';
 import { stepSleepGoal } from '../src/logic/body';
 import { aicName, fullName, unameOf } from '../src/logic/profile';
-import { enterDemo, leaveDemo, resetAll, setDemoDay, update, useStore } from '../src/store';
+import { enterDemo, leaveDemo, replayFirstRun, resetAll, setDemoDay, update, useStore } from '../src/store';
 import type { DemoDay, Theme } from '../src/logic/types';
+import { BuddyRow } from '../src/ui/tips';
 
 export default function Settings() {
   const s = useStore(), C = useColors();
@@ -35,6 +36,7 @@ export default function Settings() {
       <Seg options={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match phone']]} value={s.theme} onChange={(v) => update((d) => { d.theme = v as Theme; })} />
       <Row icon="palette" title="Theme" sub={PALETTES.find((p) => p.id === s.pal)?.name || 'Midnight'} onPress={() => router.push('/themes')} style={{ marginTop: 12 }} />
       <Row sq={<AppIcon size={40} />} title="App icon" sub={aicName(s.aic)} onPress={() => router.push('/themes')} />
+      <BuddyRow />
 
       {sec('Reminders')}
       <RemindRows s={s} />
@@ -62,6 +64,7 @@ export default function Settings() {
           <Txt v="small" style={{ marginBottom: 10 }}>Jump to a day. This resets the demo to that day.</Txt>
           <Seg options={[['sun', 'Sun 22'], ['mon', 'Mon 23'], ['tue', 'Tue 24']]} value={s.demoDay} onChange={(d) => { setDemoDay(d as DemoDay); toast('Demo moved to ' + ({ sun: 'Sunday evening', mon: 'Monday morning', tue: 'Tuesday morning' } as Record<string, string>)[d]); router.replace('/home'); }} />
           <Btn kind="light" style={{ marginTop: 12 }} label="Leave the demo" onPress={() => { leaveDemo(); router.replace('/'); }} />
+          <Btn kind="ghost" style={{ marginTop: 8 }} label="See the first run again" onPress={() => { replayFirstRun(); router.replace('/'); }} />
         </Card>
       ) : <Row icon="star" title="Try the demo week" sub="Efua's week, ready to explore. Your data stays safe." onPress={() => { enterDemo('sun'); router.replace('/home'); }} />}
 

@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useColors } from '../../src/theme';
-import { Btn, Card, Header, Screen, Sq, TimeSheet, Txt, toast } from '../../src/ui/kit';
-import { ARTS, TIPS } from '../../src/logic/content';
+import { F, useColors } from '../../src/theme';
+import { Btn, Round, Screen, TimeSheet, Txt, toast } from '../../src/ui/kit';
+import { Icon } from '../../src/ui/icons';
+import { tipGo } from '../../src/ui/tips';
+import { ARTS, tipView } from '../../src/logic/content';
 import { useStore } from '../../src/store';
 import { askPermission } from '../../src/notify';
 import { localIso, dObj, tkey } from '../../src/logic/dates';
@@ -20,8 +22,9 @@ export default function Learn() {
   const s = useStore(), C = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [tp, setTp] = useState(false);
-  const a = ARTS.find((x) => x.id === id), t = TIPS.find((x) => x.id === id);
+  const a = ARTS.find((x) => x.id === id), t = a ? null : tipView(s, id || '');
   const steps = a ? a.tips : t ? t.steps : ABOUT;
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
   const remind = async (time: string) => {
     if (!time) return;
     const ok = await askPermission(); if (!ok) { toast('Turn on notifications in your phone settings'); return; }
@@ -34,21 +37,31 @@ export default function Learn() {
     } catch { toast("Couldn't set the reminder"); }
   };
   return (
-    <Screen footer={a ? <Btn label="Set a reminder" icon="bell" onPress={() => setTp(true)} /> : t && t.btn && t.go ? <Btn label={t.btn} arrow onPress={() => router.replace(t.go as never)} /> : undefined}>
-      <Header title={a ? 'Learn' : t ? 'How to' : 'How SomaWay works'} />
-      {a || t ? <Sq icon={(a || t)!.ic} bg={a?.c} color={a ? '#14224F' : undefined} size={52} /> : null}
-      <Txt v="kicker" style={{ marginTop: 12 }}>{a ? a.r : t ? 'Try it · 1 min' : '1 min read'}</Txt>
+    <Screen footer={a ? <Btn label="Set a reminder" icon="bell" onPress={() => setTp(true)} /> : t ? <Btn label={t.btn} arrow onPress={() => tipGo(t, true)} /> : undefined}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, marginHorizontal: -6 }}>
+        <View style={{ width: 48 }}><Round icon="x" label="Close" onPress={close} /></View>
+        <Txt v="med" style={{ flex: 1, textAlign: 'center' }}>{a ? 'Learn' : t ? 'Try it' : 'How SomaWay works'}</Txt>
+        <View style={{ width: 48 }} />
+      </View>
+      {t ? (
+        <View style={{ height: 150, borderRadius: 24, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
+          <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}><Icon name={t.ic} size={46} color={C.onPrimary} /></View>
+        </View>
+      ) : a ? (
+        <View style={{ height: 170, borderRadius: 24, backgroundColor: a.c, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}><Icon name={a.ic} size={72} color="#14224F" /></View>
+      ) : null}
+      <Txt v="kicker" style={{ marginTop: a || t ? 18 : 4 }}>{a ? a.r : t ? 'Try it · 1 min' : '1 min read'}</Txt>
       <Txt v="h1" style={{ marginTop: 6 }}>{a ? a.t : t ? t.t : 'How SomaWay works'}</Txt>
-      {a ? <Txt v="lead">{a.intro(s)}</Txt> : t?.intro ? <Txt v="lead">{t.intro}</Txt> : null}
-      <View style={{ marginTop: 16 }}>
+      {a ? <Txt v="lead" style={{ marginTop: 10 }}>{a.intro(s)}</Txt> : t?.intro ? <Txt v="lead" style={{ marginTop: 10 }}>{t.intro}</Txt> : null}
+      <View style={{ marginTop: 14, gap: 16 }}>
         {steps.map(([h, sub], i) => (
-          <Card key={i} style={{ flexDirection: 'row', gap: 12, marginBottom: 10 }}>
-            <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' }}><Txt v="med" color={C.tintText}>{String(i + 1)}</Txt></View>
-            <View style={{ flex: 1 }}><Txt v="med">{h}</Txt><Txt v="small" style={{ marginTop: 2 }}>{sub}</Txt></View>
-          </Card>
+          <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color={C.onPrimary} style={{ fontSize: 13, fontFamily: F.med }}>{String(i + 1)}</Txt></View>
+            <Txt v="body" style={{ flex: 1, fontSize: 15, lineHeight: 22, marginTop: 2 }}>{h} {sub}</Txt>
+          </View>
         ))}
       </View>
-      {a ? <Txt v="small" style={{ marginTop: 6 }}>General wellbeing tips, not medical advice.</Txt> : null}
+      {a ? <Txt v="small" style={{ marginTop: 22 }}>General wellbeing tips. This isn't medical advice.</Txt> : null}
       <TimeSheet visible={tp} title={a?.id === 'sleep' ? 'Lights-out reminder' : 'Reminder'} value={a?.id === 'sleep' ? '10:30 PM' : '12:00 PM'} presets={a?.id === 'sleep' ? ['9:30 PM', '10:00 PM', '10:30 PM', '11:00 PM', '11:30 PM'] : ['7:00 AM', '11:00 AM', '12:00 PM', '5:00 PM']} onClose={() => setTp(false)} onDone={remind} />
     </Screen>
   );

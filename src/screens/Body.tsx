@@ -12,6 +12,7 @@ import { isFirstWeek, todayIso } from '../logic/forecast';
 import { bodyMon, bodyOf, ciDays, commonTags, lwk, noticed, SOON, story, tiles, UNLOCK, words, type LRow, type Note } from '../logic/body';
 import { demoState } from '../logic/state';
 import { nvNote, nvSet } from '../store';
+import { TourSpot } from '../ui/tour';
 import type { State } from '../logic/types';
 
 /** Efua's demo week: drawn faded behind sections that need more check-ins, so she can see what is coming */
@@ -179,7 +180,7 @@ export default function Body({ s, onMenu }: { s: State; onMenu: () => void }) {
   return (
     <View>
       {head}
-      <TCard style={{ marginTop: 16 }}><Txt v="kicker">Last week</Txt><Txt v="title" style={{ marginTop: 8 }}>{st.t}</Txt><Txt v="lead" style={{ marginTop: 4 }}>{st.s}</Txt></TCard>
+      <TCard style={{ marginTop: 16 }}><Txt v="kicker">Last week</Txt><Txt v="title" style={{ marginTop: 8 }}>{st.t}</Txt><Txt v="lead" style={{ marginTop: 4 }}>{st.s}</Txt><TourSpot id="b-story" /></TCard>
       <Row style={{ marginTop: 12, marginBottom: 0 }} sq={<Sq icon="copy" />} title="Make a summary for a counsellor" sub="Your sleep, energy and words over 2 or 4 weeks. You choose what goes in." onPress={() => router.push('/summary')} />
       {thisWeek}
       <View style={{ marginTop: 12 }}><Tiles s={s} /></View>

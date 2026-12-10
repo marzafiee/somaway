@@ -2,7 +2,8 @@
 import { Platform } from 'react-native';
 import { FULL, fmtH, wdOf } from './logic/dates';
 import { fc, hours, stormDay } from './logic/forecast';
-import { planReminders } from './logic/reminders';
+import { at, planReminders } from './logic/reminders';
+import { tipRems } from './logic/content';
 import type { State } from './logic/types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -85,6 +86,11 @@ export async function reschedule(s: State) {
         : p.repeat === 'daily' ? { type: tt.DAILY ?? 'daily', hour: p.hour, minute: p.minute }
         : { type: tt.DATE ?? 'date', date: p.date };
       await n.scheduleNotificationAsync({ content: { title: p.title, body: p.body, data: { url: p.url, key: p.key } }, trigger: { ...trigger, ...ch } }).catch(() => {});
+    }
+    // reminders she set from a tip on Today, kept in her state so they come back after every rebuild
+    for (const r of tipRems(s)) {
+      const w = at(r.iso, r.min);
+      if (w.getTime() > Date.now()) await n.scheduleNotificationAsync({ content: { title: r.title, body: r.body, data: { url: '/home', key: 'tip' } }, trigger: { type: tt.DATE ?? 'date', date: w, ...ch } }).catch(() => {});
     }
   } catch { /* reminders are best effort */ } finally {
     busy = false;

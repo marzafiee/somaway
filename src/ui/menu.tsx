@@ -1,7 +1,7 @@
 // The v7 menu: a drawer from the right with your profile, your plans, people and the app.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import * as ER from 'expo-router';
+import { startTour } from './tour';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { F, PALETTES, useColors } from '../theme';
 import { Btn, Field, Sheet, Txt, toast } from './kit';
@@ -13,15 +13,6 @@ import { live, todayIso } from '../logic/forecast';
 import { fullName, unameOf } from '../logic/profile';
 import type { State } from '../logic/types';
 
-/* ---------- the tour lives at /tour. Until it ships, tapping it says so instead of opening an empty screen. ---------- */
-type NavState = { routeNames?: string[]; routes?: { name?: string; state?: NavState }[] } | undefined;
-const useRootNav = (ER as unknown as { useRootNavigationState?: () => NavState }).useRootNavigationState || (() => undefined);
-function hasRoute(st: NavState, name: string): boolean | null {
-  if (!st) return null;
-  if ((st.routeNames || []).some((r) => r === name || r === name + '/index')) return true;
-  for (const r of st.routes || []) if (r.state && hasRoute(r.state, name)) return true;
-  return st.routeNames ? false : null;
-}
 
 /** Numbers next to the menu rows */
 export function menuCounts(s: State) {
@@ -39,14 +30,10 @@ export function Menu({ s, open, onClose, go, onTab }: { s: State; open: boolean;
   const W = Math.min(320, width - 48);
   const x = useRef(new Animated.Value(W)).current;
   const [fb, setFb] = useState(false), [fbT, setFbT] = useState('');
-  const nav = useRootNav();
   useEffect(() => { if (open) { x.setValue(W); Animated.timing(x, { toValue: 0, duration: 240, useNativeDriver: true }).start(); } }, [open]);
   const n = menuCounts(s), pal = PALETTES.find((p) => p.id === s.pal)?.name || 'Midnight', un = unameOf(s);
 
-  const tour = () => {
-    if (hasRoute(nav, 'tour') === false) { onClose(); toast('The tour is on its way. Look around in the meantime.'); return; }
-    try { go('/tour'); } catch { toast('The tour is on its way. Look around in the meantime.'); }
-  };
+  const tour = () => { onClose(); setTimeout(startTour, 300); };
   const sendFb = async () => {
     const t = fbT.trim(); if (!t) return;
     try {

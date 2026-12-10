@@ -117,6 +117,13 @@ export interface State {
   // feat/menu-v7
   avatar: MyAv | null;               // your picture: a photo, a buddy or your initial. null: your initial in the theme colour
   aic: string;                       // the app icon you picked (the real icon changes in a native build)
+  // feat/buddy
+  tourDone: boolean;                 // finished or skipped the tour
+  tourAsked: boolean;                // asked once after setup if she wants the tour
+  bodySeen: boolean;                 // opened the Body tab at least once
+  buddy: boolean;                    // show the cloud buddy on the tab bar
+  tipRem: Record<string, string>;    // today tip key -> reminder time she picked
+  tipNo: Record<string, string[]>;   // today tip key -> why it was not for her
 }
 
 // feat/menu-v7

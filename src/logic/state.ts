@@ -17,6 +17,8 @@ export function defaults(): State {
     places: [],
     // feat/menu-v7
     avatar: null, aic: 'sunny',
+    // feat/buddy
+    tourDone: false, tourAsked: false, bodySeen: false, buddy: true, tipRem: {}, tipNo: {},
   };
 }
 

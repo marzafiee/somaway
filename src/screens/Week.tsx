@@ -11,6 +11,7 @@ import { dayLine, fc, focusMon, heroKicker, hours, isFirstWeek, itemsOn, LEGEND,
 import { lastReq, rowLines } from '../logic/ask';
 import { BL, bodyOf } from '../logic/body';
 import type { Item, State, Weather } from '../logic/types';
+import { TourSpot } from '../ui/tour';
 
 /** The coloured dot for a day's weather */
 export function wxDot(C: Colors, w: Weather) { return w === 'Clear' ? C.art.sun : w === 'Clearing' ? C.art.rain : w === 'Cloudy' ? C.art.cloud : C.wx.Stormy; }
@@ -70,6 +71,7 @@ function DayRow({ s, iso, first }: { s: State; iso: string; first: boolean }) {
       </View>
       <Txt v="title" style={{ fontSize: 19 }}>{h ? fmtH(h) : '–'}</Txt>
       <Icon name="chevR" size={14} color={C.muted} />
+      <TourSpot id={'row-' + iso} />
     </Pressable>
   );
 }

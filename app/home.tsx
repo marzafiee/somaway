@@ -16,6 +16,7 @@ import Today from '../src/screens/Today';
 import Week from '../src/screens/Week';
 import Body from '../src/screens/Body';
 import Friends from '../src/screens/Friends';
+import { HomeBuddy } from '../src/ui/tour';
 
 type Tab = 'today' | 'week' | 'body' | 'friends';
 const TABS: [Tab, string, string][] = [['today', 'Today', 'home'], ['week', 'Week', 'cal'], ['body', 'Body', 'heart'], ['friends', 'Friends', 'people']];
@@ -41,6 +42,7 @@ export default function Home() {
   return (
     <Screen below={
       <View style={{ flexDirection: 'row', backgroundColor: C.tab, borderTopWidth: 1, borderColor: C.tabBorder, paddingTop: 7, paddingHorizontal: 6, paddingBottom: Math.max(ins.bottom - 7, 10) }}>
+        <HomeBuddy tab={tab} setTab={setTab} />
         {TABS.map(([k, l, ic], i) => (
           <React.Fragment key={k}>
             {i === 2 ? (
