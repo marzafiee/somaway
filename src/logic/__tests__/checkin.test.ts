@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { dayName, dayWord, feelSub, pastSub, pastToast, pillLabel, quickToast, whichDays, withEnergy, withNap } from '../checkin';
 import { demoState } from '../state';
+import { TIPS } from '../content';
 
 const ti = '2026-11-23'; // demo Monday
 
@@ -65,5 +66,14 @@ describe('quick check-in', () => {
   it('adds a nap to the night', () => {
     expect(withNap(5 + 40 / 60, 30)).toBe(370);
     expect(withNap(7, null)).toBe(420);
+  });
+});
+
+describe('the earlier-day tip', () => {
+  it('follows the day pill and has no guilt words', () => {
+    const tip = TIPS.find((x) => x.id === 'missed');
+    expect(tip?.t).toBe('Add an earlier day');
+    expect(tip?.go).toBe('/home?tab=today&ci=y');
+    expect(JSON.stringify(tip)).not.toMatch(/missed a|in a row|streak|—/i);
   });
 });
