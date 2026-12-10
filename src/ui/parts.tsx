@@ -61,7 +61,7 @@ export function EnergyRow({ rows, today }: { rows: { d: string; iso: string; fut
               {x.fut ? null : <Battery n={x.en} size={28} color={C.text} />}
               {x.n > 1 ? <View style={{ position: 'absolute', right: -6, top: -2, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color="#FFFFFF" style={{ fontSize: 10, lineHeight: 13 }}>{String(x.n)}</Txt></View> : null}
             </View>
-            <Txt v="small" style={{ fontSize: 11 }} numberOfLines={1}>{x.fut ? ' ' : x.en == null ? (x.iso === today ? 'Not yet' : 'Missed') : BL[x.en]}</Txt>
+            <Txt v="small" style={{ fontSize: 11 }} numberOfLines={1}>{x.fut ? ' ' : x.en == null ? (x.iso === today ? 'Not yet' : '–') : BL[x.en]}</Txt>
           </View>
         ))}
       </View>
