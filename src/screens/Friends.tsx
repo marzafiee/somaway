@@ -13,6 +13,7 @@ import { andJ } from '../logic/dates';
 import { PICS } from '../logic/pics';
 import { DIR } from '../logic/demo';
 import type { State } from '../logic/types';
+import { TourSpot } from '../ui/tour';
 import { askContacts, contactsAccess, invited, invitePerson, loadPeople, type Access, type Person } from '../contacts';
 
 /** Friends: add people first, then your friends and groups (tap to chat), then the moments feed last.
@@ -69,7 +70,10 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
       </View>
 
       {has ? (<>
-      <Row style={{ marginTop: 16 }} icon="userplus" title="Add friends" sub="Search by username or invite from your phone" onPress={() => { setQ(''); setAdd(true); }} />
+      <View style={{ marginTop: 16 }}>
+        <Row icon="userplus" title="Add friends" sub="Search by username or invite from your phone" onPress={() => { setQ(''); setAdd(true); }} />
+        <TourSpot id="f-need" />
+      </View>
 
       {reqs}
 
