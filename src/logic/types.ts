@@ -114,4 +114,11 @@ export interface State {
   rested: Record<string, number>;    // iso -> did you wake up rested? 0 Not really, 1 A bit, 2 Yes
   // feat/onboarding-v7
   places: string[];                  // your workplaces, the main one first
+  // feat/menu-v7
+  avatar: MyAv | null;               // your picture: a photo, a buddy or your initial. null: your initial in the theme colour
+  aic: string;                       // the app icon you picked (the real icon changes in a native build)
 }
+
+// feat/menu-v7
+/** Your picture. `c` is a colour slot from the theme, so it follows theme changes. */
+export type MyAv = { k: 'photo'; uri: string } | { k: 'art'; id: string } | { k: 'ini'; c: number };

@@ -15,6 +15,8 @@ export function defaults(): State {
     naps: {}, rested: {},
     // feat/onboarding-v7
     places: [],
+    // feat/menu-v7
+    avatar: null, aic: 'sunny',
   };
 }
 
