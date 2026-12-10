@@ -13,6 +13,8 @@ export function defaults(): State {
     moments: [], groups: [], friends: [], freq: [], sent: [], chats: {}, unread: {}, react: {}, typing: null, seenTips: [],
     // feat/checkin-v7
     naps: {}, rested: {},
+    // feat/onboarding-v7
+    places: [],
   };
 }
 
