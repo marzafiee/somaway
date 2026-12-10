@@ -1,91 +1,72 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { PALETTES, useColors } from '../src/theme';
-import { Btn, Card, Header, Row, Screen, Sec, Seg, TimeSheet, Toggle, Txt, toast } from '../src/ui/kit';
+import { Btn, Card, Header, Row, Screen, Seg, Txt, toast } from '../src/ui/kit';
 import { Avatar } from '../src/ui/parts';
 import { Icon } from '../src/ui/icons';
+import { AppIcon } from '../src/ui/buddies';
+import { RemindRows } from '../src/ui/remind';
 import { fmtH } from '../src/logic/dates';
 import { stepSleepGoal } from '../src/logic/body';
+import { aicName, fullName, unameOf } from '../src/logic/profile';
 import { enterDemo, leaveDemo, resetAll, setDemoDay, update, useStore } from '../src/store';
-import { askPermission, previewReminder } from '../src/notify';
-import type { DemoDay, State, Theme } from '../src/logic/types';
+import type { DemoDay, Theme } from '../src/logic/types';
 
 export default function Settings() {
   const s = useStore(), C = useColors();
-  const [tp, setTp] = useState<null | keyof State['times']>(null);
-  const rem = async (k: keyof State['remind'], v: boolean) => {
-    let ok = s.notifOK;
-    if (v && !ok) { ok = await askPermission(); if (!ok) toast('Turn on notifications for SomaWay in your phone settings'); }
-    update((d) => { d.remind[k] = v; d.notifOK = ok; });
-  };
-  const row = (k: keyof State['remind'], t: string, sub: string) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 12 }}>
-      <View style={{ flex: 1 }}><Txt v="med">{t}</Txt><Txt v="small">{sub}</Txt></View>
-      <Toggle label={t} value={s.remind[k]} onChange={(v) => rem(k, v)} />
+  const cls = s.classes, un = unameOf(s), place = s.sups[0]?.place || 'Your profile';
+  const sec = (t: string) => <Txt v="sec" style={{ marginTop: 26, marginBottom: 10 }}>{t}</Txt>;
+  const see = (ic: string, t: string, sub: string, first?: boolean) => (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderColor: C.border }}>
+      <View style={{ paddingTop: 2 }}><Icon name={ic} size={18} color={C.text} /></View>
+      <View style={{ flex: 1 }}><Txt v="med">{t}</Txt><Txt v="small" style={{ marginTop: 2 }}>{sub}</Txt></View>
     </View>
   );
-  const time = (k: keyof State['times'], t: string) => (
-    <Pressable onPress={() => setTp(k)} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderColor: C.border }}>
-      <Txt v="body" style={{ flex: 1 }}>{t}</Txt><Txt v="med">{s.times[k]}</Txt><Icon name="chevR" size={16} color={C.muted} />
-    </Pressable>
-  );
-  const cls = s.classes;
   return (
     <Screen>
-      <Header title="Settings" />
-      <Txt v="h1">Settings</Txt>
-      <Sec title="You">
-        <Row sq={<Avatar name={s.name} />} title={s.name || 'You'} sub={`${s.username ? '@' + s.username + ' · ' : ''}${s.sups[0]?.place || 'Profile'}`} onPress={() => router.push('/profile')} />
-        <Row icon="book" title="Your classes" sub={cls ? `${cls.days.join(', ')} · ${cls.start}–${cls.end}` : 'Not added'} onPress={() => router.push('/profile')} />
-      </Sec>
-      <Sec title="Appearance">
-        <Seg options={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match phone']]} value={s.theme} onChange={(v) => update((d) => { d.theme = v as Theme; })} />
-        <Row icon="palette" title="Theme" sub={PALETTES.find((p) => p.id === s.pal)?.name || 'Midnight'} onPress={() => router.push('/themes')} style={{ marginTop: 12 }} />
-      </Sec>
-      <Sec title="Reminders">
-        <Card style={{ paddingVertical: 4 }}>
-          {row('sun', 'Sunday planning', `Sundays · ${s.times.sun}`)}
-          {row('mon', 'Daily check-in', `Every day · ${s.times.mon}`)}
-          {row('pm', 'Afternoon check-in', `Energy changed? A nudge at ${s.times.pm}`)}
-          {row('fc', 'Forecast suggestions', 'Notify me when SomaWay wants to change a day. Off: it asks when you open the app.')}
-          {row('items', 'Deadlines and plans', 'Pick the timing on each item')}
-          {time('sun', 'Sunday planning time')}
-          {time('mon', 'Check-in time')}
-          {time('pm', 'Afternoon check-in time')}
-        </Card>
-        <Btn kind="ghost" icon="bell" style={{ marginTop: 10 }} label="Preview a reminder in 5 seconds" onPress={async () => { const ok = await previewReminder(s); toast(ok ? 'Lock your phone. It arrives in 5 seconds.' : 'Turn on notifications in your phone settings'); }} />
-      </Sec>
-      <Sec title="Sleep goal">
-        <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Btn small kind="light" label="−" onPress={() => update((d) => { d.sleepGoal = stepSleepGoal(d.sleepGoal, -1); })} />
-          <Txt v="title" style={{ flex: 1, textAlign: 'center' }}>{fmtH(s.sleepGoal)}</Txt>
-          <Btn small kind="light" label="+" onPress={() => update((d) => { d.sleepGoal = stepSleepGoal(d.sleepGoal, 1); })} />
-        </Card>
-      </Sec>
-      <Sec title="Privacy">
+      <Header />
+      <Txt v="h1" style={{ marginTop: 6 }}>Settings</Txt>
+      {sec('You')}
+      <Row sq={<Avatar name={s.name} />} title={fullName(s)} sub={`${un ? '@' + un + ' · ' : ''}${place}`} onPress={() => router.push('/profile')} />
+      <Row icon="book" title="Your classes" sub={cls ? `${cls.days.join(', ')} · ${cls.start}–${cls.end}` : 'Not added'} onPress={() => router.push('/profile')} />
+
+      {sec('Appearance')}
+      <Seg options={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match phone']]} value={s.theme} onChange={(v) => update((d) => { d.theme = v as Theme; })} />
+      <Row icon="palette" title="Theme" sub={PALETTES.find((p) => p.id === s.pal)?.name || 'Midnight'} onPress={() => router.push('/themes')} style={{ marginTop: 12 }} />
+      <Row sq={<AppIcon size={40} />} title="App icon" sub={aicName(s.aic)} onPress={() => router.push('/themes')} />
+
+      {sec('Reminders')}
+      <RemindRows s={s} />
+      <Row icon="bell" title="Your reminders" sub="See what's coming up and try one" onPress={() => router.push('/reminders')} style={{ marginTop: 14 }} />
+
+      {sec('Sleep')}
+      <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Btn small kind="light" label="−" onPress={() => update((d) => { d.sleepGoal = stepSleepGoal(d.sleepGoal, -1); })} />
+        <View style={{ flex: 1, alignItems: 'center' }}><Txt v="title">{fmtH(s.sleepGoal)}</Txt><Txt v="small">Your sleep goal</Txt></View>
+        <Btn small kind="light" label="+" onPress={() => update((d) => { d.sleepGoal = stepSleepGoal(d.sleepGoal, 1); })} />
+      </Card>
+
+      {sec('Privacy')}
+      {see('eye', 'Friends see', 'Only what you add to each moment.', true)}
+      {see('lock', 'Supervisors see', 'Only messages you send.')}
+      {see('home', 'Your data', 'Stays on this phone. No account, no server.')}
+      <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} hitSlop={8} style={{ alignSelf: 'center', marginTop: 6 }}>
+        <Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>How we keep it private</Txt>
+      </Pressable>
+
+      {sec('Demo')}
+      {s.demo ? (
         <Card>
-          <Txt v="med">Friends see</Txt><Txt v="small">Only what you add to each moment.</Txt>
-          <Txt v="med" style={{ marginTop: 10 }}>Supervisors see</Txt><Txt v="small">Only messages you send.</Txt>
-          <Txt v="med" style={{ marginTop: 10 }}>Where your data lives</Txt><Txt v="small">On this phone only. No account, no server.</Txt>
+          <Txt v="med">You're in Efua's demo week</Txt>
+          <Txt v="small" style={{ marginBottom: 10 }}>Jump to a day. This resets the demo to that day.</Txt>
+          <Seg options={[['sun', 'Sun 22'], ['mon', 'Mon 23'], ['tue', 'Tue 24']]} value={s.demoDay} onChange={(d) => { setDemoDay(d as DemoDay); toast('Demo moved to ' + ({ sun: 'Sunday evening', mon: 'Monday morning', tue: 'Tuesday morning' } as Record<string, string>)[d]); router.replace('/home'); }} />
+          <Btn kind="light" style={{ marginTop: 12 }} label="Leave the demo" onPress={() => { leaveDemo(); router.replace('/'); }} />
         </Card>
-      </Sec>
-      <Sec title="Demo">
-        {s.demo ? (
-          <Card>
-            <Txt v="med">You're in Efua's demo week</Txt>
-            <Txt v="small" style={{ marginBottom: 10 }}>Jump to a day. This resets the demo to that day.</Txt>
-            <Seg options={[['sun', 'Sun 22'], ['mon', 'Mon 23'], ['tue', 'Tue 24']]} value={s.demoDay} onChange={(d) => { setDemoDay(d as DemoDay); toast('Demo moved to ' + ({ sun: 'Sunday evening', mon: 'Monday morning', tue: 'Tuesday morning' } as Record<string, string>)[d]); router.replace('/home'); }} />
-            <Btn kind="light" style={{ marginTop: 12 }} label="Leave the demo" onPress={() => { leaveDemo(); router.replace('/'); }} />
-          </Card>
-        ) : <Row icon="star" title="Try the demo week" sub="Efua's week, ready to explore. Your data stays safe." onPress={() => { enterDemo('sun'); router.replace('/home'); }} />}
-      </Sec>
-      <Sec title="Your data">
-        <Btn kind="danger" label="Delete all my data" onPress={() => Alert.alert('Delete everything?', 'Your plans, check-ins and settings will be removed from this phone. This cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { await resetAll(); router.replace('/welcome'); } }])} />
-      </Sec>
-      <TimeSheet visible={!!tp} title={tp === 'sun' ? 'Sunday planning time' : tp === 'mon' ? 'Check-in time' : 'Afternoon check-in time'} value={tp ? s.times[tp] : ''}
-        presets={tp === 'sun' ? ['5:00 PM', '6:00 PM', '7:00 PM', '8:00 PM'] : tp === 'mon' ? ['6:30 AM', '7:00 AM', '7:30 AM', '8:00 AM'] : ['1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM']}
-        onClose={() => setTp(null)} onDone={(t) => { if (t && tp) update((d) => { d.times[tp] = t; }); }} />
+      ) : <Row icon="star" title="Try the demo week" sub="Efua's week, ready to explore. Your data stays safe." onPress={() => { enterDemo('sun'); router.replace('/home'); }} />}
+
+      {sec('Your data')}
+      <Btn kind="danger" label="Delete all my data" onPress={() => Alert.alert('Delete everything?', 'Your plans, check-ins and settings will be removed from this phone. This cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { await resetAll(); router.replace('/welcome'); } }])} />
     </Screen>
   );
 }
