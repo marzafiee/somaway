@@ -1,33 +1,53 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { useColors } from '../src/theme';
 import { Btn, Card, Chip, Chips, Field, Header, PickRow, Row, Screen, Sec, Seg, Sheet, TimeSheet, Txt, toast } from '../src/ui/kit';
-import { Avatar, Initials } from '../src/ui/parts';
+import { Initials } from '../src/ui/parts';
+import { Icon } from '../src/ui/icons';
+import { BuddyArt, MyAvatar, usePal } from '../src/ui/buddies';
+import { artBg, avColors, avIs, AV_ART, aicName, cleanUname, initialOf, inkOn, suggestUname } from '../src/logic/profile';
 import { DAYS, durM, fmtH, type Day } from '../src/logic/dates';
 import { initials } from '../src/logic/ask';
-import { deleteSup, newSupId, saveSup, update, useStore } from '../src/store';
-import type { Sup } from '../src/logic/types';
+import { deleteSup, newSupId, saveSup, setAvatar, update, useStore } from '../src/store';
+import type { MyAv, State, Sup } from '../src/logic/types';
 
 const PR: Record<string, [Sup['pr'], Sup['ob']]> = { she: ['she', 'her'], he: ['he', 'him'], they: ['they', 'them'] };
 
 export default function Profile() {
-  const s = useStore();
+  const s = useStore(), C = useColors();
   const p = useLocalSearchParams<{ add?: string }>();
   const [ed, setEd] = useState<Sup | null>(p.add ? { id: '', name: '', role: '', place: '', phone: '', pr: 'they', ob: 'them' } : null);
   const [cls, setCls] = useState(s.classes || { days: [] as Day[], start: '8:00 AM', end: '11:00 AM' });
   const [tp, setTp] = useState<null | 'start' | 'end'>(null);
-  const set = (k: 'name' | 'lastName' | 'username' | 'school', v: string) => update((d) => { d[k] = k === 'username' ? v.replace(/[^a-zA-Z0-9._]/g, '').toLowerCase() : v; });
+  const [pick, setPick] = useState(false);
+  const set = (k: 'name' | 'lastName' | 'username' | 'school', v: string) => update((d) => { d[k] = k === 'username' ? cleanUname(v) : v; });
   const saveCls = (c: typeof cls) => { setCls(c); update((d) => { d.classes = c.days.length ? c : null; }); };
   const m = durM(cls.start, cls.end);
   return (
     <Screen>
-      <Header title="Profile" />
-      <View style={{ alignItems: 'center', marginBottom: 8 }}><Avatar name={s.name} size={72} /></View>
+      <Header />
+      <Txt v="h1" style={{ marginTop: 6 }}>Profile</Txt>
+      <View style={{ alignItems: 'center', marginTop: 18 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Change your photo" onPress={() => setPick(true)}>
+          <MyAvatar size={104} />
+          <View style={{ position: 'absolute', right: -2, bottom: -2, width: 38, height: 38, borderRadius: 19, backgroundColor: C.primary, borderWidth: 3, borderColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="cam" size={16} color={C.onPrimary} />
+          </View>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setPick(true)} hitSlop={8} style={{ marginTop: 10 }}>
+          <Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>{s.avatar ? 'Change photo' : 'Add a photo'}</Txt>
+        </Pressable>
+      </View>
       <Sec title="About you">
-        <Field label="First name" value={s.name} onChange={(t) => set('name', t)} />
-        <Field label="Last name" opt value={s.lastName} onChange={(t) => set('lastName', t)} />
-        <Field label="Username" value={s.username} onChange={(t) => set('username', t)} prefix="@" />
-        <Field label="School" opt value={s.school} onChange={(t) => set('school', t)} placeholder="e.g. Ashesi University" />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}><Field label="First name" value={s.name} onChange={(t) => set('name', t)} placeholder="e.g. Efua" /></View>
+          <View style={{ flex: 1 }}><Field label="Last name" opt value={s.lastName} onChange={(t) => set('lastName', t)} placeholder="e.g. Mensah" /></View>
+        </View>
+        <Field label="Username" value={s.username} onChange={(t) => set('username', t)} prefix="@" placeholder={suggestUname(s) || 'yourname'} maxLength={24} />
+        <Txt v="small" style={{ marginTop: -8, marginBottom: 14 }}>Friends find you with this. Letters, numbers, dots and underscores.</Txt>
+        <Field label="School" opt value={s.school} onChange={(t) => set('school', t)} placeholder="Your school or university" />
       </Sec>
       <Sec title="Where you work and who to message">
         {s.sups.map((x) => <Row key={x.id} sq={<Initials text={initials(x.name)} />} title={x.name} sub={`${x.role}${x.place ? ', ' + x.place : ''}${x.phone ? ' · ' + x.phone : ' · No WhatsApp number'}`} onPress={() => setEd({ ...x })} />)}
@@ -45,6 +65,7 @@ export default function Profile() {
           <Txt v="small" style={{ marginTop: 8 }}>{cls.days.length ? (m ? `${fmtH(m / 60)} of classes a day` : '') : 'No classes added. Pick days to count them in your busy hours.'}</Txt>
         </Card>
       </Sec>
+      <PhotoSheet s={s} visible={pick} onClose={() => setPick(false)} />
       <TimeSheet visible={!!tp} title={tp === 'start' ? 'First class' : 'Last class ends'} value={tp ? cls[tp] : ''} onClose={() => setTp(null)} onDone={(t) => { if (t && tp) saveCls({ ...cls, [tp]: t }); }} />
       <Sheet visible={!!ed} onClose={() => setEd(null)} title={ed?.id ? 'Edit supervisor' : 'Add supervisor'}>
         {ed ? <>
@@ -60,5 +81,50 @@ export default function Profile() {
         </> : null}
       </Sheet>
     </Screen>
+  );
+}
+
+/** "Your photo": take one, pick one, or use a buddy or your initial */
+function PhotoSheet({ s, visible, onClose }: { s: State; visible: boolean; onClose: () => void }) {
+  const C = useColors(), v = usePal().pv, a = s.avatar, ini = initialOf(s.name), { width } = useWindowDimensions();
+  const D = Math.floor((Math.min(width, 520) - 40 - 30) / 6), inner = D - 11;
+  const photo = async (cam: boolean) => {
+    try {
+      if (cam) { const p = await ImagePicker.requestCameraPermissionsAsync(); if (!p.granted) { toast('Camera is off for SomaWay. You can pick a photo instead.'); return; } }
+      const o = { mediaTypes: ['images'], quality: 0.7, allowsEditing: true, aspect: [1, 1] };
+      const r = cam ? await ImagePicker.launchCameraAsync({ ...o, cameraType: 'front' }) : await ImagePicker.launchImageLibraryAsync(o);
+      const uri = !r.canceled && r.assets && r.assets[0] ? r.assets[0].uri : '';
+      if (!uri) return;
+      // TODO(menu-v7): copy the photo into the app's own storage (needs expo-file-system, not installed) so the phone can't clear it
+      setAvatar({ k: 'photo', uri }); onClose(); toast('Photo updated');
+    } catch { toast('We could not open that photo. Try another one.'); }
+  };
+  const opt = (key: string, o: MyAv | null, label: string, child: React.ReactNode) => {
+    const on = avIs(a, o);
+    return (
+      <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={() => setAvatar(o)}
+        style={({ pressed }) => ({ width: D, height: D, borderRadius: D / 2, padding: 3, borderWidth: 2.5, borderColor: on ? C.tabOnIcon : 'transparent', opacity: pressed ? 0.8 : 1 })}>
+        <View style={{ width: inner, height: inner, borderRadius: inner / 2, overflow: 'hidden' }}>{child}</View>
+      </Pressable>
+    );
+  };
+  const cols = avColors(v);
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Your photo">
+      <View style={{ alignItems: 'center', marginBottom: 16 }}><MyAvatar size={84} /></View>
+      <Row icon="cam" title="Take a photo" sub="Opens your front camera" chev={false} onPress={() => photo(true)} />
+      <Row icon="grid" title="Choose from your photos" sub="Friends see it next to your moments" chev={false} onPress={() => photo(false)} />
+      <Txt v="kicker" style={{ fontSize: 15, marginTop: 10, marginBottom: 8 }}>Or pick a buddy</Txt>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {AV_ART.map((id) => opt('a' + id, { k: 'art', id }, aicName(id), <BuddyArt id={id} size={inner} bg={artBg(id, v)} />))}
+      </View>
+      <Txt v="kicker" style={{ fontSize: 15, marginTop: 16, marginBottom: 8 }}>Or use your initial</Txt>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {cols.map((bg, i) => opt('c' + i, i === 0 ? null : { k: 'ini', c: i }, `Your initial, colour ${i + 1}`,
+          <View style={{ flex: 1, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}><Txt v="med" color={inkOn(bg)} style={{ fontSize: inner * 0.42 }}>{ini}</Txt></View>))}
+      </View>
+      <Btn style={{ marginTop: 20 }} label="Done" arrow onPress={onClose} />
+      {a && a.k === 'photo' ? <Btn kind="ghost" style={{ marginTop: 8 }} label="Remove photo" onPress={() => setAvatar(null)} /> : null}
+    </Sheet>
   );
 }
