@@ -34,6 +34,13 @@ fix(reminders): skip the monday check-in during the demo
 3. Fill in the PR template. Add screenshots for any screen change.
 4. CI must pass. Squash and merge, with the PR title (lowercase too) as the commit message.
 
+## Releases
+
+1. Bump the version in `app.json` and `package.json`.
+2. Add a `## [x.y.z] - YYYY-MM-DD` section to `CHANGELOG.md`. Name the pull requests it brings in, like `(#12)` or `#12 to #15`.
+3. Merge to `main`. The Release workflow drafts a release with those notes and puts the pull requests in a `vx.y.z` milestone. It never publishes anything itself.
+4. Build the APK with `eas build -p android --profile preview`, attach it to the draft as `somaway.apk` and publish. Publishing creates the tag.
+
 ## House rules
 
 - **Add packages with `npx expo install <package>`**, not `npm install`, so versions match Expo SDK 58.
