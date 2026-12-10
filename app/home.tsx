@@ -67,7 +67,7 @@ export default function Home() {
       </View>
     }>
       <View style={{ paddingBottom: 90 }}>
-        {tab === 'today' ? <Today s={s} onMenu={() => setMenu(true)} /> : tab === 'week' ? <Week s={s} view={view} setView={setView} /> : tab === 'body' ? <Body s={s} onMenu={() => setMenu(true)} /> : <Friends s={s} onMenu={() => setMenu(true)} />}
+        {tab === 'today' ? <Today s={s} onMenu={() => setMenu(true)} /> : tab === 'week' ? <Week s={s} view={view} setView={setView} onMenu={() => setMenu(true)} /> : tab === 'body' ? <Body s={s} onMenu={() => setMenu(true)} /> : <Friends s={s} onMenu={() => setMenu(true)} />}
       </View>
 
       <Sheet visible={add} onClose={() => setAdd(false)} title="Add">

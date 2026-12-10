@@ -1,5 +1,5 @@
 // How SomaWay turns a day's plans into weather. Ported from the prototype.
-import { addDays, andJ, cap, durM, fmtH, fmtSl, fmtT, FULL, HOL, localIso, tkey, wdOf, wkOf, weekIsos, dayDiff } from './dates';
+import { addDays, andJ, cap, durM, fmtH, fmtSl, fmtT, FULL, HOL, localIso, tkey, wdOf, wkOf, weekIsos, dayDiff, dNum, mon3 } from './dates';
 import { DEMO_CLOCK, DEMO_TODAY } from './demo';
 import type { Item, State, Weather } from './types';
 
@@ -144,7 +144,7 @@ export function reasons(s: State, iso: string, extra: { headaches?: number } = {
     const b = a.src ? s.bodyLog[a.src] : null, why = (s.mm[a.src || ''] || { reasons: [] }).reasons;
     const BL = ['Empty', 'Low', 'Half', 'Good', 'Full'];
     out.push({ ic: 'heart', undo: true, t: a.manual ? `You made this day ${a.dir}` : `Changed from ${a.from}, with your OK`,
-      v: a.manual ? `Busy hours alone say ${a.from}.` : `Last ${FULL[wdOf(iso)]} felt ${b && b.en != null ? BL[b.en] : a.dir}, not ${a.from}${why.length ? ': ' + andJ(why.map((r) => r.toLowerCase())) : ''}.` });
+      v: a.manual ? `Busy hours alone say ${a.from}.` : `Last ${FULL[wdOf(iso)]} felt ${b && b.en != null ? BL[b.en] : a.dir}, even though it looked ${a.from}${why.length ? ': ' + andJ(why.map((r) => r.toLowerCase())) : ''}.` });
   }
   if (s.helped.length && heavy(w) && !past) out.push({ ic: 'sun', t: 'What helped last time', v: `${andJ(s.helped)}. Make some room for it after this day.` });
   if (bodyBump(s, iso)) out.unshift({ ic: 'heart', t: 'Your body · one step heavier', v: `Busy hours alone say ${fcBase(s, iso)}. Your sleep and energy make it ${w}.` });
@@ -172,3 +172,25 @@ export function reasons(s: State, iso: string, extra: { headaches?: number } = {
   if (!past && extra.headaches && h >= 8 && s.nv.head !== 'no') out.push({ ic: 'pulse', t: 'Headaches after long days', v: `Showed up ${extra.headaches === 1 ? 'once' : extra.headaches === 2 ? 'twice' : extra.headaches + ' times'} last week, after days over 8h.` });
   return out;
 }
+
+/* ---------- feat/week-v7: the Week tab and the day screen ---------- */
+/** "This week", "Last week", "In 2 weeks". off counts weeks from the week you are planning. */
+export function wkLabel(off: number) {
+  return off === 0 ? 'This week' : off === 1 ? 'Next week' : off === -1 ? 'Last week' : off < 0 ? `${-off} weeks ago` : `In ${off} weeks`;
+}
+/** The small line above the big weather card */
+export function heroKicker(off: number) { return off < 0 ? 'Looking back' : off > 0 ? 'Forecast so far' : 'Forecast'; }
+/** The note under the week list */
+export function weekNote(off: number, firstWeek = false, since = '') {
+  if (off < 0) return `${firstWeek && since ? `Your history starts on ${since}, the week you joined. ` : ''}How the forecast looked, and your energy each day.`;
+  if (off > 0) return 'Only what you have added so far. Repeating shifts and activities are already in.';
+  return "It's only a forecast, to help you plan. Hours include classes, shifts, activities and deadline prep.";
+}
+/** How full the busy-hours bar is on the day screen. 11 hours fills it. */
+export function busyPct(h: number) { return Math.max(0, Math.min(100, Math.round((h / 11) * 100))); }
+/** A day in a later week than the one you are planning */
+export function tooEarly(s: State, iso: string) { return iso > addDays(focusMon(s), 6); }
+/** The Sunday you plan a later week on, like "29 Nov" */
+export function planSun(iso: string) { const d = addDays(wkOf(iso), -1); return `${dNum(d)} ${mon3(d)}`; }
+/** Weeks you can step back and forward on the Week tab */
+export const WEEK_BACK = 3, WEEK_AHEAD = 8;

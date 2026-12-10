@@ -1,65 +1,76 @@
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useColors } from '../../src/theme';
-import { Btn, Card, Chip, Header, Row, Screen, Sec, Sheet, Sq, TCard, Txt, toast } from '../../src/ui/kit';
-import { WxTile } from '../../src/ui/parts';
-import { addDays, dLabel, dLong, FULL, fmtH, wdOf, wkOf, andJ } from '../../src/logic/dates';
-import { fc, fcBase, focusMon, heavy, hours, itemsOn, reasons, shiftOn, timeline, todayIso } from '../../src/logic/forecast';
-import { BL, bodyOf, fwOf, headacheCount } from '../../src/logic/body';
+import { Btn, Card, Chip, Header, Row, Screen, Sheet, Sq, TCard, Txt, toast } from '../../src/ui/kit';
+import { Icon } from '../../src/ui/icons';
+import { dayDiff, dLong, FULL, fmtH, wdOf, wkOf } from '../../src/logic/dates';
+import { busyPct, fc, fcBase, focusMon, heavy, hours, reasons, timeline, todayIso, wkLabel } from '../../src/logic/forecast';
+import { dayAct } from '../../src/logic/ask';
+import { headacheCount } from '../../src/logic/body';
 import { ARTS } from '../../src/logic/content';
-import { fcFit, fcKeep, fcUndo, fcYes, reqFor, useStore } from '../../src/store';
-import { supName } from '../../src/screens/Today';
+import { fcFit, fcKeep, fcUndo, fcYes, useStore } from '../../src/store';
+import { Dot, wxDot } from '../../src/screens/Week';
 import { PastDayFeel } from '../../src/ui/pastday';
 
 export default function Day() {
   const s = useStore(), C = useColors();
   const { iso } = useLocalSearchParams<{ iso: string }>();
-  const [add, setAdd] = useState(false), [noSup, setNoSup] = useState(false);
+  const [noSup, setNoSup] = useState(false);
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
   const ti = todayIso(s), past = iso < ti, fm = focusMon(s), w = fc(s, iso), h = hours(s, iso);
-  const wk = wkOf(iso), rel = past ? (wk === wkOf(ti) ? '' : wk === addDays(wkOf(ti), -7) ? ' · Last week' : '') : iso > addDays(fm, 6) ? (wk === addDays(fm, 7) ? ' · Next week' : '') : '';
-  const tooEarly = iso > addDays(fm, 6);
-  const a = s.fcAdj[iso], g = s.fcSug, sh = shiftOn(s, iso), r = reqFor(s, iso), cur = fcBase(s, iso);
+  const off = Math.round(dayDiff(fm, wkOf(iso)) / 7);
+  const a = s.fcAdj[iso], g = s.fcSug, cur = fcBase(s, iso), act = dayAct(s, iso);
   const R = reasons(s, iso, { headaches: headacheCount(s) }).filter((x) => !(s.nv.head === 'no' && x.t.startsWith('Headaches')));
-  const day = FULL[wdOf(iso)], b = bodyOf(s, iso);
-  const its = itemsOn(s, iso);
+  const day = FULL[wdOf(iso)], tl = timeline(s, iso), here = off === 0;
   const fit = (dir: 'lighter' | 'heavier') => { const to = fcFit(iso, dir); toast(`${day} is now ${to}. Only you see this.`); };
   const plan = () => (s.sups.length ? router.push(`/ask?iso=${iso}`) : setNoSup(true));
+  const receipt = (top: string, main: string, onPress?: () => void) => (
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.tint, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 18, opacity: pressed ? 0.85 : 1 })}>
+      <View style={{ flex: 1 }}><Txt v="small" color={C.tintText} style={{ fontSize: 12, opacity: 0.85 }}>{top}</Txt><Txt v="med" color={C.tintText} style={{ marginTop: 3 }}>{main}</Txt></View>
+      {onPress ? <Icon name="chevR" size={16} color={C.tintText} /> : null}
+    </Pressable>
+  );
+  const foot = act.k === 'plan' ? <Btn arrow label={`Plan for ${day}`} onPress={plan} />
+    : act.k === 'finish' ? <Btn arrow label="Finish your message" onPress={() => router.push(`/ask?iso=${iso}&id=${act.id}`)} />
+    : act.k === 'none' ? <Btn disabled label="Nothing to plan" onPress={() => {}} />
+    : receipt(act.top, act.main, act.reply ? () => router.push(`/reply?id=${act.reply}`) : undefined);
 
   return (
-    <Screen>
+    <Screen footer={foot}>
       <Header title={day} />
-      <Txt v="kicker">{dLong(iso)}{rel}</Txt>
+      <Txt v="kicker">{dLong(iso)}{off ? ` · ${wkLabel(off)}` : ''}</Txt>
       <PastDayFeel s={s} iso={iso} />
-      <TCard style={{ marginTop: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <WxTile w={w} size={64} />
+      <Card style={{ marginTop: 12, padding: 18 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>
-            <Txt v="kicker">{past ? 'Forecast was' : a ? 'Forecast · updated' : 'Forecast'}</Txt>
-            <Txt v="h2" style={{ marginTop: 2 }}>{w}</Txt>
+            <Txt v="kicker">{past ? 'Forecast was' : a && here ? 'Forecast · updated' : 'Forecast'}</Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}><Dot w={w} /><Txt v="h2" style={{ fontSize: 30, lineHeight: 36 }}>{w}</Txt></View>
           </View>
-          <View style={{ alignItems: 'flex-end' }}><Txt v="title">{h ? fmtH(h) : '–'}</Txt><Txt v="small">busy hours</Txt></View>
+          <View style={{ alignItems: 'flex-end' }}><Txt v="h2" style={{ fontSize: 30, lineHeight: 36 }}>{h ? fmtH(h) : '–'}</Txt><Txt v="small" style={{ fontSize: 12 }}>busy hours</Txt></View>
         </View>
-        <View style={{ marginTop: 14 }}>
-          {timeline(s, iso).map((x, i) => (
-            <View key={i} style={{ flexDirection: 'row', gap: 12, paddingVertical: 6 }}>
-              <Txt v="small" style={{ width: 70 }}>{x.time}</Txt>
-              <Txt v="body" style={{ flex: 1, textDecorationLine: x.done ? 'line-through' : 'none' }}>{x.label}</Txt>
+        <View accessibilityLabel={`${fmtH(h)} of 11 hours`} style={{ height: 5, borderRadius: 3, backgroundColor: C.seg, marginTop: 16, overflow: 'hidden' }}>
+          <View style={{ width: `${busyPct(h)}%`, height: 5, borderRadius: 3, backgroundColor: wxDot(C, w) }} />
+        </View>
+        <View style={{ marginTop: 12 }}>
+          {(tl.length ? tl : [{ k: 0, time: 'All day', label: 'Nothing planned', done: false }]).map((x, i) => (
+            <View key={i} style={{ flexDirection: 'row', gap: 12, paddingVertical: 4 }}>
+              <Txt v="body" style={{ width: 80, fontSize: 14 }} color={C.quiet}>{x.time}</Txt>
+              <Txt v="body" style={{ flex: 1, fontSize: 14, textDecorationLine: x.done ? 'line-through' : 'none' }}>{x.label}</Txt>
             </View>
           ))}
-          {!timeline(s, iso).length ? <Txt v="lead" style={{ marginTop: 0 }}>Nothing planned yet.</Txt> : null}
         </View>
-        {!past ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-            <Txt v="med" style={{ marginRight: 6, marginBottom: 8 }}>Look right?</Txt>
+        {!past && here ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderColor: C.border, flexWrap: 'wrap' }}>
+            <Txt v="body" style={{ marginRight: 4, marginBottom: 8, fontSize: 14 }}>Look right?</Txt>
             <Chip small label="Lighter" disabled={cur === 'Clear'} onPress={() => fit('lighter')} />
             <Chip small label="Heavier" disabled={cur === 'Stormy'} onPress={() => fit('heavier')} />
           </View>
         ) : null}
-      </TCard>
+      </Card>
 
-      {g && g.status === 'pending' && g.iso === iso ? (
+      {g && g.status === 'pending' && g.iso === iso && here && !past ? (
         <TCard style={{ marginTop: 12 }}>
           <Txt v="kicker">Suggested change</Txt>
           <Txt v="title" style={{ marginTop: 6 }}>Make {day} {g.to}?</Txt>
@@ -71,53 +82,28 @@ export default function Day() {
         </TCard>
       ) : null}
 
-      {its.length ? (
-        <Sec title="On this day">
-          {its.map((i) => <Row key={i.id} icon={i.type === 'shift' ? 'shift' : i.type === 'deadline' ? 'flag' : i.type === 'rest' ? 'moon' : 'star'} title={i.title} sub={i.type === 'shift' && i.sup ? `Supervisor: ${s.sups.find((x) => x.id === i.sup)?.name || '–'}` : i.type === 'deadline' ? (i.done ? 'Done' : 'Tap to edit or tick off') : i.repeat ? 'Every week' : undefined} onPress={() => router.push(`/edit?id=${i.id}&iso=${iso}`)} />)}
-        </Sec>
+      {!past ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/edit?iso=${iso}`)}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 50, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+          <Icon name="plus" size={16} color={C.text} /><Txt v="body">Add to {day}</Txt>
+        </Pressable>
       ) : null}
-      {!past ? <Btn kind="ghost" icon="plus" style={{ marginTop: 6 }} label={`Add to ${day}`} onPress={() => setAdd(true)} /> : null}
 
-      <Sec title={`Why it ${past ? 'looked' : 'looks'} ${w}`}>
-        {R.map((x, i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 12, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 17, padding: 14, marginBottom: 9 }}>
-            <Sq icon={x.ic} />
-            <View style={{ flex: 1 }}>
-              <Txt v="med">{x.t}</Txt>
-              <Txt v="small" style={{ marginTop: 2 }}>{x.v}</Txt>
-              {x.undo ? <Pressable onPress={() => { fcUndo(iso); toast(`${day} is back to ${fcBase({ ...s, fcAdj: {} }, iso)}`); }}><Txt v="med" style={{ marginTop: 6, textDecorationLine: 'underline', fontSize: 13.5 }}>Undo change</Txt></Pressable> : null}
-            </View>
+      {/* What could help (sleep and prep tips) goes here. It needs the sleep settings and the reminder sheet from other batches. */}
+
+      <Txt v="sec" style={{ marginTop: 24, marginBottom: 10 }}>{`Why it ${past ? 'looked' : 'looks'} ${w}`}</Txt>
+      {R.map((x, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 17, padding: 14, marginBottom: 9 }}>
+          <Sq icon={x.ic} />
+          <View style={{ flex: 1 }}>
+            <Txt v="med">{x.t}</Txt>
+            <Txt v="small" style={{ marginTop: 2 }}>{x.v}</Txt>
+            {x.undo ? <Pressable accessibilityRole="button" onPress={() => { fcUndo(iso); toast(`${day} is back to ${fcBase({ ...s, fcAdj: {} }, iso)}`); }}><Txt v="med" style={{ marginTop: 6, textDecorationLine: 'underline', fontSize: 13.5 }}>Undo change</Txt></Pressable> : null}
           </View>
-        ))}
-      </Sec>
+        </View>
+      ))}
       {heavy(w) && !past ? <Row style={{ marginTop: 4 }} sq={<Sq icon={ARTS[0].ic} bg={ARTS[0].c} color="#14224F" />} title={ARTS[0].t} sub={`Learn · ${ARTS[0].r}`} onPress={() => router.push('/learn/sleep')} /> : null}
 
-      {past ? (
-        <Card style={{ marginTop: 12 }}>
-          <Txt v="med">{dLabel(iso)} has passed</Txt>
-          <Txt v="small" style={{ marginTop: 4 }}>The forecast said {w}.{b && b.en != null ? ` Your energy was ${BL[b.en]}.` : ''}{fwOf(b).length ? ` You felt ${andJ(fwOf(b))}.` : ''}</Txt>
-        </Card>
-      ) : tooEarly ? (
-        <Card style={{ marginTop: 12 }}>
-          <Txt v="med">Too early to plan</Txt>
-          <Txt v="small" style={{ marginTop: 4 }}>Plan {day} on Sunday {dLabel(addDays(wkOf(iso), -1)).split(' ').slice(1).join(' ')}, with the rest of that week. We'll remind you.</Txt>
-        </Card>
-      ) : r && r.status === 'sent' ? (
-        <Row style={{ marginTop: 12 }} icon="send" title={`${r.kind === 'headsup' ? 'Heads-up' : 'Request'} sent to ${supName(s, r)}`} sub={r.reply === 'agreed' ? `${supName(s, r)} agreed` : r.reply === 'no' ? 'No change. Rest block added.' : r.kind === 'headsup' ? `Sent ${r.at}` : `Sent ${r.at} · Tap when they reply`} onPress={r.kind === 'request' && !r.reply ? () => router.push(`/reply?id=${r.id}`) : undefined} />
-      ) : sh ? (
-        <Btn style={{ marginTop: 14 }} arrow label={r && r.status === 'draft' ? 'Finish your message' : `Plan for ${day}`} onPress={() => (r && r.status === 'draft' ? router.push(`/ask?iso=${iso}&id=${r.id}`) : plan())} />
-      ) : (
-        <Card style={{ marginTop: 12 }}>
-          <Txt v="med">No shift that day</Txt>
-          <Txt v="small" style={{ marginTop: 4 }}>There is nothing to ask a supervisor. {heavy(w) ? 'Keep the evening free if you can.' : ''}</Txt>
-        </Card>
-      )}
-
-      <Sheet visible={add} onClose={() => setAdd(false)} title={`Add to ${day}`}>
-        {[['shift', 'Shift', 'shift'], ['deadline', 'Deadline', 'flag'], ['activity', 'Activity', 'star'], ['other', 'Other', 'cal']].map(([t, l, ic]) => (
-          <Row key={t} icon={ic} title={l} onPress={() => { setAdd(false); setTimeout(() => router.push(`/edit?type=${t}&iso=${iso}`), 60); }} />
-        ))}
-      </Sheet>
       <Sheet visible={noSup} onClose={() => setNoSup(false)} title="Add your workplace first">
         <Txt v="lead" style={{ marginTop: 0, marginBottom: 16 }}>SomaWay writes this message to your supervisor, so it needs to know who they are. Add where you work and your supervisor in Profile.</Txt>
         <Btn label="Add workplace" onPress={() => { setNoSup(false); setTimeout(() => router.push('/profile?add=1'), 60); }} />

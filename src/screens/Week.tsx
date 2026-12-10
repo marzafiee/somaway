@@ -1,61 +1,75 @@
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import { router } from 'expo-router';
-import { useColors } from '../theme';
-import { Btn, Card, Chip, Chips, Round, Seg, Sheet, TCard, Txt } from '../ui/kit';
-import { WxTile } from '../ui/parts';
-import { Icon } from '../ui/icons';
-import { addDays, dLabel, dLong, dNum, DAYS, fmtH, FULL, HOL, MONS, mon3, wdOf, weekIsos, wkOf, dObj, isoD } from '../logic/dates';
-import { bodyBump, dayLine, fc, fcBase, focusMon, hours, itemsOn, LEGEND, todayIso, weekSummary, itemTime, TYPE_LABEL } from '../logic/forecast';
+import { useColors, type Colors } from '../theme';
+import { Btn, Card, Chip, Chips, GradBox, Round, Seg, Sheet, TCard, Txt } from '../ui/kit';
+import { Avatar } from '../ui/parts';
+import { Battery, Icon, WxIcon } from '../ui/icons';
+import { addDays, dLabel, dLong, dNum, DAYS, fmtH, HOL, MONS, mon3, wdOf, weekIsos, wkOf, dObj, isoD, wkRange } from '../logic/dates';
+import { dayLine, fc, focusMon, heroKicker, hours, isFirstWeek, itemsOn, LEGEND, todayIso, weekNote, weekSummary, wkLabel, itemTime, TYPE_LABEL, WEEK_AHEAD, WEEK_BACK } from '../logic/forecast';
+import { lastReq, rowLines } from '../logic/ask';
 import { BL, bodyOf } from '../logic/body';
-import { reqFor } from '../store';
-import type { Item, State } from '../logic/types';
-import { supName } from './Today';
+import type { Item, State, Weather } from '../logic/types';
 
-/** Extra lines under a day in the week list */
-export function rowLines(s: State, iso: string): string[] {
-  const out: string[] = [], r = reqFor(s, iso), a = s.fcAdj[iso], ti = todayIso(s);
-  if (r) {
-    if (r.reply === 'agreed') out.push(r.swapTo ? `Updated after your swap. Shift moved to ${FULL[wdOf(r.swapTo)]}.` : `${supName(s, r)} agreed.`);
-    else if (r.reply === 'no') out.push('No change at work. Rest block added.');
-    else if (r.status === 'sent') out.push(`${r.kind === 'headsup' ? 'Heads-up' : 'Request'} sent ${r.at} · ${r.kind === 'headsup' ? 'Sent' : 'Waiting for reply'}`);
-    else out.push('Message saved as a draft');
-  }
-  itemsOn(s, iso).forEach((i) => { if (i.note) out.push(i.note); });
-  if (bodyBump(s, iso)) out.push(`${fc(s, iso)}, not ${fcBase(s, iso)}: your sleep and energy`);
-  else if (a && iso >= ti) out.push(`${a.to}, not ${a.from}: ${a.manual ? 'you changed it' : 'changed with your OK'}`);
-  const b = bodyOf(s, iso);
-  if (iso <= ti && b && b.en != null) out.push(`Energy ${BL[b.en]}`);
-  return out;
+/** The coloured dot for a day's weather */
+export function wxDot(C: Colors, w: Weather) { return w === 'Clear' ? C.art.sun : w === 'Clearing' ? C.art.rain : w === 'Cloudy' ? C.art.cloud : C.wx.Stormy; }
+export function Dot({ w, size = 10 }: { w: Weather; size?: number }) {
+  const C = useColors();
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: wxDot(C, w) }} />;
+}
+
+/** Sun, clouds and rain for the big forecast card */
+function glyph(C: Colors, w: Weather) {
+  const sun = C.art.sun, cl = w === 'Clearing' ? C.art.rain : C.art.cloud, rn = C.art.rain;
+  if (w === 'Clear') return `<svg viewBox="0 0 190 160"><circle cx="102" cy="76" r="48" fill="${sun}"/></svg>`;
+  const clouds = w === 'Clearing'
+    ? `<rect x="5" y="72" width="110" height="46" rx="23" fill="${cl}"/><circle cx="69" cy="69" r="29" fill="${cl}"/>`
+    : `<rect x="5" y="58" width="148" height="60" rx="30" fill="${cl}"/><circle cx="96" cy="62" r="39" fill="${cl}"/>`;
+  const rain = w === 'Stormy' ? [[61, 138], [103, 145], [145, 138]].map(([x, y]) => `<line x1="${x - 9}" y1="${y + 13}" x2="${x + 9}" y2="${y - 13}" stroke="${rn}" stroke-width="4" stroke-linecap="round"/>`).join('') : '';
+  return `<svg viewBox="0 0 190 160"><circle cx="140" cy="41" r="36" fill="${sun}"/>${clouds}${rain}</svg>`;
 }
 
 export function Legend({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const C = useColors();
   return (
     <Sheet visible={visible} onClose={onClose} title="What the weather means">
       {LEGEND.map(([w, t]) => (
-        <View key={w} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-          <WxTile w={w} size={44} />
+        <View key={w} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+          <WxIcon w={w} size={24} color={C.text} />
           <View style={{ flex: 1 }}><Txt v="med">{w}</Txt><Txt v="small">{t}</Txt></View>
+          <Dot w={w} />
         </View>
       ))}
-      <Txt v="lead" style={{ marginBottom: 14 }}>The forecast comes from your shifts, deadlines, classes, sleep and energy. It's a forecast, not a score.</Txt>
+      <Txt v="lead" style={{ marginBottom: 14 }}>The forecast comes from your shifts, deadlines, sleep and energy. It's there to help you plan.</Txt>
       <Btn label="Got it" onPress={onClose} />
     </Sheet>
   );
 }
 
-function DayRow({ s, iso }: { s: State; iso: string }) {
+/** One day in the week list */
+function DayRow({ s, iso, first }: { s: State; iso: string; first: boolean }) {
   const C = useColors(), w = fc(s, iso), h = hours(s, iso), ti = todayIso(s), lines = rowLines(s, iso);
+  const b = iso < ti ? bodyOf(s, iso) : null, r = lastReq(s, iso);
+  const open = () => (r && r.status === 'draft' && iso >= ti ? router.push(`/ask?iso=${iso}&id=${r.id}`) : router.push(`/day/${iso}`));
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push(`/day/${iso}`)}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.surface, borderWidth: 1, borderColor: iso === ti ? C.primary : C.border, borderRadius: 17, padding: 12, marginBottom: 8, opacity: pressed ? 0.8 : 1 })}>
-      <View style={{ width: 44 }}><Txt v="med">{wdOf(iso)}</Txt><Txt v="small" style={{ fontSize: 12 }}>{dNum(iso)} {mon3(iso)}</Txt></View>
-      <View style={{ alignItems: 'center', width: 58 }}><WxTile w={w} size={38} /><Txt v="small" style={{ fontSize: 11, marginTop: 3 }}>{w}</Txt></View>
-      <View style={{ flex: 1 }}>
-        <Txt v="body" style={{ fontSize: 14 }} numberOfLines={2}>{dayLine(s, iso)}</Txt>
-        {lines.map((l) => <Txt key={l} v="small" style={{ fontSize: 12, marginTop: 2 }} color={C.muted}>{l}</Txt>)}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${dLong(iso)}, ${w}, ${h ? fmtH(h) : 'no'} busy hours`} onPress={open}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 15, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderColor: C.border, backgroundColor: pressed ? C.tint : 'transparent' })}>
+      <View style={{ width: 44 }}>
+        <Txt v="med" style={{ fontSize: 13, lineHeight: 16, alignSelf: 'flex-start', textDecorationLine: iso === ti ? 'underline' : 'none' }}>{wdOf(iso)}</Txt>
+        <Txt v="small" style={{ fontSize: 12, lineHeight: 15 }} numberOfLines={1}>{dNum(iso)} {mon3(iso)}</Txt>
       </View>
-      <Txt v="med" style={{ fontSize: 14 }}>{h ? fmtH(h) : '–'}</Txt>
+      <Dot w={w} />
+      <View style={{ flex: 1 }}>
+        <Txt v="med" style={{ fontSize: 14 }}>{w}</Txt>
+        <Txt v="small" style={{ fontSize: 12 }}>{dayLine(s, iso)}</Txt>
+        {lines.map((l) => <Txt key={l} v="med" style={{ fontSize: 12, lineHeight: 16, marginTop: 2 }}>{l}</Txt>)}
+        {b && b.en != null ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}><Battery n={b.en} size={15} color={C.quiet} /><Txt v="med" style={{ fontSize: 12 }} color={C.quiet}>Energy {BL[b.en]}</Txt></View>
+        ) : null}
+      </View>
+      <Txt v="title" style={{ fontSize: 19 }}>{h ? fmtH(h) : '–'}</Txt>
+      <Icon name="chevR" size={14} color={C.muted} />
     </Pressable>
   );
 }
@@ -125,42 +139,54 @@ function Month({ s }: { s: State }) {
   );
 }
 
-export default function Week({ s, view, setView }: { s: State; view: 'week' | 'month'; setView: (v: 'week' | 'month') => void }) {
-  const C = useColors(), ti = todayIso(s), fm = focusMon(s);
+export default function Week({ s, view, setView, onMenu }: { s: State; view: 'week' | 'month'; setView: (v: 'week' | 'month') => void; onMenu?: () => void }) {
+  const C = useColors(), ti = todayIso(s), fm = focusMon(s), first = isFirstWeek(s);
   const [off, setOff] = useState(0), [leg, setLeg] = useState(false);
-  const mon = addDays(fm, off * 7), past = mon < wkOf(ti);
-  const [t, sub, w] = weekSummary(s, mon, past);
-  const lbl = off === 0 ? (wdOf(ti) === 'Sun' ? 'Next week' : 'This week') : off === -1 ? (wdOf(ti) === 'Sun' ? 'This week' : 'Last week') : off === 1 ? (wdOf(ti) === 'Sun' ? 'In 2 weeks' : 'Next week') : off < 0 ? `${-off} weeks ago` : `In ${off} weeks`;
+  const mon = addDays(fm, off * 7), mv = view === 'month';
+  const [t, sub, w] = weekSummary(s, mon, off < 0);
+  const unplanned = off === 0 && wdOf(ti) === 'Sun' && !s.planned[fm];
+  const link = (label: string, onPress: () => void) => (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ alignSelf: 'center', marginTop: 14 }}><Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>{label}</Txt></Pressable>
+  );
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
-        <View style={{ flex: 1 }}><Txt v="kicker">{dLabel(ti)}</Txt><Txt v="h1" style={{ marginTop: 4 }}>Your week</Txt></View>
-        <Btn small kind="light" icon="edit" label="Edit week" onPress={() => router.push('/plan?step=2')} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 8 }}>
+        <View style={{ flex: 1 }}><Txt v="kicker">{mv ? 'Calendar' : dLabel(ti)}</Txt><Txt v="h1" style={{ marginTop: 4 }}>{mv ? 'Your month' : 'Your week'}</Txt></View>
+        {mv || off < 0 ? null : <Btn small kind="ghost" style={{ backgroundColor: C.surface }} label="Edit week" onPress={() => router.push(off ? `/plan?step=2&mon=${mon}` : '/plan?step=2')} />}
+        {onMenu ? <Avatar name={s.name} size={44} onPress={onMenu} /> : null}
       </View>
       <Seg style={{ marginTop: 14, marginBottom: 12 }} options={[['week', 'Week'], ['month', 'Month']]} value={view} onChange={setView} />
-      {view === 'month' ? <Month s={s} /> : (
+      {mv ? <Month s={s} /> : (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-            <Round icon="chevL" size={36} label="Earlier week" onPress={() => setOff(off - 1)} />
-            <View style={{ flex: 1, alignItems: 'center' }}><Txt v="med">{`${dNum(mon)}–${dNum(addDays(mon, 6))} ${mon3(addDays(mon, 6))}`}</Txt><Txt v="small">{lbl}</Txt></View>
-            <Round icon="chevR" size={36} label="Later week" onPress={() => setOff(off + 1)} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+            <View style={{ opacity: off <= -WEEK_BACK ? 0.35 : 1 }} pointerEvents={off <= -WEEK_BACK ? 'none' : 'auto'}><Round icon="chevL" size={34} label="Previous week" onPress={() => setOff(off - 1)} /></View>
+            <View style={{ flex: 1, alignItems: 'center' }}><Txt v="med">{wkRange(mon)}</Txt><Txt v="small">{wkLabel(off)}</Txt></View>
+            <View style={{ opacity: off >= WEEK_AHEAD ? 0.35 : 1 }} pointerEvents={off >= WEEK_AHEAD ? 'none' : 'auto'}><Round icon="chevR" size={34} label="Next week" onPress={() => setOff(off + 1)} /></View>
           </View>
-          <TCard style={{ marginBottom: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ flex: 1 }}>
-                <Txt v="kicker">{past ? 'Forecast was' : 'Forecast'}</Txt>
-                <Txt v="title" style={{ marginTop: 6 }}>{t}</Txt>
-                <Txt v="lead" style={{ marginTop: 2 }}>{sub}</Txt>
-              </View>
-              <WxTile w={w} size={52} />
-            </View>
-            <Pressable onPress={() => setLeg(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
-              <Icon name="info" size={15} color={C.text} /><Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>What do these mean?</Txt>
+          {off ? <View style={{ marginTop: -6, marginBottom: 12 }}>{link('Back to this week', () => setOff(0))}</View> : null}
+          {unplanned ? (
+            <TCard style={{ marginBottom: 14 }}>
+              <Txt v="kicker">Sunday planning</Txt>
+              <Txt v="title" style={{ marginTop: 6 }}>Your week isn't planned yet.</Txt>
+              <Txt v="lead" style={{ marginTop: 2 }}>Check your shifts and deadlines to see your forecast.</Txt>
+              <View style={{ marginTop: 12 }}><Btn small arrow label="Plan your week · 2 min" onPress={() => router.push('/plan')} /></View>
+            </TCard>
+          ) : null}
+          <GradBox g={C.hero} style={{ borderRadius: 22, padding: 24, minHeight: 230 }}>
+            <View pointerEvents="none" style={{ position: 'absolute', right: -9, bottom: 4 }}><SvgXml xml={glyph(C, w)} width={137} height={115} /></View>
+            <Txt v="kicker" color={C.heroMuted}>{heroKicker(off)}</Txt>
+            <Txt v="big" color="#FFFFFF" style={{ marginTop: 13, maxWidth: 210 }}>{t}</Txt>
+            <Txt v="small" color={C.heroMuted} style={{ fontSize: 13, marginTop: 9, maxWidth: 180 }}>{sub}</Txt>
+            <View style={{ flex: 1, minHeight: 20 }} />
+            <Pressable accessibilityRole="button" onPress={() => setLeg(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
+              <Txt v="med" color="#FFFFFF" style={{ fontSize: 12.5, textDecorationLine: 'underline' }}>What do these mean?</Txt><Icon name="arrow" size={14} color="#FFFFFF" />
             </Pressable>
-          </TCard>
-          {weekIsos(mon).map((iso) => <DayRow key={iso} s={s} iso={iso} />)}
-          <Txt v="small" style={{ marginTop: 6 }}>A forecast, not a score. Hours include classes, shifts, activities and deadline prep.</Txt>
-          {off === 0 ? <Btn kind="ghost" style={{ marginTop: 14 }} label={wdOf(ti) === 'Sun' ? 'See this week' : 'See last week'} onPress={() => setOff(-1)} /> : <Btn kind="ghost" style={{ marginTop: 14 }} label="Back to your week" onPress={() => setOff(0)} />}
+          </GradBox>
+          <Card style={{ padding: 0, marginTop: 14, overflow: 'hidden', borderRadius: 19 }}>
+            {weekIsos(mon).map((iso, k) => <DayRow key={iso} s={s} iso={iso} first={k === 0} />)}
+          </Card>
+          <Txt v="small" style={{ marginTop: 14, textAlign: 'center', lineHeight: 19 }}>{weekNote(off, first, `${dNum(wkOf(s.firstUse || ti))} ${mon3(wkOf(s.firstUse || ti))}`)}</Txt>
+          {off === 0 && !first ? link('See last week', () => router.push('/plan')) : null}
         </>
       )}
       <Legend visible={leg} onClose={() => setLeg(false)} />
