@@ -1,0 +1,54 @@
+import { describe, expect, it } from '@jest/globals';
+import { dayRems, itemRemAt, remChoices } from '../remtime';
+import { planReminders, remNow } from '../reminders';
+import { demoState } from '../state';
+import type { State } from '../types';
+
+// Efua's demo Monday: 23 Nov 2026, 7:30 AM. Wednesday 25 Nov looks Stormy.
+const keys = (s: State, iso: string) => dayRems(s, iso, remNow(s)).map((r) => r.key);
+
+describe('reminders on one day', () => {
+  it('lists what goes off that day, soonest first, with the time', () => {
+    const s = demoState('mon'), r = dayRems(s, '2026-11-24', remNow(s));
+    expect(r.map((x) => x.key)).toEqual(['mon', 'item:1:2026-11-24', 'item:3:2026-11-25', 'storm:2026-11-25', 'item:5:2026-11-26']);
+    expect(r.map((x) => x.time)).toEqual(['7:30 AM', '11:00 AM', '6:00 PM', '8:00 PM', '11:59 PM']);
+    expect(r[2].sub).toBe('1 day before Wednesday');
+    expect(keys(s, '2026-11-25')).not.toContain('item:3:2026-11-25');
+  });
+  it('only lists what is still to come today', () => {
+    expect(keys(demoState('mon'), '2026-11-23')).toEqual([]);
+    expect(keys(demoState('tue'), '2026-11-24')).not.toContain('mon');
+  });
+  it('shows Sunday planning on Sundays only, at the time she picked', () => {
+    const s = demoState('mon'); s.times.sun = '6:00 PM';
+    expect(dayRems(s, '2026-11-29', remNow(s)).find((x) => x.key === 'sun')?.time).toBe('6:00 PM');
+    expect(keys(s, '2026-11-28')).not.toContain('sun');
+  });
+  it('follows the switches and leaves out done deadlines', () => {
+    const s = demoState('mon'); s.remind.mon = false; s.remind.items = false;
+    expect(keys(s, '2026-11-24')).toEqual(['storm:2026-11-25']);
+    const d = demoState('mon'); d.items = d.items.map((i) => (i.id === 3 ? { ...i, done: true } : i));
+    expect(keys(d, '2026-11-24')).not.toContain('item:3:2026-11-25');
+  });
+  it('adds a reminder she set from a tip on Today', () => {
+    const s = demoState('mon'); s.tipRem = { 'night-2026-11-25': '9:30 PM' };
+    expect(dayRems(s, '2026-11-24', remNow(s)).find((x) => x.kind === 'tip')).toEqual(expect.objectContaining({ time: '9:30 PM', tip: 'night-2026-11-25' }));
+  });
+  it('matches what SomaWay sets on the phone', () => {
+    const s = demoState('mon'), set = planReminders(s, remNow(s)).map((p) => p.key);
+    for (const k of keys(s, '2026-11-24')) expect(set).toContain(k);
+  });
+});
+
+describe('item reminder times', () => {
+  it('adds the day when it goes off on another day', () => {
+    const q = demoState('mon').items.find((i) => i.id === 3)!;
+    expect(itemRemAt(q, '2026-11-25')?.label).toBe('Tue 6:00 PM');
+    expect(itemRemAt(q, '2026-11-25', 'morning')?.label).toBe('7:00 AM');
+    expect(itemRemAt(q, '2026-11-25', 'none')).toBeNull();
+  });
+  it('offers the same timings as the form', () => {
+    expect(remChoices({ type: 'deadline' })).toEqual(['morning', '1d', '2d', 'none']);
+    expect(remChoices({ type: 'shift' })).toEqual(['start', '30m', '1h', 'morning', 'none']);
+  });
+});
