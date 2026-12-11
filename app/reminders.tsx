@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useColors } from '../src/theme';
 import { Btn, Card, Header, Note, Round, Row, Screen, Sq, Txt, toast } from '../src/ui/kit';
 import { RemindRows } from '../src/ui/remind';
+import { ItemRemChip, RemRow, SettingTimeChip } from '../src/ui/remtime';
 import { update, useStore } from '../src/store';
 import { askPermission, cancelReminder, otherReminders, permStatus, previewReminder } from '../src/notify';
 import { comingUp, remNow, type RemKind } from '../src/logic/reminders';
@@ -25,6 +26,12 @@ export default function Reminders() {
   }, []);
   const off = perm === 'off', blocked = perm === 'denied', allowed = perm === 'granted' && s.notifOK;
   const now = remNow(s), up = comingUp(s, now, 6);
+  // a chip for every time you can change here. Stormy day and forecast reminders have set times.
+  const upChip = (r: (typeof up)[number]) => {
+    if (r.kind === 'sun' || r.kind === 'mon' || r.kind === 'pm') return <SettingTimeChip s={s} k={r.kind} />;
+    const [, id, on] = r.key.split(':'), it = r.kind === 'item' ? s.items.find((i) => i.id === +id) : undefined;
+    return it ? <ItemRemChip item={it} on={on} /> : null;
+  };
   const turnOn = async () => {
     if (blocked) { Linking.openSettings().catch(() => toast('Open your phone settings, then Notifications, then SomaWay')); return; }
     const ok = await askPermission();
@@ -53,10 +60,12 @@ export default function Reminders() {
       ) : null}
 
       <Txt v="sec" style={{ marginTop: 26, marginBottom: 4 }}>Coming up</Txt>
-      <Txt v="small" style={{ marginBottom: 10 }}>{s.demo ? "This is Efua's demo week, so nothing is set on your phone. Here is what Efua gets." : 'The next few, soonest first. Tap one to see what it opens.'}</Txt>
-      {up.length ? up.map((r) => (
-        <Row key={r.key} sq={<Sq icon={IC[r.kind]} />} title={r.title} sub={`${r.when}${r.repeat ? ' · ' + r.repeat : ''}`} onPress={() => router.push(r.url as never)} />
-      )) : <Card><Txt v="small">Nothing coming up. Turn on a reminder below, or add a reminder to a shift or deadline.</Txt></Card>}
+      <Txt v="small" style={{ marginBottom: 10 }}>{s.demo ? "This is Efua's demo week, so nothing is set on your phone. Here is what Efua gets." : 'The next few, soonest first. Tap a time to change it, or a row to see what it opens.'}</Txt>
+      {up.length ? up.map((r) => {
+        const c = upChip(r);
+        return <RemRow key={r.key} sq={<Sq icon={IC[r.kind]} />} title={r.title} sub={c ? r.repeat || undefined : `${r.when}${r.repeat ? ' · ' + r.repeat : ''}`}
+          lead={`${r.when.split(' · ')[0]} at`} chip={c} onPress={() => router.push(r.url as never)} />;
+      }) : <Card><Txt v="small">Nothing coming up. Turn on a reminder below, or add a reminder to a shift or deadline.</Txt></Card>}
 
       <Txt v="sec" style={{ marginTop: 26, marginBottom: 10 }}>What SomaWay reminds you about</Txt>
       <RemindRows s={s} />
