@@ -9,6 +9,7 @@ import { HScroll } from './parts';
 import { Icon } from './icons';
 import { BuddyMini } from './buddy';
 import { hasArt, LearnArt, LearnThumb } from './learnArt';
+import { TipTimeChip } from './remtime';
 import { openTab, startTour, TourSpot, type TabK } from './tour';
 import { askPermission } from '../notify';
 import { DEMO_SET, savedBlocked } from './notif';
@@ -129,12 +130,16 @@ export function TryToday({ s, iso }: { s: State; iso: string }) {
         {hasArt(tip.kind) ? <LearnThumb id={tip.kind} size={36} /> : <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><Icon name={tip.ic} size={19} color={L.primary} /></View>}
         <View style={{ flex: 1 }}>
           <Txt v="med" color="#181818" style={{ fontSize: 14.5, fontFamily: F.med }}>{tip.t}</Txt>
-          <Txt v="small" color="#6E6E6B" style={{ marginTop: 2 }}>{done ? `Reminder set for ${done}.` : tip.sub}</Txt>
+          {done ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+              <Txt v="small" color="#6E6E6B">Reminder set for</Txt>
+              <TipTimeChip s={s} k={tip.k} time={done} what={`Reminder for ${tip.t}`} ink={{ bg: L.tint, fg: L.tintText }} />
+            </View>
+          ) : <Txt v="small" color="#6E6E6B" style={{ marginTop: 2 }}>{tip.sub}</Txt>}
         </View>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
         {done ? <>
-          <Btn small kind="ghost" label="Change time" onPress={() => setRem(true)} />
           <Btn small kind="ghost" label="Undo" onPress={() => { clearTipRem(tip.k); toast('Reminder removed'); }} />
         </> : <>
           <Btn small icon="bell" label="Remind me" onPress={() => setRem(true)} />
