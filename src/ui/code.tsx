@@ -10,7 +10,7 @@ import { codeLook, codeXml, HOLE, qrGrid } from '../logic/code';
 /** `value` is what the code holds (see addLink). Without a photo or buddy of your own, the cloud buddy sits in the middle. */
 export function FriendCode({ value, size, label }: { value: string; size: number; label: string }) {
   const s = useStore(), t = usePal();
-  const xml = useMemo(() => { try { return codeXml(qrGrid(value), codeLook(t.art.k, t.pv.btn)); } catch { return ''; } }, [value, t]);
+  const xml = useMemo(() => { try { return codeXml(qrGrid(value), codeLook(t.art.k, t.pv.btn)); } catch { return ''; } }, [value, t.art.k, t.pv.btn]);
   const b = Math.round(HOLE * size), pic = Math.round(b * 0.86);
   const mine = avLook(s.avatar, s.name, t.pv).k !== 'ini';
   return (
