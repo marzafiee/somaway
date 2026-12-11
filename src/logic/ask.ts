@@ -2,6 +2,7 @@
 import { addDays, andJ, cap, dayDiff, dLabel, dMid, fmtR, fmtT, fromKey, FULL, tkey, wdOf, weekIsos, wkOf } from './dates';
 import { bodyBump, duesOn, fc, fcBase, fmtRange, heavy, itemsOn, shiftOn, todayIso, tooEarly, planSun } from './forecast';
 import { BL, bodyOf, entsOf, fwOf } from './body';
+import { oneOff } from './series';
 import type { AskKind, Item, Req, State, Sup } from './types';
 
 export const ASK_LABEL: Record<AskKind, string> = { swap: 'Swap my shift', short: 'Shorter shift', light: 'Lighter tasks', other: 'Other' };
@@ -147,7 +148,7 @@ export function shortEndKey(sh: Item | undefined) {
 
 /* The changes below only run after she says yes on screen. They change a copy of the state. */
 function oneWeek(d: State, sh: Item, iso: string, x: Partial<Item>) {
-  if (sh.repeat) { sh.skip = (sh.skip || []).concat(iso); d.items.push({ ...sh, id: d.nextId++, date: iso, repeat: false, skip: [], until: undefined, ...x }); }
+  if (sh.repeat) { sh.skip = (sh.skip || []).concat(iso); d.items.push(oneOff(sh, d.nextId++, iso, x)); }
   else Object.assign(sh, x);
 }
 /** Move this week's shift to another day. The usual shift stays. */

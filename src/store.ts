@@ -11,6 +11,7 @@ import { loggedOut, planLogOut, weekToKeep, weekToRestore, type LogOutPlan } fro
 import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast';
 import { makeSug, rollUp } from './logic/body';
 import { pastToast, savedEn, withEnergy } from './logic/checkin';
+import { applySeries, oneOff, type SeriesSave } from './logic/series';
 import type { DemoDay, Dir, Entry, Friend, Item, Req, State, Sup } from './logic/types';
 import { applySetup, EMPTY_SETUP, makeMain, removePlace, renamePlace, workplaces, type SetupDraft } from './logic/setup';
 import type { LearnRem, MyAv } from './logic/types';
@@ -170,7 +171,7 @@ export function saveItem(it: Item, scope: 'all' | 'one' = 'all', iso?: string) {
     const old = d.items[k];
     if (scope === 'one' && old.repeat && iso) {
       old.skip = (old.skip || []).concat(iso);
-      d.items.push({ ...it, id: d.nextId++, date: it.date || iso, repeat: false, skip: [], until: undefined });
+      d.items.push(oneOff(it, d.nextId++, it.date || iso));
     } else d.items[k] = it;
   });
 }
@@ -182,6 +183,8 @@ export function deleteItem(id: number, scope: 'all' | 'one' = 'all', iso?: strin
     d.items = d.items.filter((x) => x.id !== id);
   });
 }
+/** Saves a plan on one or more days. Returns the days saved, earliest first. */
+export function saveSeries(x: SeriesSave): Item[] { let out: Item[] = []; update((d) => { out = applySeries(d, x); }); return out; }
 export function toggleDone(id: number) { update((d) => { const it = d.items.find((x) => x.id === id); if (it) it.done = !it.done; }); }
 export function markPlanned(mon: string) { update((d) => { d.planned[mon] = true; }); }
 
