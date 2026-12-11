@@ -47,8 +47,22 @@ eas build -p android --profile preview
 
 Install the APK, open SomaWay and tap **Continue with Google**. A development build also works, after `npx expo install expo-dev-client`.
 
+## 5. Google Calendar
+
+1. In **APIs & Services > Library**, enable the **Google Calendar API** in the same project.
+2. Under **Google Auth platform > Data access**, add the two read-only scopes SomaWay asks for when you tap Connect:
+   - `https://www.googleapis.com/auth/calendar.calendarlist.readonly`
+   - `https://www.googleapis.com/auth/calendar.events.readonly`
+3. Both are sensitive scopes. Test users can use them straight away (Google shows an "unverified app" screen first).
+   Before publishing the app to everyone, Google needs to verify it: a privacy policy link, a short video of the
+   Connect flow, and why each scope is needed. Plan a few days to a few weeks for this.
+
+SomaWay asks for calendar access only when you tap Connect Google Calendar, never at sign-in.
+
 ## Troubleshooting
 
 - **"Google sign-in isn't set up for this version of the app yet"** is Android's `DEVELOPER_ERROR`. The package name or SHA-1 doesn't match an Android client in the same project as the web client.
 - **No Google button**: the build has no web client ID, or you're in Expo Go.
 - **"Access blocked" or the account isn't allowed**: add it as a test user, or publish the app under **Audience**.
+- **"Google needs you to connect your calendar again"**: the calendar access was taken back at Google (for example in
+  your Google Account's third-party connections). Tap Connect again on the Google Calendar screen.
