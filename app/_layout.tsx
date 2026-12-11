@@ -22,11 +22,11 @@ export default function Root() {
   useEffect(() => { const u = subscribe(() => setReady(isHydrated())); hydrate(); return u; }, []);
   // Reminders follow your state: after every change, on launch, and each time SomaWay comes back to the front
   useEffect(() => onChange((s) => { reschedule(s); }), []);
-  useEffect(() => { if (ready) reschedule(getState()); }, [ready]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active' && isHydrated()) reschedule(getState()); });
     return () => sub.remove();
   }, []);
+  useEffect(() => { if (ready) reschedule(getState()); }, [ready]);
   // A tapped reminder opens its screen. Wait until the app has loaded, so a tap that opened the app isn't lost.
   const [tap, setTap] = useState<string | null>(null);
   useEffect(() => {
