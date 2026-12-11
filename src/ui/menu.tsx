@@ -8,11 +8,14 @@ import { Btn, Field, Sheet, Txt, toast } from './kit';
 import { Icon } from './icons';
 import { AppIcon, MyAvatar } from './buddies';
 import { update } from '../store';
+import { askLogOut } from '../session';
 import { fmtH, wkOf } from '../logic/dates';
 import { live, todayIso } from '../logic/forecast';
 import { fullName, unameOf } from '../logic/profile';
 import type { State } from '../logic/types';
 
+/** The drawer has faded out by then, so a sheet or dialog opened next shows on top of the app */
+const AFTER_CLOSE_MS = 400;
 
 /** Numbers next to the menu rows */
 export function menuCounts(s: State) {
@@ -34,6 +37,7 @@ export function Menu({ s, open, onClose, go, onTab }: { s: State; open: boolean;
   const n = menuCounts(s), pal = PALETTES.find((p) => p.id === s.pal)?.name || 'Midnight', un = unameOf(s);
 
   const tour = () => { onClose(); setTimeout(startTour, 300); };
+  const afterClose = (f: () => void) => { onClose(); setTimeout(f, AFTER_CLOSE_MS); };
   const sendFb = async () => {
     const t = fbT.trim(); if (!t) return;
     try {
@@ -91,6 +95,9 @@ export function Menu({ s, open, onClose, go, onTab }: { s: State; open: boolean;
                 </View>
                 <Icon name="chevR" size={14} color={C.muted} />
               </Pressable>
+              <View style={{ backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 20, paddingVertical: 2, marginBottom: 12 }}>
+                {row('logout', 'logout', 'Log out', () => afterClose(askLogOut), undefined, true)}
+              </View>
 
               {grp('Your body', [row('sleep', 'moon', 'Your sleep', () => go('/settings'), cnt(fmtH(s.sleepGoal)), true)])}
               {grp('Your plans', [
@@ -109,7 +116,7 @@ export function Menu({ s, open, onClose, go, onTab }: { s: State; open: boolean;
                 row('settings', 'sliders', 'Settings', () => go('/settings')),
                 row('tour', 'route', 'Take the tour', tour),
                 row('how', 'info', 'How SomaWay works', () => go('/learn/about')),
-                row('feedback', 'msg', 'Send feedback', () => { onClose(); setTimeout(() => setFb(true), 400); }),
+                row('feedback', 'msg', 'Send feedback', () => afterClose(() => setFb(true))),
               ])}
               <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>SomaWay 1.1 · made by SomaLab{s.demo ? ' · Demo week' : ''}</Txt>
             </ScrollView>
