@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Linking, Pressable, Share, View } from 'react-native';
+import { Image, Linking, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useColors } from '../theme';
 import { Btn, Chip, Chips, Field, GradBox, Row, Sec, Sheet, Txt, toast } from '../ui/kit';
@@ -14,7 +14,10 @@ import { PICS } from '../logic/pics';
 import { DIR } from '../logic/demo';
 import type { State } from '../logic/types';
 import { TourSpot } from '../ui/tour';
-import { askContacts, contactsAccess, invited, invitePerson, loadPeople, type Access, type Person } from '../contacts';
+import { askContacts, contactsAccess, invited, loadPeople, type Access, type Person } from '../contacts';
+import { inviteMessage } from '../logic/invite';
+import { unameOf } from '../logic/profile';
+import { InviteSheet } from '../ui/invite';
 
 /** Friends: add people first, then your friends and groups (tap to chat), then the moments feed last.
  *  With no friends yet, the tab only shows ways to find people: people you may know from your contacts, and an invite.
@@ -24,11 +27,13 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
   const [grp, setGrp] = useState(false), [gName, setGName] = useState(''), [gMem, setGMem] = useState<string[]>([]);
   const [add, setAdd] = useState(false), [q, setQ] = useState('');
   const [acc, setAcc] = useState<Access>('none'), [ppl, setPpl] = useState<Person[]>([]), [more, setMore] = useState(5), [inv, setInv] = useState<string[]>([...invited]);
+  const [invOn, setInvOn] = useState(false), [to, setTo] = useState<Person | null>(null);
   const last = s.moments[s.moments.length - 1];
   const moments = s.friends.filter((f) => f.cap);
-  const me = s.username || (s.name || 'me').toLowerCase();
-  const msg = `I'm using SomaWay to plan my busy weeks. Add me: @${me}`;
-  const invite = () => Share.share({ message: msg }).catch(() => {});
+  const me = unameOf(s), meSub = me ? `Your username: @${me}` : 'Pick a username in Profile so friends can find you';
+  const msg = inviteMessage(me);
+  /** The invite sheet. From the Add friends sheet, that sheet closes first. */
+  const invite = () => { setTo(null); if (add) { setAdd(false); setTimeout(() => setInvOn(true), 300); } else setInvOn(true); };
   const chat = (k: string, extra = '') => router.push(`/chat?k=${k}${extra}` as never);
   const low = moments.find((f) => f.en === 0 || f.en === 1);
   const checkOn = low && !(s.chats[low.u] || []).some((m) => m.me && !m.react) ? low : null;
@@ -44,7 +49,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
   }, [has]);
   const showP = acc === 'ask' || acc === 'off' || (acc === 'on' && ppl.length > 0);
   const allow = async () => { const a = await askContacts(); setAcc(a); if (a === 'on') setPpl(await loadPeople()); };
-  const sendInvite = (p: Person) => { invitePerson(p, msg); setInv([...invited]); };
+  const sendInvite = (p: Person) => { setTo(p); setInvOn(true); };
   const react = (u: string, n: string, e: string) => toast(reactTo(u, e) ? `${n} will see your ${e}` : 'Reaction removed');
   const reqs = s.freq.length ? (
         <Sec title={s.freq.length > 1 ? 'Friend requests' : 'Friend request'} style={{ marginTop: 14 }}>
@@ -171,7 +176,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
           </Sec>
         ) : null}
         <Sec title="Invite people you know" style={{ marginTop: showP ? 4 : 14 }}>
-          <Row icon="userplus" title="Invite from your phone" sub={`Your username: @${me}`} onPress={invite} />
+          <Row icon="userplus" title="Invite from your phone" sub={meSub} onPress={invite} />
         </Sec>
         <Txt v="small" style={{ marginTop: 8, textAlign: 'center' }}>Moments, chats and groups show up here after you add your first friend.</Txt>
       </>)}
@@ -183,7 +188,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
             right={known.has(p.u) ? <Txt v="small">Requested</Txt> : <Btn small label="Add" onPress={() => { sendFriendReq(p); toast(`Request sent to ${first(p.n)}`); }} />} />
         ))}
         {q.trim().length > 1 && !found.length ? <Txt v="small" style={{ marginBottom: 12 }}>No one with that username yet. Invite them instead.</Txt> : null}
-        <Row icon="userplus" title="Invite from your phone" sub={`Your username: @${me}`} onPress={invite} />
+        <Row icon="userplus" title="Invite from your phone" sub={meSub} onPress={invite} />
       </Sheet>
 
       <Sheet visible={grp} onClose={() => setGrp(false)} title="New group">
@@ -191,6 +196,8 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
         {s.friends.length ? <><Txt v="kicker" style={{ marginBottom: 8 }}>Who's in it</Txt><Chips>{s.friends.map((f) => <Chip key={f.u} label={f.n} on={gMem.includes(f.n)} onPress={() => setGMem(gMem.includes(f.n) ? gMem.filter((x) => x !== f.n) : [...gMem, f.n])} />)}</Chips></> : null}
         <Btn label="Save group" disabled={!gName.trim()} onPress={() => { update((d) => { d.groups.push({ id: 'g' + Date.now(), name: gName.trim(), members: gMem }); }); setGrp(false); toast('Group saved. Tap it to chat'); }} style={{ marginTop: 8 }} />
       </Sheet>
+
+      <InviteSheet visible={invOn} onClose={() => setInvOn(false)} message={msg} to={to} onSent={() => { if (to) { invited.add(to.id); setInv([...invited]); } }} />
     </View>
   );
 }

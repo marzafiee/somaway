@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Btn, Chip, Chips, Field, Header, Row, Screen, Toggle, Txt, toast } from '../src/ui/kit';
+import { Btn, Chip, Chips, Field, Header, Row, Screen, Toggle, Txt, Underlined, toast } from '../src/ui/kit';
 import { Icon } from '../src/ui/icons';
 import { TimeField, TimeHint, TimePicker, type TimePick } from '../src/ui/time';
 import { DAYS, fmtT, type Day } from '../src/logic/dates';
@@ -77,9 +77,7 @@ export default function Setup() {
     <Txt v="lead" style={{ marginTop: 8, marginBottom: 20 }}>{lead}</Txt>
   </>;
   const quiet = (label: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ alignSelf: 'center', marginTop: 14, paddingVertical: 2 }}>
-      <Text style={{ fontFamily: F.med, fontSize: 13, color: C.muted, textDecorationLine: 'underline' }}>{label}</Text>
-    </Pressable>
+    <Underlined size={13} color={C.muted} align="center" style={{ marginTop: 14 }} onPress={onPress}>{label}</Underlined>
   );
   const card = (children: React.ReactNode, key?: number) => <View key={key} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingTop: 12, paddingHorizontal: 12, marginBottom: 12 }}>{children}</View>;
 
