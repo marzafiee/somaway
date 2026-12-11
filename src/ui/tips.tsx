@@ -37,13 +37,13 @@ export async function remindAt(iso: string, min: number, title: string, body: st
 }
 
 /* ---------- Picked for your week ---------- */
-// Cards are 168 wide with a 1px border, so the picture on top is 166 wide (2:1) and its top corners follow the card's
-const PIC_W = 166, PIC_R = { borderTopLeftRadius: 17, borderTopRightRadius: 17 };
+// The picture on top fills the card inside its 1px border (2:1), and its top corners follow the card's
+const CARD_W = 168, PIC_W = CARD_W - 2, PIC_R = { borderTopLeftRadius: 17, borderTopRightRadius: 17 };
 function TipCard({ s, t, n, of }: { s: State; t: TipV; n: number; of: number }) {
   const L = colorsFor(s.pal, false), pic = hasArt(t.id);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Tip ${n} of ${of}: ${t.t}`} onPress={() => router.push(`/learn/${t.id}` as never)}
-      style={({ pressed }: { pressed: boolean }) => ({ width: 168, minHeight: 132, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(102,86,174,0.10)', opacity: pressed ? 0.85 : 1,
+      style={({ pressed }: { pressed: boolean }) => ({ width: CARD_W, minHeight: 132, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(102,86,174,0.10)', opacity: pressed ? 0.85 : 1,
         shadowColor: '#2B3868', shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 3 })}>
       {pic ? <LearnArt id={t.id} width={PIC_W} inButton style={PIC_R} /> : null}
       <View style={{ flex: 1, padding: 14, paddingTop: pic ? 10 : 14, gap: 6 }}>
@@ -67,7 +67,7 @@ export function PickedRow({ s }: { s: State }) {
         <HScroll>
           {row.map((p) => p.k === 'tip' ? <TipCard key={p.tip.id} s={s} t={p.tip} n={p.n} of={p.of} /> : (
             <Pressable key={p.art.id} accessibilityRole="button" accessibilityLabel={`${p.art.t}, ${p.art.r}`} onPress={() => router.push(`/learn/${p.art.id}` as never)}
-              style={({ pressed }: { pressed: boolean }) => ({ width: 168, minHeight: 132, borderRadius: 18, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, opacity: pressed ? 0.85 : 1 })}>
+              style={({ pressed }: { pressed: boolean }) => ({ width: CARD_W, minHeight: 132, borderRadius: 18, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, opacity: pressed ? 0.85 : 1 })}>
               {hasArt(p.art.id) ? <LearnArt id={p.art.id} width={PIC_W} inButton style={PIC_R} /> : <View style={{ padding: 14, paddingBottom: 0 }}><Sq icon={p.art.ic} bg={p.art.c} color="#14224F" size={36} /></View>}
               <View style={{ padding: 14, paddingTop: 10 }}><Txt v="med" style={{ fontSize: 14.5 }} numberOfLines={3}>{p.art.t}</Txt><Txt v="small" style={{ marginTop: 3 }}>{p.art.r}</Txt></View>
             </Pressable>
