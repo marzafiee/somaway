@@ -14,6 +14,7 @@ const PARTS: [string, string][] = [
   ['You choose who sees what', 'Supervisors only see messages you send. Friends only see the moments you share.'],
   ['We keep it private', 'Your shifts, sleep and energy stay on this phone. We never sell them or use them for ads. You can delete everything in Settings.'],
   ['Signing in with Google', 'Google shares your name, email and profile photo with SomaWay. They stay on this phone with the rest of your week. SomaWay never sees your Google password.'],
+  ['Google Calendar', "If you connect it, SomaWay reads the calendars you pick: their names and colours, and each event's name, day and times. It never reads descriptions, places or guests, and never changes your Google Calendar. The copies stay on this phone."],
   ['Just a guide', "The forecast helps you plan. It isn't medical advice. If you're struggling, talk to someone you trust or a campus counsellor."],
 ];
 
