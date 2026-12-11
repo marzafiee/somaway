@@ -124,7 +124,7 @@ export interface State {
   buddy: boolean;                    // show the cloud buddy on the tab bar
   tipRem: Record<string, string>;    // today tip key -> reminder time she picked
   tipNo: Record<string, string[]>;   // today tip key -> why it was not for her
-  // feat/18-notifications
+  // Learn reminders (#18)
   learnRem: Record<string, LearnRem>; // Learn article id -> the reminder she set from it
 }
 
