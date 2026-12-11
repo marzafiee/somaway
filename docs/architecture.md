@@ -83,4 +83,3 @@ All in `src/logic/forecast.ts`, tested in `src/logic/__tests__/forecast.test.ts`
 - `npm test` runs Jest (`jest-expo` preset) on `src/logic/__tests__`.
 - `npm run typecheck` runs `tsc --noEmit` on the whole app.
 - CI runs both on every push to `main` and every pull request, plus `npx expo install --check` and lint.
-

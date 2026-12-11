@@ -150,4 +150,3 @@ export function BuddyRow() {
       right={<Toggle label="Show the buddy" value={on} onChange={(v) => { setBuddy(v); toast(v ? 'The buddy is back' : 'Buddy hidden. Turn him on here any time'); }} />} />
   );
 }
-

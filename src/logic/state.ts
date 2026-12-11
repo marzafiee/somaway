@@ -28,4 +28,3 @@ export function defaults(): State {
 export function demoState(day: DemoDay): State {
   return { ...defaults(), ...demoPatch(day) };
 }
-

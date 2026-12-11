@@ -134,4 +134,3 @@ export interface LearnRem { iso: string; time: string }
 // feat/menu-v7
 /** Your picture. `c` is a colour slot from the theme, so it follows theme changes. */
 export type MyAv = { k: 'photo'; uri: string } | { k: 'art'; id: string } | { k: 'ini'; c: number };
-

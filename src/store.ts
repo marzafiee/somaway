@@ -362,4 +362,3 @@ export function clearLearnRem(id: string) { update((d) => { const r = { ...(d.le
 export function adoptLearnRems(r: Record<string, LearnRem>) { update((d) => { d.learnRem = { ...r, ...(d.learnRem || {}) }; }); }
 /** "Not for me" on a tip, with the reasons she picked (or 'skip') */
 export function setTipNo(k: string, why: string[]) { update((d) => { d.tipNo = { ...(d.tipNo || {}), [k]: why.length ? why : ['skip'] }; }); }
-
