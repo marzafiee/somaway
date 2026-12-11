@@ -18,13 +18,13 @@ export interface Item {
   repeat?: boolean;
   skip?: string[];       // repeating items: dates to leave out
   until?: string;        // repeating items: last date
+  series?: number;       // items planned together on more than one day share this
   sup?: string;          // shifts: supervisor id
   course?: string;       // deadlines
   done?: boolean;        // deadlines
   rem?: Rem;             // the first reminder, for older code. rems wins when it is set.
   rems?: Rem[];          // every reminder on this item. [] is none.
   note?: string;         // e.g. "Moved from Wednesday"
-  series?: number;       // items planned together on more than one day share this
 }
 
 export interface Sup {
