@@ -3,18 +3,19 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { F, useColors } from '../theme';
-import { FULL, fmtT, wdOf } from '../logic/dates';
+import { addDays, FULL, fmtT, wdOf } from '../logic/dates';
 import { itemRemAt, remChoices } from '../logic/remtime';
+import { remOpts, todayTips } from '../logic/content';
 import { REMS } from '../logic/labels';
 import { Icon } from './icons';
 import { Chip, Chips, Sheet, Txt, toast } from './kit';
 import { TimePicker, type TimePick } from './time';
-import { getState, saveItem, setRemindTime, update } from '../store';
+import { getState, saveItem, setRemindTime, setTipRem, update } from '../store';
 import type { Item, Rem, State } from '../logic/types';
 
 type TK = keyof State['times'];
 /** What the picker says, without the time */
-export type PickText = Pick<TimePick, 'title' | 'sub' | 'presets'>;
+type PickText = Pick<TimePick, 'title' | 'sub' | 'presets'>;
 /** What the picker says for each repeating reminder, with its quick times */
 export const REM_TIMES: Record<TK, PickText> = {
   sun: { title: 'Sunday planning reminder', sub: 'Every Sunday. Pick any time.', presets: ['5:00 PM', '6:00 PM', '7:00 PM', '8:00 PM', '9:00 PM'] },
@@ -69,6 +70,13 @@ export function TimeChip({ time, what, pick, onChange, onPress, dim, ink }: {
 export function SettingTimeChip({ s, k }: { s: State; k: TK }) {
   return <TimeChip time={s.times[k]} what={REM_TIMES[k].title} pick={REM_TIMES[k]} dim={!s.remind[k]}
     onChange={(t) => { setRemindTime(k, t); toast(s.remind[k] ? SAVED[k](t) : 'Saved. Turn the reminder on to get it'); }} />;
+}
+
+/** A reminder from a tip on Today ('night-' or 'rest-' and a date). It lives in state, so notify.ts sets it again at the new time. */
+export function TipTimeChip({ s, k, time, what, ink }: { s: State; k: string; time: string; what: string; ink?: { bg: string; fg: string } }) {
+  const d = k.slice(k.indexOf('-') + 1), tip = todayTips(s, k.startsWith('night-') ? addDays(d, -1) : d).find((x) => x.k === k), o = tip ? remOpts(tip) : null;
+  return <TimeChip time={time} what={what} ink={ink} pick={{ title: 'Remind me at', sub: o?.sub, presets: o?.opts.map((x) => x.t) }}
+    onChange={(t) => { setTipRem(k, t); toast(`Reminder moved to ${t}. Only you see it`); }} />;
 }
 
 /** A reminder row: icon, name, then the time chip. Tapping the words runs onPress. The chip only changes the time. */

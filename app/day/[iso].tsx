@@ -12,6 +12,7 @@ import { ARTS } from '../../src/logic/content';
 import { fcFit, fcKeep, fcUndo, fcYes, useStore } from '../../src/store';
 import { Dot, wxDot } from '../../src/screens/Week';
 import { PastDayFeel } from '../../src/ui/pastday';
+import { DayReminders } from '../../src/ui/dayrems';
 
 export default function Day() {
   const s = useStore(), C = useColors();
@@ -88,6 +89,7 @@ export default function Day() {
           <Icon name="plus" size={16} color={C.text} /><Txt v="body">Add to {day}</Txt>
         </Pressable>
       ) : null}
+      {!past ? <DayReminders s={s} iso={iso} /> : null}
 
       {/* What could help (sleep and prep tips) goes here. It needs the sleep settings and the reminder sheet from other batches. */}
 
