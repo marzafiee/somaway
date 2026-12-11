@@ -59,7 +59,7 @@ export default function Calendar() {
       {g.err === AGAIN
         ? <Btn label={busy ? 'Connecting' : 'Connect again'} disabled={busy} onPress={connect} />
         : <Btn kind="light" label={busy ? 'Refreshing' : 'Refresh now'} disabled={busy} onPress={() => run(refreshCalendar, "You're up to date")} />}
-      <Note icon="info">Events from Google show in your week like your own plans. If you edit or delete one here, your change stays until the event changes in Google. Turning a calendar off takes its events out of your week, and changing what it holds brings them in again. SomaWay never changes your Google Calendar.</Note>
+      <Note icon="info">Events from Google show in your week like your own plans. When an event changes in Google, your edits to it here go back to Google's version. Your reminder stays, and an event you delete here stays deleted. Turning a calendar off takes its events out of your week, and changing what it holds brings them in again. SomaWay never changes your Google Calendar.</Note>
       <Btn kind="danger" label="Disconnect Google Calendar" onPress={disconnect} style={{ marginTop: 20 }} />
     </>;
   }
