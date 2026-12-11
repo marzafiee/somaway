@@ -9,11 +9,12 @@ import { HScroll } from './parts';
 import { Icon } from './icons';
 import { BuddyMini } from './buddy';
 import { hasArt, LearnArt, LearnThumb } from './learnArt';
+import { TipTimeChip } from './remtime';
 import { openTab, startTour, TourSpot, type TabK } from './tour';
 import { askPermission } from '../notify';
+import { DEMO_SET, savedBlocked } from './notif';
 import { learnRow, nfmMsg, nfmToggle, NOT_FOR_ME, remOpts, tipRemNote, todayTip, type TipV, type TodayTip } from '../logic/content';
 import { clearTipRem, setBuddy, setTipNo, setTipRem, useStore } from '../store';
-import { dObj } from '../logic/dates';
 import type { State } from '../logic/types';
 
 /** Do what a tip's button says. page: called from its Try it page, which closes first. */
@@ -22,18 +23,6 @@ export function tipGo(t: TipV, page = false) {
   if (t.go === 'tour') { if (page) back(); setTimeout(startTour, page ? 350 : 0); return; }
   if (t.go.startsWith('tab:')) { openTab(t.go.slice(4) as TabK); if (page) back(); return; }
   if (page) router.replace(t.go as never); else router.push(t.go as never);
-}
-
-/** One quiet notification at the day and minute given. Only she sees it. */
-export async function remindAt(iso: string, min: number, title: string, body: string) {
-  const ok = await askPermission();
-  if (!ok) { toast('Turn on notifications in your phone settings'); return false; }
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const N = require('expo-notifications'), d = dObj(iso), w = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Math.floor(min / 60), min % 60);
-    if (w.getTime() > Date.now()) await N.scheduleNotificationAsync({ content: { title, body }, trigger: { type: N.SchedulableTriggerInputTypes?.DATE ?? 'date', date: w, channelId: 'default' } });
-    return true;
-  } catch { toast("Couldn't set the reminder"); return false; }
 }
 
 /* ---------- Picked for your week ---------- */
@@ -84,9 +73,11 @@ function RemindSheet({ s, tip, visible, onClose }: { s: State; tip: TodayTip; vi
   const C = useColors(), o = remOpts(tip);
   const [pick, setPick] = useState<string | null>(null), [own, setOwn] = useState(false);
   const set = async (t: string) => {
-    const n = tipRemNote(s, tip.k, t);
-    if (!n || !(await remindAt(n.iso, n.min, n.title, n.body))) return;
-    setTipRem(tip.k, t); onClose(); setPick(null); toast(`Reminder set for ${t}. Only you see it`);
+    // Tip reminders live in her state. reschedule() sets them, and replaces or cancels the old one when she moves or undoes it.
+    if (!tipRemNote(s, tip.k, t)) return;
+    const ok = s.demo || (await askPermission());
+    setTipRem(tip.k, t); onClose(); setPick(null);
+    toast(s.demo ? DEMO_SET : ok ? `Reminder set for ${t}. Only you see it` : savedBlocked(t));
   };
   const rowS = (on: boolean) => ({ flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.border, backgroundColor: C.surface, marginBottom: 8 });
   const dot = (on: boolean) => <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? C.primary : C.border, alignItems: 'center', justifyContent: 'center' }}>{on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.primary }} /> : null}</View>;
@@ -139,12 +130,16 @@ export function TryToday({ s, iso }: { s: State; iso: string }) {
         {hasArt(tip.kind) ? <LearnThumb id={tip.kind} size={36} /> : <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><Icon name={tip.ic} size={19} color={L.primary} /></View>}
         <View style={{ flex: 1 }}>
           <Txt v="med" color="#181818" style={{ fontSize: 14.5, fontFamily: F.med }}>{tip.t}</Txt>
-          <Txt v="small" color="#6E6E6B" style={{ marginTop: 2 }}>{done ? `Reminder set for ${done}.` : tip.sub}</Txt>
+          {done ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+              <Txt v="small" color="#6E6E6B">Reminder set for</Txt>
+              <TipTimeChip s={s} k={tip.k} time={done} what={`Reminder for ${tip.t}`} ink={{ bg: L.tint, fg: L.tintText }} />
+            </View>
+          ) : <Txt v="small" color="#6E6E6B" style={{ marginTop: 2 }}>{tip.sub}</Txt>}
         </View>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
         {done ? <>
-          <Btn small kind="ghost" label="Change time" onPress={() => setRem(true)} />
           <Btn small kind="ghost" label="Undo" onPress={() => { clearTipRem(tip.k); toast('Reminder removed'); }} />
         </> : <>
           <Btn small icon="bell" label="Remind me" onPress={() => setRem(true)} />

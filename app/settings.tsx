@@ -7,11 +7,14 @@ import { Avatar } from '../src/ui/parts';
 import { Icon } from '../src/ui/icons';
 import { AppIcon } from '../src/ui/buddies';
 import { RemindRows } from '../src/ui/remind';
+import { NotifBanner, TestNotifButton } from '../src/ui/notif';
 import { fmtH } from '../src/logic/dates';
 import { stepSleepGoal } from '../src/logic/body';
 import { aicName, fullName, unameOf } from '../src/logic/profile';
 import { enterDemo, leaveDemo, replayFirstRun, setDemoDay, update, useStore } from '../src/store';
 import { askDeleteData, askLogOut } from '../src/session';
+import { googleAvailable } from '../src/google';
+import { lastLine } from '../src/calendar';
 import type { DemoDay, Theme } from '../src/logic/types';
 import { BuddyRow } from '../src/ui/tips';
 
@@ -41,8 +44,15 @@ export default function Settings() {
       <BuddyRow />
 
       {sec('Reminders')}
+      <NotifBanner style={{ marginBottom: 12 }} />
       <RemindRows s={s} />
       <Row icon="bell" title="Your reminders" sub="See what's coming up and try one" onPress={() => router.push('/reminders')} style={{ marginTop: 14 }} />
+      <TestNotifButton style={{ marginTop: 10 }} />
+
+      {googleAvailable() || s.gcal ? <>
+        {sec('Calendar')}
+        <Row icon="cal" title="Google Calendar" sub={s.gcal ? `Connected · ${lastLine(s.gcal.last)}` : 'Bring in your classes, shifts and deadlines'} onPress={() => router.push('/calendar')} />
+      </> : null}
 
       {sec('Sleep')}
       <Card style={{ flexDirection: 'row', alignItems: 'center' }}>

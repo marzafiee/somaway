@@ -109,7 +109,7 @@ export function applySetup(d: State, x: SetupDraft, today: string) {
     d.sups.push(sup);
     return sup.id;
   });
-  d.items = d.items.filter((i) => i.type !== 'shift');
+  d.items = d.items.filter((i) => i.type !== 'shift' || !!i.gcal);   // shifts from Google Calendar stay
   const week = weekIsos(wkOf(today));
   wps.forEach((w, k) => {
     week.forEach((iso) => {

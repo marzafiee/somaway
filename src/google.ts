@@ -12,8 +12,10 @@ import { withGoogle } from './logic/google';
 import type { GoogleUser } from './logic/types';
 
 type Mod = typeof GSI;
+export type GUser = NonNullable<ReturnType<Mod['GoogleSignin']['getCurrentUser']>>;
 let G: Mod | false | null = null;
-function lib(): Mod | null {
+/** The Google sign-in library, set up. null when this build can't use Google. */
+export function googleLib(): Mod | null {
   if (G !== null) return G || null;
   G = false;
   const ids = (Constants.expoConfig?.extra?.google || {}) as { webClientId?: string; iosClientId?: string };
@@ -30,11 +32,11 @@ function lib(): Mod | null {
 }
 
 /** Can this build sign in with Google? False in Expo Go, on the web, or without client IDs. */
-export function googleAvailable() { return !!lib(); }
+export function googleAvailable() { return !!googleLib(); }
 
 /** What to tell you when Google didn't work. '' when you closed the Google sheet yourself. */
-function why(e: unknown): string {
-  const m = lib();
+export function googleError(e: unknown): string {
+  const m = googleLib();
   if (m && m.isErrorWithCode(e)) {
     const c = String(e.code);
     if (c === m.statusCodes.SIGN_IN_CANCELLED || c === m.statusCodes.IN_PROGRESS) return '';
@@ -47,15 +49,20 @@ function why(e: unknown): string {
 
 /** Shows the Google sign-in sheet. user is null when it didn't work, with msg saying why ('' when you cancelled). */
 export async function googleSignIn(): Promise<{ user: GoogleUser | null; msg: string }> {
-  const m = lib();
+  const m = googleLib();
   if (!m) return { user: null, msg: "Google sign-in isn't available in this version of the app." };
   try {
     await m.GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     const r = await m.GoogleSignin.signIn();
     if (!m.isSuccessResponse(r)) return { user: null, msg: '' };
-    const p = r.data.user;
-    return { user: { id: p.id, email: p.email, name: p.name || '', given: p.givenName || '', family: p.familyName || '', photo: p.photo || '' }, msg: '' };
-  } catch (e) { return { user: null, msg: why(e) }; }
+    return { user: toUser(r.data), msg: '' };
+  } catch (e) { return { user: null, msg: googleError(e) }; }
+}
+
+/** The account as SomaWay keeps it */
+export function toUser(u: GUser): GoogleUser {
+  const p = u.user;
+  return { id: p.id, email: p.email, name: p.name || '', given: p.givenName || '', family: p.familyName || '', photo: p.photo || '' };
 }
 
 /** Keep the account on this phone. Fills in your name and photo where you haven't added your own. */
@@ -66,6 +73,6 @@ export function saveGoogle(g: GoogleUser) { update((d) => withGoogle(d, g)); }
 export function useGoogleSignOut() {
   useEffect(() => onSignOut(async () => {
     update((d) => { d.google = null; });
-    await lib()?.GoogleSignin.signOut();
+    await googleLib()?.GoogleSignin.signOut();
   }), []);
 }

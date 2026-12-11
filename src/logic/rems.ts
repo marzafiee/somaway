@@ -19,6 +19,11 @@ export function makeRemAt(t: string, dayBefore: boolean): RemAt { return dayBefo
 export function remsOf(i: Pick<Item, 'rem' | 'rems'>): Rem[] {
   return (Array.isArray(i.rems) ? i.rems : i.rem ? [i.rem] : []).filter((r) => r && r !== 'none');
 }
+/** Change reminder n (its place in remsOf) to r. 'none' removes it, and a timing it already has is kept once. */
+export function swapRem(i: Pick<Item, 'rem' | 'rems'>, n: number, r: Rem): Pick<Item, 'rem' | 'rems'> {
+  const rems = remsOf(i).map((x, k) => (k === n ? r : x)).filter((x, k, a) => x !== 'none' && a.indexOf(x) === k);
+  return { rem: rems[0] || 'none', rems };
+}
 /** "1 hour before", "7:30 PM that day" or "7:30 PM the day before". On a deadline, start is when it's due. */
 export function remLabel(r: Rem, type?: Item['type']): string {
   const c = remAt(r);

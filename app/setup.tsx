@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Btn, Chip, Chips, Field, Header, Row, Screen, Toggle, Txt, Underlined, toast } from '../src/ui/kit';
+import { Btn, Chip, Chips, Field, Header, Row, Screen, Sq, Toggle, Txt, Underlined, toast } from '../src/ui/kit';
 import { Icon } from '../src/ui/icons';
 import { TimeField, TimeHint, TimePicker, type TimePick } from '../src/ui/time';
-import { DAYS, fmtT, type Day } from '../src/logic/dates';
+import { REM_TIMES, RemindHint, RemRow, TimeChip } from '../src/ui/remtime';
+import { DAYS, type Day } from '../src/logic/dates';
 import { EN_PRE, ST_PRE } from '../src/logic/time';
 import { checkAbout, checkClasses, checkShifts, hasPlace, wp0, type ClsDraft, type WpDraft } from '../src/logic/setup';
 import { finishOnboarding, useStore } from '../src/store';
 import { askPermission } from '../src/notify';
+import { googleAvailable } from '../src/google';
 import { F, useColors } from '../src/theme';
 
 // Set up from the v7 prototype. The sleep set up can slot its steps into STEPS later.
@@ -128,19 +130,22 @@ export default function Setup() {
       {range(cls.start, cls.end, 'First class', 'Last class ends', open)}
       <TimeHint a={cls.start} b={cls.end} noun="of classes a day" />
       <Txt v="small" style={{ marginHorizontal: 4 }}>Different times each day? Pick a usual day. You can change this later in Settings.</Txt>
+      {googleAvailable() ? <Row icon="cal" title={s.gcal ? 'Google Calendar is connected' : 'Connect Google Calendar'} sub={s.gcal ? 'Pick calendars any time in Settings' : 'Bring in classes, shifts and deadlines you already have there'}
+        onPress={() => router.push('/calendar')} style={{ marginTop: 16 }} /> : null}
     </>;
     foot = <><Btn label="Continue" arrow onPress={classes} />{quiet('Skip for now', noClasses)}</>;
   } else {
     const tg = (k: RemKey, title: string, sub: string) => <Row icon="clock" title={title} sub={sub} chev={false} onPress={() => togRem(k)} right={<Toggle value={rem[k]} onChange={() => togRem(k)} label={title} />} />;
+    const timed = (k: 'sun' | 'mon', title: string, lead: string) => (
+      <RemRow sq={<Sq icon="clock" />} title={title} lead={lead} onPress={() => togRem(k)} right={<Toggle value={rem[k]} onChange={() => togRem(k)} label={title} />}
+        chip={<TimeChip time={times[k]} what={REM_TIMES[k].title} dim={!rem[k]} onPress={() => setPick({ ...REM_TIMES[k], value: times[k], onDone: (v) => setTimes((t) => ({ ...t, [k]: v })) })} />} />
+    );
     body = <>
       {head('Reminders', 'A nudge to plan on Sunday evening, to check in each morning, and before things are due. You can change these any time.')}
-      {tg('sun', 'Sunday planning', 'Sundays · ' + fmtT(times.sun))}
-      {tg('mon', 'Daily check-in', 'Every day · ' + fmtT(times.mon))}
+      <RemindHint s={s} always />
+      {timed('sun', 'Sunday planning', 'Sundays at')}
+      {timed('mon', 'Daily check-in', 'Every day at')}
       {tg('items', 'Deadlines and plans', 'A nudge before each one')}
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
-        <TimeField label="Sunday planning time" value={times.sun} onPress={() => setPick({ title: 'Sunday planning reminder', sub: 'Every Sunday. Pick any time.', value: times.sun, presets: ['5:00 PM', '6:00 PM', '7:00 PM', '8:00 PM', '9:00 PM'], onDone: (v) => setTimes((t) => ({ ...t, sun: v })) })} />
-        <TimeField label="Check-in time" value={times.mon} onPress={() => setPick({ title: 'Check-in reminder', sub: 'Every day. Pick any time.', value: times.mon, presets: ['6:30 AM', '7:00 AM', '7:30 AM', '8:00 AM', '9:00 AM'], onDone: (v) => setTimes((t) => ({ ...t, mon: v })) })} />
-      </View>
       <Txt v="small" style={{ marginHorizontal: 4 }}>{"We'll ask your phone for permission first."}</Txt>
     </>;
     foot = <Btn label="Done" arrow onPress={done} />;

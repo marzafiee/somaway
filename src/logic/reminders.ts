@@ -24,6 +24,8 @@ export interface Plan {
   hour: number; minute: number;
   date?: Date;
 }
+/** One-time reminders closer than this aren't set, since they could go off late. Ones already set stay. */
+export const LEAD_MS = 5_000;
 
 function hm(t: string) { const k = tkey(t) ?? 0; return { hour: Math.floor(k / 60) % 24, minute: k % 60 }; }
 /** A local date and time on a day */
@@ -52,10 +54,9 @@ export function itemText(i: Item, iso: string, today: string) {
   return { title: `${when}: ${i.title}`, body: `${i.start ? fmtR(i.start, i.end) + '. ' : ''}Tap to see your ${day}.` };
 }
 
-/** Every reminder SomaWay would set now. Items look 14 days ahead, up to `max` of them.
- *  Anything more than 5 seconds away is set, so a reminder a minute from now still goes off. */
+/** Every reminder SomaWay would set now. Items look 14 days ahead, up to `max` of them. */
 export function planReminders(s: State, now: Date = new Date(), max = 45): Plan[] {
-  const out: Plan[] = [], t0 = localIso(now), soon = now.getTime() + 5000;
+  const out: Plan[] = [], t0 = localIso(now), soon = now.getTime() + LEAD_MS;
   const once = (key: string, kind: RemKind, title: string, body: string, url: string, date: Date) => { if (date.getTime() > soon) out.push({ key, kind, title, body, url, date, hour: date.getHours(), minute: date.getMinutes() }); };
   if (s.remind.sun) out.push({ key: 'sun', kind: 'sun', title: 'Plan your week', body: 'Two minutes to see your forecast for the week ahead.', url: '/plan', repeat: 'weekly', weekday: 1, ...hm(s.times.sun) });
   if (s.remind.mon) { const t = hm(s.times.mon); out.push({ key: 'mon', kind: 'mon', title: `${partOfDay(t.hour * 60 + t.minute)}${s.name ? ', ' + s.name : ''}`, body: "How's your body doing? Tap to check in.", url: '/checkin', repeat: 'daily', ...t }); }
@@ -112,3 +113,4 @@ export function comingUp(s: State, now: Date, n = 6) {
   return planReminders(s, now).map((p) => ({ p, d: nextAt(p, now) })).sort((a, b) => a.d.getTime() - b.d.getTime()).slice(0, n)
     .map(({ p, d }) => ({ key: p.key, kind: p.kind, title: p.title, body: p.body, url: p.url, when: whenLabel(d, now), repeat: repeatLabel(p) }));
 }
+
