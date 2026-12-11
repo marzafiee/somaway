@@ -77,7 +77,7 @@ export default function Edit() {
       saveItem({ ...it, date: d0, start: tOf(d0).start, end: tOf(d0).end }, old.repeat && p.iso ? 'one' : 'all', p.iso);
     } else {
       const out = saveSeries({ base: it, days, repeat: rep, until, from, ids: mem.map((i) => i.id) });
-      if (!old) { toast(`${TYPE_LABEL[type]} added to ${andJ(out.map((i) => FULL[wdOf(i.date)]))}`); close(); return; }
+      if (!old) { toast(`${TYPE_LABEL[type]} added to ${andJ(DAYS.filter((w) => out.some((i) => wdOf(i.date) === w)).map((w) => FULL[w]))}`); close(); return; }
     }
     toast(old ? 'Saved' : `${TYPE_LABEL[type]} added to ${FULL[wdOf(it.date)]}`);
     close();
