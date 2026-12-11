@@ -124,8 +124,14 @@ export interface State {
   buddy: boolean;                    // show the cloud buddy on the tab bar
   tipRem: Record<string, string>;    // today tip key -> reminder time she picked
   tipNo: Record<string, string[]>;   // today tip key -> why it was not for her
+  // feat/google
+  google: GoogleUser | null;         // the Google account you signed in with. null: not signed in with Google
 }
 
 // feat/menu-v7
 /** Your picture. `c` is a colour slot from the theme, so it follows theme changes. */
 export type MyAv = { k: 'photo'; uri: string } | { k: 'art'; id: string } | { k: 'ini'; c: number };
+
+// feat/google
+/** Your Google account, as Google shares it at sign-in. Kept on this phone only. */
+export interface GoogleUser { id: string; email: string; name: string; given: string; family: string; photo: string }
