@@ -23,3 +23,6 @@ export function fitLine(style: TextStyle): TextStyle {
   const min = minLine(fontSize, fontFamily);
   return lineHeight >= min ? style : { ...style, lineHeight: min };
 }
+
+/** Underline drawn as a border under the text box, so it clears descenders. */
+export const UNDERLINE = { width: 1.5, gap: 2 } as const;

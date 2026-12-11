@@ -1,11 +1,11 @@
 // Building blocks used on every screen.
 import React, { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { F, fitLine, gradProps, useColors, type Colors, type Grad } from '../theme';
+import { F, fitLine, gradProps, minLine, UNDERLINE, useColors, type Colors, type Grad } from '../theme';
 import { Icon } from './icons';
 
 /* ---------- text ---------- */
@@ -34,6 +34,35 @@ function useType(v: TV, color?: string, style?: StyleProp<TextStyle>): TextStyle
 }
 export function Txt({ v = 'body', style, children, color, numberOfLines, onPress }: { v?: TV; style?: StyleProp<TextStyle>; children?: React.ReactNode; color?: string; numberOfLines?: number; onPress?: () => void }) {
   return <Text onPress={onPress} numberOfLines={numberOfLines} style={useType(v, color, style)}>{children}</Text>;
+}
+/**
+ * Underlined text, used for every text link. React Native has no underline offset, so the line is a bottom border
+ * with a small gap under the letters. Each word gets its own piece of line, so a link that wraps at large font sizes
+ * stays underlined on every line. The padding above matches the space below, so the text sits where plain text would.
+ */
+export function Underlined({ children, v = 'med', size, color, line = true, align, style, onPress, label, role = 'button' }: {
+  children: string; v?: TV; size?: number; color?: string;
+  /** false hides the line but keeps its space, so switching it on and off does not move anything */
+  line?: boolean; align?: 'flex-start' | 'center'; style?: StyleProp<ViewStyle>;
+  /** with onPress it becomes a button (or a link); label is what a screen reader says, the text by default */
+  onPress?: () => void; label?: string; role?: 'button' | 'link';
+}) {
+  const t = useType(v, color, size ? { fontSize: size } : undefined), { fontScale } = useWindowDimensions();
+  const fs = t.fontSize ?? 15, words = children.split(' ').filter(Boolean);
+  // a word space in Rubik is about a quarter of the font size; it scales with the system font size like the text
+  const space = Math.round(fs * 0.25 * fontScale);
+  const piece: ViewStyle = { paddingTop: UNDERLINE.gap + UNDERLINE.width, paddingBottom: UNDERLINE.gap, borderBottomWidth: UNDERLINE.width, borderBottomColor: line ? t.color : 'transparent' };
+  const text = (
+    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: align }, onPress ? null : style]}>
+      {words.map((w, i) => (
+        <View key={i} style={[piece, i < words.length - 1 ? { paddingRight: space } : null]}>
+          <Text style={[t, { lineHeight: minLine(fs, t.fontFamily) }]}>{w}</Text>
+        </View>
+      ))}
+    </View>
+  );
+  if (!onPress) return text;
+  return <Pressable accessibilityRole={role} accessibilityLabel={label || children} onPress={onPress} hitSlop={8} style={[{ maxWidth: '100%' }, align ? { alignSelf: align } : null, style]}>{text}</Pressable>;
 }
 
 /** A box filled with a v7 gradient. Bold themes add a soft glow, drawn with an SVG radial gradient. */
