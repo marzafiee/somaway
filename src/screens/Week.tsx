@@ -3,10 +3,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { router } from 'expo-router';
 import { useColors, type Colors } from '../theme';
-import { Btn, Card, Chip, Chips, GradBox, Round, Seg, Sheet, TCard, Txt } from '../ui/kit';
+import { Btn, Card, Chip, Chips, GradBox, Round, Seg, Sheet, TCard, Txt, Underlined } from '../ui/kit';
 import { Avatar } from '../ui/parts';
 import { Battery, Icon, WxIcon } from '../ui/icons';
-import { addDays, dLabel, dLong, dNum, DAYS, fmtH, HOL, MONS, mon3, wdOf, weekIsos, wkOf, dObj, isoD, wkRange } from '../logic/dates';
+import { addDays, dLabel, dLong, dNum, DAYS, fmtDur, fmtH, HOL, MONS, mon3, wdOf, weekIsos, wkOf, dObj, isoD, wkRange } from '../logic/dates';
 import { dayLine, fc, focusMon, heroKicker, hours, isFirstWeek, itemsOn, LEGEND, todayIso, weekNote, weekSummary, wkLabel, itemTime, TYPE_LABEL, WEEK_AHEAD, WEEK_BACK } from '../logic/forecast';
 import { lastReq, rowLines } from '../logic/ask';
 import { BL, bodyOf } from '../logic/body';
@@ -54,10 +54,10 @@ function DayRow({ s, iso, first }: { s: State; iso: string; first: boolean }) {
   const b = iso < ti ? bodyOf(s, iso) : null, r = lastReq(s, iso);
   const open = () => (r && r.status === 'draft' && iso >= ti ? router.push(`/ask?iso=${iso}&id=${r.id}`) : router.push(`/day/${iso}`));
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${dLong(iso)}, ${w}, ${h ? fmtH(h) : 'no'} busy hours`} onPress={open}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${dLong(iso)}, ${w}, ${h ? `${fmtDur(h).label} busy` : 'no busy hours'}`} onPress={open}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 15, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderColor: C.border, backgroundColor: pressed ? C.tint : 'transparent' })}>
       <View style={{ width: 44 }}>
-        <Txt v="med" style={{ fontSize: 13, lineHeight: 16, alignSelf: 'flex-start', textDecorationLine: iso === ti ? 'underline' : 'none' }}>{wdOf(iso)}</Txt>
+        <Underlined size={13} line={iso === ti} style={{ alignSelf: 'flex-start' }}>{wdOf(iso)}</Underlined>
         <Txt v="small" style={{ fontSize: 12, lineHeight: 15 }} numberOfLines={1}>{dNum(iso)} {mon3(iso)}</Txt>
       </View>
       <Dot w={w} />
@@ -69,7 +69,7 @@ function DayRow({ s, iso, first }: { s: State; iso: string; first: boolean }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}><Battery n={b.en} size={15} color={C.quiet} /><Txt v="med" style={{ fontSize: 12 }} color={C.quiet}>Energy {BL[b.en]}</Txt></View>
         ) : null}
       </View>
-      <Txt v="title" style={{ fontSize: 19 }}>{h ? fmtH(h) : '–'}</Txt>
+      <Txt v="title" style={{ fontSize: 19, flexShrink: 0 }} numberOfLines={1}>{h ? fmtDur(h).text : '–'}</Txt>
       <Icon name="chevR" size={14} color={C.muted} />
       <TourSpot id={'row-' + iso} />
     </Pressable>
@@ -148,7 +148,7 @@ export default function Week({ s, view, setView, onMenu }: { s: State; view: 'we
   const [t, sub, w] = weekSummary(s, mon, off < 0);
   const unplanned = off === 0 && wdOf(ti) === 'Sun' && !s.planned[fm];
   const link = (label: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ alignSelf: 'center', marginTop: 14 }}><Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>{label}</Txt></Pressable>
+    <Underlined size={13.5} align="center" style={{ marginTop: 14 }} onPress={onPress}>{label}</Underlined>
   );
   return (
     <View>
@@ -180,8 +180,8 @@ export default function Week({ s, view, setView, onMenu }: { s: State; view: 'we
             <Txt v="big" color="#FFFFFF" style={{ marginTop: 13, maxWidth: 210 }}>{t}</Txt>
             <Txt v="small" color={C.heroMuted} style={{ fontSize: 13, marginTop: 9, maxWidth: 180 }}>{sub}</Txt>
             <View style={{ flex: 1, minHeight: 20 }} />
-            <Pressable accessibilityRole="button" onPress={() => setLeg(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
-              <Txt v="med" color="#FFFFFF" style={{ fontSize: 12.5, textDecorationLine: 'underline' }}>What do these mean?</Txt><Icon name="arrow" size={14} color="#FFFFFF" />
+            <Pressable accessibilityRole="button" accessibilityLabel="What do these mean?" onPress={() => setLeg(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
+              <Underlined size={12.5} color="#FFFFFF">What do these mean?</Underlined><Icon name="arrow" size={14} color="#FFFFFF" />
             </Pressable>
           </GradBox>
           <Card style={{ padding: 0, marginTop: 14, overflow: 'hidden', borderRadius: 19 }}>

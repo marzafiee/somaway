@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useColors } from '../../src/theme';
-import { Btn, Card, Chip, Header, Row, Screen, Sheet, Sq, TCard, Txt, toast } from '../../src/ui/kit';
+import { Btn, Card, Chip, Header, Row, Screen, Sheet, Sq, TCard, Txt, Underlined, toast } from '../../src/ui/kit';
 import { Icon } from '../../src/ui/icons';
-import { dayDiff, dLong, FULL, fmtH, wdOf, wkOf } from '../../src/logic/dates';
+import { dayDiff, dLong, FULL, fmtDur, wdOf, wkOf } from '../../src/logic/dates';
 import { busyPct, fc, fcBase, focusMon, heavy, hours, reasons, timeline, todayIso, wkLabel } from '../../src/logic/forecast';
 import { dayAct } from '../../src/logic/ask';
 import { headacheCount } from '../../src/logic/body';
@@ -48,9 +48,9 @@ export default function Day() {
             <Txt v="kicker">{past ? 'Forecast was' : a && here ? 'Forecast · updated' : 'Forecast'}</Txt>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}><Dot w={w} /><Txt v="h2" style={{ fontSize: 30, lineHeight: 36 }}>{w}</Txt></View>
           </View>
-          <View style={{ alignItems: 'flex-end' }}><Txt v="h2" style={{ fontSize: 30, lineHeight: 36 }}>{h ? fmtH(h) : '–'}</Txt><Txt v="small" style={{ fontSize: 12 }}>busy hours</Txt></View>
+          <View accessible accessibilityLabel={h ? `${fmtDur(h).label} busy` : 'No busy hours'} style={{ alignItems: 'flex-end' }}><Txt v="h2" style={{ fontSize: 30, lineHeight: 36 }} numberOfLines={1}>{h ? fmtDur(h).text : '–'}</Txt><Txt v="small" style={{ fontSize: 12 }}>busy hours</Txt></View>
         </View>
-        <View accessibilityLabel={`${fmtH(h)} of 11 hours`} style={{ height: 5, borderRadius: 3, backgroundColor: C.seg, marginTop: 16, overflow: 'hidden' }}>
+        <View accessibilityLabel={`${fmtDur(h).label} of 11 hours`} style={{ height: 5, borderRadius: 3, backgroundColor: C.seg, marginTop: 16, overflow: 'hidden' }}>
           <View style={{ width: `${busyPct(h)}%`, height: 5, borderRadius: 3, backgroundColor: wxDot(C, w) }} />
         </View>
         <View style={{ marginTop: 12 }}>
@@ -98,7 +98,7 @@ export default function Day() {
           <View style={{ flex: 1 }}>
             <Txt v="med">{x.t}</Txt>
             <Txt v="small" style={{ marginTop: 2 }}>{x.v}</Txt>
-            {x.undo ? <Pressable accessibilityRole="button" onPress={() => { fcUndo(iso); toast(`${day} is back to ${fcBase({ ...s, fcAdj: {} }, iso)}`); }}><Txt v="med" style={{ marginTop: 6, textDecorationLine: 'underline', fontSize: 13.5 }}>Undo change</Txt></Pressable> : null}
+            {x.undo ? <Underlined size={13.5} align="flex-start" style={{ marginTop: 6 }} onPress={() => { fcUndo(iso); toast(`${day} is back to ${fcBase({ ...s, fcAdj: {} }, iso)}`); }}>Undo change</Underlined> : null}
           </View>
         </View>
       ))}
