@@ -8,6 +8,7 @@ import { Btn, Field, Sheet, Txt, toast } from './kit';
 import { Icon } from './icons';
 import { AppIcon, MyAvatar } from './buddies';
 import { update } from '../store';
+import { askLogOut } from '../session';
 import { fmtH, wkOf } from '../logic/dates';
 import { live, todayIso } from '../logic/forecast';
 import { fullName, unameOf } from '../logic/profile';
@@ -91,6 +92,9 @@ export function Menu({ s, open, onClose, go, onTab }: { s: State; open: boolean;
                 </View>
                 <Icon name="chevR" size={14} color={C.muted} />
               </Pressable>
+              <View style={{ backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 20, paddingVertical: 2, marginBottom: 12 }}>
+                {row('logout', 'logout', 'Log out', () => { onClose(); setTimeout(askLogOut, 400); }, undefined, true)}
+              </View>
 
               {grp('Your body', [row('sleep', 'moon', 'Your sleep', () => go('/settings'), cnt(fmtH(s.sleepGoal)), true)])}
               {grp('Your plans', [
