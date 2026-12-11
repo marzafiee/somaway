@@ -21,6 +21,8 @@ export function defaults(): State {
     tourDone: false, tourAsked: false, bodySeen: false, buddy: true, tipRem: {}, tipNo: {},
     // Google sign-in (#16) and Google Calendar (#17)
     google: null, gcal: null,
+    // Learn reminders (#18)
+    learnRem: {},
   };
 }
 

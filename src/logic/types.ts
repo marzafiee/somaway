@@ -128,7 +128,12 @@ export interface State {
   // Google sign-in (#16) and Google Calendar (#17)
   google: GoogleUser | null;         // the Google account you signed in with. null: not signed in with Google
   gcal: Gcal | null;                 // the Google Calendar import. null: not connected
+  // Learn reminders (#18)
+  learnRem: Record<string, LearnRem>; // Learn article id -> the reminder she set from it
 }
+
+/** A one-time reminder from a Learn article: the day it goes off and the time she picked */
+export interface LearnRem { iso: string; time: string }
 
 // feat/menu-v7
 /** Your picture. `c` is a colour slot from the theme, so it follows theme changes. */

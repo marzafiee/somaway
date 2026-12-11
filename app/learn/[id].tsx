@@ -6,10 +6,10 @@ import { Btn, Round, Screen, TimeSheet, Txt, toast } from '../../src/ui/kit';
 import { Icon } from '../../src/ui/icons';
 import { tipGo } from '../../src/ui/tips';
 import { hasArt, LearnArt } from '../../src/ui/learnArt';
+import { DEMO_SET, savedBlocked } from '../../src/ui/notif';
 import { ARTS, tipView } from '../../src/logic/content';
-import { useStore } from '../../src/store';
+import { setLearnRem, useStore } from '../../src/store';
 import { askPermission } from '../../src/notify';
-import { localIso, dObj, tkey } from '../../src/logic/dates';
 
 const ABOUT: [string, string][] = [
   ['Your week becomes weather.', 'Shifts count the most, then deadlines, then activities. Classes add busy hours. Clear, Cloudy, Stormy or Clearing.'],
@@ -27,16 +27,12 @@ export default function Learn() {
   const steps = a ? a.tips : t ? t.steps : ABOUT;
   const pic = a ? a.id : t ? t.id : 'about', head = hasArt(pic) || !!a || !!t;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
+  // Learn reminders live in your state, so reschedule() puts them back after a log out or a phone restart
   const remind = async (time: string) => {
-    if (!time) return;
-    const ok = await askPermission(); if (!ok) { toast('Turn on notifications in your phone settings'); return; }
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const N = require('expo-notifications'); const k = tkey(time) ?? 1350, d = dObj(localIso()), w = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Math.floor(k / 60), k % 60);
-      if (w.getTime() < Date.now()) w.setDate(w.getDate() + 1);
-      await N.scheduleNotificationAsync({ content: { title: a?.id === 'sleep' ? 'Lights out soon' : a?.t || 'SomaWay', body: a?.id === 'sleep' ? 'A good night before a full day helps more than late prep.' : a?.tips[0][0] || '' }, trigger: { type: N.SchedulableTriggerInputTypes?.DATE ?? 'date', date: w, channelId: 'default' } });
-      toast(`We'll remind you at ${time}`);
-    } catch { toast("Couldn't set the reminder"); }
+    if (!time || !a) return;
+    const ok = s.demo || (await askPermission());
+    setLearnRem(a.id, time);
+    toast(s.demo ? DEMO_SET : ok ? `We'll remind you at ${time}` : savedBlocked(time));
   };
   return (
     <Screen footer={a ? <Btn label="Set a reminder" icon="bell" onPress={() => setTp(true)} /> : t ? <Btn label={t.btn} arrow onPress={() => tipGo(t, true)} /> : undefined}>

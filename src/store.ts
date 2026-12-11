@@ -12,7 +12,9 @@ import { makeSug, rollUp } from './logic/body';
 import { pastToast, savedEn, withEnergy } from './logic/checkin';
 import type { DemoDay, Dir, Entry, Friend, Item, Req, State, Sup } from './logic/types';
 import { applySetup, EMPTY_SETUP, makeMain, removePlace, renamePlace, workplaces, type SetupDraft } from './logic/setup';
-import type { MyAv } from './logic/types';
+import type { LearnRem, MyAv } from './logic/types';
+import { remNow } from './logic/reminders';
+import { learnRemAt } from './logic/schedule';
 
 const KEY = 'somaway:v1', OWN = 'somaway:own', LIGHT = 'somaway:light-default';
 
@@ -387,5 +389,17 @@ export function setBuddy(on: boolean) { update((d) => { d.buddy = on; }); }
 /** A reminder she set from a tip on Today. Only she sees it. */
 export function setTipRem(k: string, t: string) { update((d) => { d.tipRem = { ...(d.tipRem || {}), [k]: t }; }); }
 export function clearTipRem(k: string) { update((d) => { const r = { ...(d.tipRem || {}) }; delete r[k]; d.tipRem = r; }); }
+/** A reminder from a Learn article (id) at `time`, the next time it comes round. Replaces the one she had for it. */
+export function setLearnRem(id: string, time: string) {
+  const r = learnRemAt(time, remNow(S)); if (r) update((d) => { d.learnRem = { ...(d.learnRem || {}), [id]: r }; });
+}
+/** A new time for a Learn reminder she has. It stays on its day while that time is still ahead. */
+export function setLearnRemTime(id: string, time: string) {
+  const cur = S.learnRem?.[id], r = cur ? learnRemAt(time, remNow(S), cur.iso) : null;
+  if (r) update((d) => { d.learnRem = { ...(d.learnRem || {}), [id]: r }; });
+}
+export function clearLearnRem(id: string) { update((d) => { const r = { ...(d.learnRem || {}) }; delete r[id]; d.learnRem = r; }); }
+/** Learn reminders SomaWay 1.1 set on the phone, moved into your state once. Ones already in your state stay as they are. */
+export function adoptLearnRems(r: Record<string, LearnRem>) { update((d) => { d.learnRem = { ...r, ...(d.learnRem || {}) }; }); }
 /** "Not for me" on a tip, with the reasons she picked (or 'skip') */
 export function setTipNo(k: string, why: string[]) { update((d) => { d.tipNo = { ...(d.tipNo || {}), [k]: why.length ? why : ['skip'] }; }); }
