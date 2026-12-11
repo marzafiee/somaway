@@ -6,6 +6,7 @@ import { MAKEUP_H } from './logic/ask';
 import { applyMakeUp, applyMove, applyRest, applyShort } from './logic/ask';
 import { demoPatch } from './logic/demo';
 import { defaults } from './logic/state';
+import { loggedOut, planLogOut, weekToKeep, weekToRestore } from './logic/session';
 import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast';
 import { makeSug, rollUp } from './logic/body';
 import { pastToast, savedEn, withEnergy } from './logic/checkin';
@@ -78,6 +79,34 @@ export function leaveDemo() {
   emit();
 }
 export async function resetAll() { own = null; S = defaults(); await Promise.all([AsyncStorage.removeItem(KEY), AsyncStorage.removeItem(OWN)]).catch(() => {}); emit(); }
+
+/* ---------- log out (#15) ---------- */
+// Call these through src/session.ts. They only move your week around on this phone.
+const KEPT = 'somaway:logged-out';
+async function keptWeek(): Promise<State | null> {
+  try { const r = await AsyncStorage.getItem(KEPT); return r ? (JSON.parse(r) as State) : null; } catch { return null; }
+}
+/** What logging out now would do: keep your week, and maybe replace one kept earlier */
+export async function logOutPlan() { return planLogOut(S, own, await keptWeek()); }
+/** Log out on this phone. Your week is kept aside and the app goes back to the first run. true when a week was kept. */
+export async function logOutLocal() {
+  const keep = weekToKeep(S, own);
+  S = loggedOut(S); own = null;
+  await Promise.all([AsyncStorage.setItem(KEY, JSON.stringify(S)), AsyncStorage.removeItem(OWN), keep ? AsyncStorage.setItem(KEPT, JSON.stringify(keep)) : null]).catch(() => {});
+  emit();
+  return !!keep;
+}
+/** Log back in on this phone: the week kept when you logged out comes back. null when there is none. */
+export async function logInLocal() {
+  const w = weekToRestore(S, await keptWeek());
+  if (!w) return null;
+  S = w; own = null;
+  await Promise.all([AsyncStorage.setItem(KEY, JSON.stringify(S)), AsyncStorage.removeItem(KEPT), AsyncStorage.removeItem(OWN)]).catch(() => {});
+  emit();
+  return S;
+}
+/** Delete my data removes the kept week too */
+export async function forgetKeptWeek() { await AsyncStorage.removeItem(KEPT).catch(() => {}); }
 
 /* ---------- check-ins ---------- */
 export interface CheckinInput { iso: string; idx?: number; t: string; en: number; tg: string[]; fw: string[]; note: string; sl: number | null }
