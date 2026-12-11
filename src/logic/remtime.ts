@@ -1,15 +1,16 @@
 // Which reminders go off on one day, and when. Pure, so the day screen and the tests share it.
-// It follows the rules in planReminders, so what you see is what your phone gets.
+// It follows the rules in schedule(), so what you see is what your phone gets.
 import { addDays, DAYS, FULL, fromKey, localIso, wdOf } from './dates';
 import { itemsOn, live } from './forecast';
-import { at, itemWhen, planReminders, type RemKind } from './reminders';
+import { at, itemWhen, LEAD_MS, planReminders, type RemKind } from './reminders';
+import { learnRems } from './schedule';
 import { tipRemNote } from './content';
 import { REMS } from './labels';
 import type { Item, Rem, State } from './types';
 
-export type DayRemKind = RemKind | 'tip';
-/** One reminder on a day. Item reminders carry the item and its date; tip reminders carry the tip key. */
-export interface DayRem { key: string; kind: DayRemKind; title: string; sub: string; time: string; min: number; itemId?: number; on?: string; tip?: string }
+export type DayRemKind = RemKind | 'tip' | 'learn';
+/** One reminder on a day. Item reminders carry the item and its date, tip reminders the tip key, Learn reminders the article id. */
+export interface DayRem { key: string; kind: DayRemKind; title: string; sub: string; time: string; min: number; itemId?: number; on?: string; tip?: string; learn?: string }
 
 const NAME: Record<'sun' | 'mon' | 'pm', [string, string]> = {
   sun: ['Sunday planning', 'Every Sunday'],
@@ -31,10 +32,11 @@ export function itemRemAt(i: Item, on: string, rem: Rem = i.rem || 'none'): RemA
   return { date: w, iso, time, label: iso === on ? time : `${DAYS[(w.getDay() + 6) % 7]} ${time}` };
 }
 
-/** Every reminder that goes off on `iso` and is still to come, soonest first */
+/** Every reminder that goes off on `iso` and is still to come, soonest first.
+ *  Plan reminders need notifications allowed in SomaWay (or the demo). Tip and Learn reminders show whenever you set one. */
 export function dayRems(s: State, iso: string, now: Date): DayRem[] {
-  const out: DayRem[] = [], soon = now.getTime() + 60000;
-  for (const p of planReminders(s, now)) {
+  const out: DayRem[] = [], soon = now.getTime() + LEAD_MS, plans = s.notifOK || s.demo;
+  for (const p of plans ? planReminders(s, now) : []) {
     if (p.repeat) {
       const d = at(iso, p.hour * 60 + p.minute), k = p.kind as keyof typeof NAME;
       if ((p.repeat === 'weekly' && wdOf(iso) !== 'Sun') || d.getTime() <= soon) continue;
@@ -44,7 +46,7 @@ export function dayRems(s: State, iso: string, now: Date): DayRem[] {
     }
   }
   // items on this day and the two after it, for "1 day before" and "2 days before"
-  for (let k = 0; k < 3 && s.remind.items; k++) {
+  for (let k = 0; k < 3 && plans && s.remind.items; k++) {
     const on = addDays(iso, k);
     for (const i of itemsOn(s, on)) {
       const w = i.type === 'rest' || !live(i) ? null : itemRemAt(i, on);
@@ -56,6 +58,9 @@ export function dayRems(s: State, iso: string, now: Date): DayRem[] {
   for (const [k, t] of Object.entries(s.tipRem || {})) {
     const n = tipRemNote(s, k, t);
     if (n && n.iso === iso && at(n.iso, n.min).getTime() > soon) out.push({ key: 'tip:' + k, kind: 'tip', title: n.title, sub: 'From your tip on Today', time: fromKey(n.min), min: n.min, tip: k });
+  }
+  for (const r of learnRems(s, now)) {
+    if (localIso(r.date) === iso && r.date.getTime() > soon) out.push({ key: 'learn:' + r.id, kind: 'learn', title: r.title, sub: 'From a Learn article', time: fromKey(mins(r.date)), min: mins(r.date), learn: r.id });
   }
   return out.sort((a, b) => a.min - b.min);
 }

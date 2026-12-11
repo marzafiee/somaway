@@ -34,6 +34,15 @@ describe('reminders on one day', () => {
     const s = demoState('mon'); s.tipRem = { 'night-2026-11-25': '9:30 PM' };
     expect(dayRems(s, '2026-11-24', remNow(s)).find((x) => x.kind === 'tip')).toEqual(expect.objectContaining({ time: '9:30 PM', tip: 'night-2026-11-25' }));
   });
+  it('adds a reminder she set from a Learn article', () => {
+    const s = demoState('mon'); s.learnRem = { sleep: { iso: '2026-11-24', time: '10:30 PM' } };
+    expect(dayRems(s, '2026-11-24', remNow(s)).find((x) => x.kind === 'learn')).toEqual(expect.objectContaining({ key: 'learn:sleep', time: '10:30 PM', learn: 'sleep' }));
+  });
+  it('leaves out plan reminders until notifications are allowed, but keeps tip and Learn ones', () => {
+    const now = remNow(demoState('mon'));
+    const s: State = { ...demoState('mon'), demo: false, notifOK: false, tipRem: { 'night-2026-11-25': '9:30 PM' }, learnRem: { sleep: { iso: '2026-11-24', time: '10:30 PM' } } };
+    expect(dayRems(s, '2026-11-24', now).map((x) => x.kind)).toEqual(['tip', 'learn']);
+  });
   it('matches what SomaWay sets on the phone', () => {
     const s = demoState('mon'), set = planReminders(s, remNow(s)).map((p) => p.key);
     for (const k of keys(s, '2026-11-24')) expect(set).toContain(k);
