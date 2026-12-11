@@ -21,6 +21,7 @@ export interface Item {
   done?: boolean;        // deadlines
   rem?: Rem;
   note?: string;         // e.g. "Moved from Wednesday"
+  gcal?: GcalRef;        // feat/google: a copy of a Google Calendar event
 }
 
 export interface Sup {
@@ -126,6 +127,7 @@ export interface State {
   tipNo: Record<string, string[]>;   // today tip key -> why it was not for her
   // feat/google
   google: GoogleUser | null;         // the Google account you signed in with. null: not signed in with Google
+  gcal: Gcal | null;                 // the Google Calendar import. null: not connected
 }
 
 // feat/menu-v7
@@ -135,3 +137,15 @@ export type MyAv = { k: 'photo'; uri: string } | { k: 'art'; id: string } | { k:
 // feat/google
 /** Your Google account, as Google shares it at sign-in. Kept on this phone only. */
 export interface GoogleUser { id: string; email: string; name: string; given: string; family: string; photo: string }
+/** What an item copied from Google Calendar remembers. k is one event on one day. up is when Google last changed the event. */
+export interface GcalRef { cal: string; k: string; up: string }
+/** What a calendar's events become in your week */
+export type GcalKind = 'activity' | 'shift' | 'deadline';
+export interface GcalCal { id: string; name: string; color: string; on: boolean; kind: GcalKind; primary?: boolean }
+export interface Gcal {
+  cals: GcalCal[];                   // your Google calendars. on: brought into your week
+  last: string;                      // when the last refresh worked (ISO time). '' before the first one
+  err: string;                       // why the last refresh failed. '' when it worked
+  keys: string[];                    // event keys brought in last time
+  gone: string[];                    // event keys you deleted here, so they stay deleted
+}

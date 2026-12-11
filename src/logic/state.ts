@@ -20,7 +20,7 @@ export function defaults(): State {
     // feat/buddy
     tourDone: false, tourAsked: false, bodySeen: false, buddy: true, tipRem: {}, tipNo: {},
     // feat/google
-    google: null,
+    google: null, gcal: null,
   };
 }
 
