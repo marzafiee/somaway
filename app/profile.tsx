@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Image, Pressable, View, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useColors } from '../src/theme';
 import { Btn, Card, Chip, Chips, Field, Header, PickRow, Row, Screen, Sec, Seg, Sheet, TimeSheet, Txt, Underlined, toast } from '../src/ui/kit';
