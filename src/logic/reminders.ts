@@ -31,8 +31,8 @@ export function at(iso: string, k: number) { const d = dObj(iso); return new Dat
 /** "Now" for the reminders: the demo week runs on its own clock */
 export function remNow(s: State) { if (!s.demo) return new Date(); return at(DEMO_TODAY[s.demoDay], tkey(DEMO_CLOCK[s.demoDay]) ?? 0); }
 
-/** When the first reminder on an item goes off on one date */
-export function itemWhen(i: Item, iso: string): Date | null { return remWhen(i, iso, remsOf(i)[0] || 'none'); }
+/** When the first reminder on an item goes off on one date. Saving keeps `rem` the same as the first of `rems`. */
+export function itemWhen(i: Item, iso: string): Date | null { return remWhen(i, iso, i.rem ?? remsOf(i)[0] ?? 'none'); }
 /** When one reminder on an item goes off on one date. Without a time, "before the start" means 7 AM that day. */
 export function remWhen(i: Item, iso: string, r: Rem): Date | null {
   if (r === 'none') return null;

@@ -12,6 +12,7 @@ describe('item reminders', () => {
     expect(itemWhen({ ...shift, rem: '1d' }, '2026-11-25')?.getDate()).toBe(24);
     expect(itemWhen({ ...shift, rem: 'morning' }, '2026-11-25')?.getHours()).toBe(7);
     expect(itemWhen({ ...shift, rem: 'none' }, '2026-11-25')).toBeNull();
+    expect(itemWhen({ ...shift, rems: ['1h', '10m'], rem: '1d' }, '2026-11-25')?.getDate()).toBe(24);
   });
   it('starts new items with a sensible timing, only when notifications are allowed', () => {
     expect(defRem('deadline', { notifOK: true })).toBe('1d');
