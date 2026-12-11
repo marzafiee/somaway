@@ -30,7 +30,7 @@ function useType(v: TV, color?: string, style?: StyleProp<TextStyle>): TextStyle
     kicker: { fontFamily: F.body, fontSize: 13.5, lineHeight: 18, color: muted },
     lead: { fontFamily: F.body, fontSize: 14, lineHeight: 21.7, color: muted },
   }[v];
-  return fitLine(StyleSheet.flatten<TextStyle>([base, color ? { color } : null, style]));
+  return fitLine({ ...base, ...(color ? { color } : null), ...StyleSheet.flatten(style) });
 }
 export function Txt({ v = 'body', style, children, color, numberOfLines, onPress }: { v?: TV; style?: StyleProp<TextStyle>; children?: React.ReactNode; color?: string; numberOfLines?: number; onPress?: () => void }) {
   return <Text onPress={onPress} numberOfLines={numberOfLines} style={useType(v, color, style)}>{children}</Text>;
