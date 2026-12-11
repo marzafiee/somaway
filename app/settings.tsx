@@ -54,7 +54,7 @@ export default function Settings() {
       {sec('Privacy')}
       {see('eye', 'Friends see', 'Only what you add to each moment.', true)}
       {see('lock', 'Supervisors see', 'Only messages you send.')}
-      {see('home', 'Your data', 'Stays on this phone. No account, no server.')}
+      {see('home', 'Your data', 'Stays on this phone, even when you sign in with Google.')}
       <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} hitSlop={8} style={{ alignSelf: 'center', marginTop: 6 }}>
         <Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>How we keep it private</Txt>
       </Pressable>
