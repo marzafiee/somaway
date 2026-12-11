@@ -12,7 +12,7 @@ const LOCK = (ink: string, spark: string) => `<svg viewBox="0 0 120 100" fill="n
 
 const PARTS: [string, string][] = [
   ['You choose who sees what', 'Supervisors only see messages you send. Friends only see the moments you share.'],
-  ['We keep it private', 'Your shifts, sleep and energy stay on this phone. We never sell them or use them for ads. You can delete everything in Settings.'],
+  ['We keep it private', "Your shifts, sleep and energy stay on this phone. We never sell them or use them for ads. You can delete everything in Settings. When you scan a friend's code, the camera is only on while you scan, and nothing is saved."],
   ['Just a guide', "The forecast helps you plan. It isn't medical advice. If you're struggling, talk to someone you trust or a campus counsellor."],
 ];
 
