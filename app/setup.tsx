@@ -9,6 +9,7 @@ import { EN_PRE, ST_PRE } from '../src/logic/time';
 import { checkAbout, checkClasses, checkShifts, hasPlace, wp0, type ClsDraft, type WpDraft } from '../src/logic/setup';
 import { finishOnboarding, useStore } from '../src/store';
 import { askPermission } from '../src/notify';
+import { googleAvailable } from '../src/google';
 import { F, useColors } from '../src/theme';
 
 // Set up from the v7 prototype. The sleep set up can slot its steps into STEPS later.
@@ -130,6 +131,8 @@ export default function Setup() {
       {range(cls.start, cls.end, 'First class', 'Last class ends', open)}
       <TimeHint a={cls.start} b={cls.end} noun="of classes a day" />
       <Txt v="small" style={{ marginHorizontal: 4 }}>Different times each day? Pick a usual day. You can change this later in Settings.</Txt>
+      {googleAvailable() ? <Row icon="cal" title={s.gcal ? 'Google Calendar is connected' : 'Connect Google Calendar'} sub={s.gcal ? 'Pick calendars any time in Settings' : 'Bring in classes, shifts and deadlines you already have there'}
+        onPress={() => router.push('/calendar')} style={{ marginTop: 16 }} /> : null}
     </>;
     foot = <><Btn label="Continue" arrow onPress={classes} />{quiet('Skip for now', noClasses)}</>;
   } else {

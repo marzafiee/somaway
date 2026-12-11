@@ -9,6 +9,7 @@ import { busyPct, fc, fcBase, focusMon, heavy, hours, reasons, timeline, todayIs
 import { dayAct } from '../../src/logic/ask';
 import { headacheCount } from '../../src/logic/body';
 import { ARTS } from '../../src/logic/content';
+import { gcalLine } from '../../src/logic/gcal';
 import { fcFit, fcKeep, fcUndo, fcYes, useStore } from '../../src/store';
 import { Dot, wxDot } from '../../src/screens/Week';
 import { PastDayFeel } from '../../src/ui/pastday';
@@ -22,7 +23,7 @@ export default function Day() {
   const off = Math.round(dayDiff(fm, wkOf(iso)) / 7);
   const a = s.fcAdj[iso], g = s.fcSug, cur = fcBase(s, iso), act = dayAct(s, iso);
   const R = reasons(s, iso, { headaches: headacheCount(s) }).filter((x) => !(s.nv.head === 'no' && x.t.startsWith('Headaches')));
-  const day = FULL[wdOf(iso)], tl = timeline(s, iso), here = off === 0;
+  const day = FULL[wdOf(iso)], tl = timeline(s, iso), here = off === 0, fromG = gcalLine(s, iso);
   const fit = (dir: 'lighter' | 'heavier') => { const to = fcFit(iso, dir); toast(`${day} is now ${to}. Only you see this.`); };
   const plan = () => (s.sups.length ? router.push(`/ask?iso=${iso}`) : setNoSup(true));
   const receipt = (top: string, main: string, onPress?: () => void) => (
@@ -60,6 +61,7 @@ export default function Day() {
               <Txt v="body" style={{ flex: 1, fontSize: 14, textDecorationLine: x.done ? 'line-through' : 'none' }}>{x.label}</Txt>
             </View>
           ))}
+          {fromG ? <Txt v="small" style={{ marginTop: 6 }}>{fromG}</Txt> : null}
         </View>
         {!past && here ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderColor: C.border, flexWrap: 'wrap' }}>
