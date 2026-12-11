@@ -124,8 +124,14 @@ export interface State {
   buddy: boolean;                    // show the cloud buddy on the tab bar
   tipRem: Record<string, string>;    // today tip key -> reminder time she picked
   tipNo: Record<string, string[]>;   // today tip key -> why it was not for her
+  // feat/18-notifications
+  learnRem: Record<string, LearnRem>; // Learn article id -> the reminder she set from it
 }
+
+/** A one-time reminder from a Learn article: the day it goes off and the time she picked */
+export interface LearnRem { iso: string; time: string }
 
 // feat/menu-v7
 /** Your picture. `c` is a colour slot from the theme, so it follows theme changes. */
 export type MyAv = { k: 'photo'; uri: string } | { k: 'art'; id: string } | { k: 'ini'; c: number };
+

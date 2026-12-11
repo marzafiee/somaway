@@ -19,6 +19,8 @@ export function defaults(): State {
     avatar: null, aic: 'sunny',
     // feat/buddy
     tourDone: false, tourAsked: false, bodySeen: false, buddy: true, tipRem: {}, tipNo: {},
+    // feat/18-notifications
+    learnRem: {},
   };
 }
 
@@ -26,3 +28,4 @@ export function defaults(): State {
 export function demoState(day: DemoDay): State {
   return { ...defaults(), ...demoPatch(day) };
 }
+
