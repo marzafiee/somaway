@@ -6,6 +6,7 @@ import { MAKEUP_H } from './logic/ask';
 import { applyMakeUp, applyMove, applyRest, applyShort } from './logic/ask';
 import { demoPatch } from './logic/demo';
 import { defaults } from './logic/state';
+import { loggedOut, planLogOut, weekToKeep, weekToRestore, type LogOutPlan } from './logic/session';
 import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast';
 import { makeSug, rollUp } from './logic/body';
 import { pastToast, savedEn, withEnergy } from './logic/checkin';
@@ -79,6 +80,44 @@ export function leaveDemo() {
   emit();
 }
 export async function resetAll() { own = null; S = defaults(); await Promise.all([AsyncStorage.removeItem(KEY), AsyncStorage.removeItem(OWN)]).catch(() => {}); emit(); }
+
+/* ---------- log out (#15) ---------- */
+// Call these through src/session.ts. They only move your week around on this phone.
+// The writes that guard your week throw when they fail, so the caller can say so and nothing is lost.
+const KEPT = 'somaway:logged-out';
+async function keptWeek(): Promise<State | null> {
+  const r = await AsyncStorage.getItem(KEPT);
+  if (!r) return null;
+  try { return JSON.parse(r) as State; } catch { return null; }
+}
+/** What logging out now would do: keep your week, and maybe replace one kept earlier */
+export async function logOutPlan(): Promise<LogOutPlan> { return planLogOut(S, own, await keptWeek()); }
+/** Log out on this phone. Your week is kept aside and the app goes back to the first run. true when a week was kept. */
+export async function logOutLocal(): Promise<boolean> {
+  const keep = weekToKeep(S, own), next = loggedOut(S);
+  if (saveT) clearTimeout(saveT);   // a save still waiting would write your week back over the logged out app
+  try {
+    if (keep) await AsyncStorage.setItem(KEPT, JSON.stringify(keep));   // first, so a failed write never loses your week
+    await AsyncStorage.setItem(KEY, JSON.stringify(next));
+  } catch (e) { emit(); throw e; }   // still logged in, so the save that was waiting goes ahead
+  S = next; own = null;
+  await AsyncStorage.removeItem(OWN).catch(() => {});
+  emit();
+  return !!keep;
+}
+/** Log back in on this phone: the week kept when you logged out comes back. null when there is none. */
+export async function logInLocal(): Promise<State | null> {
+  const w = weekToRestore(S, await keptWeek());
+  if (!w) return null;
+  if (saveT) clearTimeout(saveT);   // a save still waiting would write the logged out app over your week
+  await AsyncStorage.setItem(KEY, JSON.stringify(w));   // before the kept copy goes, so a failed write never loses your week
+  S = w; own = null;
+  await Promise.all([AsyncStorage.removeItem(KEPT), AsyncStorage.removeItem(OWN)]).catch(() => {});
+  emit();
+  return S;
+}
+/** Delete my data removes the kept week too */
+export async function forgetKeptWeek(): Promise<void> { await AsyncStorage.removeItem(KEPT); }
 
 /* ---------- check-ins ---------- */
 export interface CheckinInput { iso: string; idx?: number; t: string; en: number; tg: string[]; fw: string[]; note: string; sl: number | null }
