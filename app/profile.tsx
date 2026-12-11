@@ -3,7 +3,7 @@ import { Image, Pressable, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useColors } from '../src/theme';
-import { Btn, Card, Chip, Chips, Field, Header, PickRow, Row, Screen, Sec, Seg, Sheet, TimeSheet, Txt, toast } from '../src/ui/kit';
+import { Btn, Card, Chip, Chips, Field, Header, PickRow, Row, Screen, Sec, Seg, Sheet, TimeSheet, Txt, Underlined, toast } from '../src/ui/kit';
 import { Initials } from '../src/ui/parts';
 import { Icon } from '../src/ui/icons';
 import { BuddyArt, MyAvatar, usePal } from '../src/ui/buddies';
@@ -38,10 +38,7 @@ export default function Profile() {
             <Icon name="cam" size={16} color={C.onPrimary} />
           </View>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => setPick(true)} hitSlop={8} style={{ marginTop: 10 }}>
-          <Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>{s.avatar ? 'Change photo' : 'Add a photo'}</Txt>
-        </Pressable>
-        {s.google ? <Txt v="small" style={{ marginTop: 8, textAlign: 'center' }}>Signed in with Google as {s.google.email}</Txt> : null}
+        <Underlined size={13.5} align="center" style={{ marginTop: 10 }} onPress={() => setPick(true)}>{s.avatar ? 'Change photo' : 'Add a photo'}</Underlined>
       </View>
       <Sec title="About you">
         <View style={{ flexDirection: 'row', gap: 10 }}>

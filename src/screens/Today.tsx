@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { F, mix, useColors } from '../theme';
-import { Btn, Card, Row, Sec, Sheet, TCard, Txt } from '../ui/kit';
+import { Btn, Card, Row, Sec, Sheet, TCard, Txt, Underlined } from '../ui/kit';
 import { Avatar, Initials, WeekStrip, WxTile } from '../ui/parts';
 import { Battery, Icon } from '../ui/icons';
 import { QuickCheckin } from '../ui/quick';
@@ -97,7 +97,7 @@ function BodyCard({ s }: { s: State }) {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Txt v="kicker" style={{ flex: 1 }}>Your body</Txt>
         <Pressable accessibilityRole="button" accessibilityLabel="Edit your check-in" hitSlop={10} onPress={() => router.push(`/checkin?iso=${ti}&idx=${Math.max(0, E.length - 1)}`)}>
-          <Txt v="med" style={{ fontSize: 14, textDecorationLine: 'underline' }}>Edit</Txt>
+          <Underlined size={14}>Edit</Underlined>
         </Pressable>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
@@ -139,7 +139,7 @@ function BodyCard({ s }: { s: State }) {
       <Pressable accessibilityRole="button" accessibilityLabel="Energy changed? Check in again" onPress={() => router.push('/checkin?again=1')}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 12, paddingVertical: 11, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: mix(C.primary, C.surface, 0.5), opacity: pressed ? 0.75 : 1 })}>
         <Icon name="plus" size={16} color={C.primary} />
-        <Txt v="body" style={{ fontSize: 13.5 }}>Energy changed? <Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>Check in again</Txt></Txt>
+        <View style={{ flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 4 }}><Txt v="body" style={{ fontSize: 13.5 }}>Energy changed?</Txt><Underlined size={13.5}>Check in again</Underlined></View>
       </Pressable>
     </Card>
   );
@@ -210,7 +210,7 @@ export default function Today({ s, onMenu }: { s: State; onMenu: () => void }) {
 
       {/* friends parts wait for the first friend */}
       {s.friends.length ? (
-        <Sec title="From friends" right={s.friends.some((f) => f.cap) ? <Pressable accessibilityRole="button" onPress={() => router.push('/home?tab=friends')}><Txt v="small" style={{ textDecorationLine: 'underline' }}>See all</Txt></Pressable> : undefined}>
+        <Sec title="From friends" right={s.friends.some((f) => f.cap) ? <Underlined v="small" label="See all from friends" onPress={() => router.push('/home?tab=friends')}>See all</Underlined> : undefined}>
           <FriendMoments s={s} />
           <Row style={{ marginTop: s.friends.some((f) => f.cap) ? 10 : 0 }} icon="cam" title="Share a moment" sub={last ? `Last shared with ${last.to} · ${last.at}` : "A photo and a caption. Your sleep and energy stay with you."} onPress={() => router.push('/share')} />
         </Sec>

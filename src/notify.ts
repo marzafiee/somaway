@@ -70,7 +70,7 @@ export async function cancelReminder(id: string) {
   try { await n.cancelScheduledNotificationAsync(id); return true; } catch { return false; }
 }
 /** Cancel every reminder SomaWay set on this phone, for logging out and deleting your data */
-export async function cancelAllReminders() {
+export async function cancelAllReminders(): Promise<void> {
   const n = mod(); if (!n || !n.cancelAllScheduledNotificationsAsync) return;
   try { await n.cancelAllScheduledNotificationsAsync(); } catch { /* best effort */ }
 }
