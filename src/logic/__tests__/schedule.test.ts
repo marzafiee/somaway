@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { changes, ID, learnRemAt, learnRems, oldLearnId, schedule, sig, TIP_URL } from '../schedule';
+import { changes, ID, learnRemAt, learnRemFor, learnRems, oldLearnId, schedule, sig, TIP_URL } from '../schedule';
 import { ARTS } from '../content';
 import { at, remNow } from '../reminders';
 import { defaults, demoState } from '../state';
@@ -69,6 +69,14 @@ describe('Learn reminder times', () => {
   it('stays on its day when only the time changes', () => {
     expect(learnRemAt('7:00 AM', now, '2026-11-24')).toEqual({ iso: '2026-11-24', time: '7:00 AM' });
     expect(learnRemAt('6:00 PM', now, '2026-11-22')).toEqual({ iso: '2026-11-23', time: '6:00 PM' });
+  });
+  it("finds an article's reminder while it is still ahead", () => {
+    const s = { ...mine(), learnRem: { sleep: { iso: '2026-11-22', time: '10:30 PM' }, eat: { iso: '2026-11-22', time: '12:00 PM' } } };
+    const fires = at('2026-11-22', 22 * 60 + 30);
+    expect(learnRemFor(s, 'sleep', now)).toMatchObject({ id: 'sleep', time: '10:30 PM', date: fires });
+    expect(learnRemFor(s, 'eat', now)).toBeNull(); // it went off at noon
+    expect(learnRemFor(s, 'sleep', fires)).toBeNull(); // the moment it goes off
+    expect(learnRemFor({ ...mine(), learnRem: {} }, 'sleep', now)).toBeNull();
   });
   it('finds which article a SomaWay 1.1 reminder was for', () => {
     const eat = ARTS.find((a) => a.id === 'eat');

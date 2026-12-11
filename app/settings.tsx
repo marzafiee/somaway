@@ -45,7 +45,7 @@ export default function Settings() {
 
       {sec('Reminders')}
       <NotifBanner style={{ marginBottom: 12 }} />
-      <RemindRows s={s} />
+      <RemindRows s={s} demoSet />
       <Row icon="bell" title="Your reminders" sub="See what's coming up and try one" onPress={() => router.push('/reminders')} style={{ marginTop: 14 }} />
       <TestNotifButton style={{ marginTop: 10 }} />
 

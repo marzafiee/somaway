@@ -68,10 +68,10 @@ export function TimeChip({ time, what, pick, onChange, onPress, dim, ink }: {
   );
 }
 
-/** A repeating reminder's chip. The new time saves right away, even while the reminder is off. */
-export function SettingTimeChip({ s, k }: { s: State; k: TK }) {
+/** A repeating reminder's chip. The new time saves right away, even while the reminder is off. demoSet: in the demo, the toast says DEMO_SET. */
+export function SettingTimeChip({ s, k, demoSet }: { s: State; k: TK; demoSet?: boolean }) {
   return <TimeChip time={s.times[k]} what={REM_TIMES[k].title} pick={REM_TIMES[k]} dim={!s.remind[k]}
-    onChange={(t) => { setRemindTime(k, t); toast(s.remind[k] ? SAVED[k](t) : 'Saved. Turn the reminder on to get it'); }} />;
+    onChange={(t) => { setRemindTime(k, t); toast(demoSet && s.demo ? DEMO_SET : s.remind[k] ? SAVED[k](t) : 'Saved. Turn the reminder on to get it'); }} />;
 }
 
 // Moving a tip or Learn reminder only changes your state. reschedule() then replaces the notification on the phone.
