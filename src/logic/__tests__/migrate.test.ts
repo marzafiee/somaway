@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { DV, migrate } from '../migrate';
+import { loggedOut, weekToRestore } from '../session';
+import { defaults } from '../state';
 import type { Item } from '../types';
 
 const old: Item[] = [
@@ -30,5 +32,12 @@ describe('bringing saved data up to date', () => {
   it('copes with no items', () => {
     expect(migrate({ v: 1 }).v).toBe(DV);
     expect(migrate({ v: 1, items: [] }).items).toEqual([]);
+  });
+  it('brings a week kept at log out by an older build up to date when you log back in', () => {
+    // logInLocal() runs the kept week through migrate() before weekToRestore()
+    const kept = { ...defaults(), v: 1, onboarded: true, items: old };
+    const w = weekToRestore(loggedOut(defaults()), migrate(kept));
+    expect(w?.v).toBe(DV);
+    expect(w?.items.map((i) => i.rems)).toEqual([['1h'], [], []]);
   });
 });

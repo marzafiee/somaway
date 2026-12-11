@@ -107,7 +107,8 @@ export async function logOutLocal(): Promise<boolean> {
 }
 /** Log back in on this phone: the week kept when you logged out comes back. null when there is none. */
 export async function logInLocal(): Promise<State | null> {
-  const w = weekToRestore(S, await keptWeek());
+  const kept = await keptWeek();
+  const w = weekToRestore(S, kept && migrate(kept));   // a week kept by an older build comes back up to date, like in hydrate()
   if (!w) return null;
   if (saveT) clearTimeout(saveT);   // a save still waiting would write the logged out app over your week
   await AsyncStorage.setItem(KEY, JSON.stringify(w));   // before the kept copy goes, so a failed write never loses your week
