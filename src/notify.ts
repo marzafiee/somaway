@@ -109,7 +109,7 @@ function trigger(t: Trig): N.NotificationTriggerInput {
 }
 const put = (x: Sched) => N.scheduleNotificationAsync({
   identifier: x.id,
-  content: { title: x.title, body: x.body, data: { url: x.url, kind: x.kind, sig: sig(x), at: fireAt(x) } },
+  content: { title: x.title, body: x.body, sound: 'default', data: { url: x.url, kind: x.kind, sig: sig(x), at: fireAt(x) } },
   trigger: trigger(x.trig),
 }).catch(() => '');
 const cancel = (id: string) => N.cancelScheduledNotificationAsync(id).catch(() => {});
@@ -190,7 +190,7 @@ export async function cancelAllReminders() {
 async function inFive(title: string, body: string, url: string): Promise<'sent' | 'blocked' | 'off'> {
   if (!(await askPermission())) return (await permStatus()) === 'off' ? 'off' : 'blocked';
   try {
-    await N.scheduleNotificationAsync({ identifier: ID.test, content: { title, body, data: { url, kind: 'test' } }, trigger: { type: N.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, ...ch() } });
+    await N.scheduleNotificationAsync({ identifier: ID.test, content: { title, body, sound: 'default', data: { url, kind: 'test' } }, trigger: { type: N.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, ...ch() } });
     return 'sent';
   } catch { return 'off'; }
 }
