@@ -11,6 +11,7 @@ import { ARTS, tipView } from '../../src/logic/content';
 import { useStore } from '../../src/store';
 import { askPermission } from '../../src/notify';
 import { localIso, dObj, tkey } from '../../src/logic/dates';
+import { remNow } from '../../src/logic/reminders';
 
 const ABOUT: [string, string][] = [
   ['Your week becomes weather.', 'Shifts count the most, then deadlines, then activities. Classes add busy hours. Clear, Cloudy, Stormy or Clearing.'],
@@ -22,8 +23,7 @@ const ABOUT: [string, string][] = [
 
 const SLEEP_T = ['9:30 PM', '10:00 PM', '10:30 PM', '11:00 PM', '11:30 PM'], DAY_T = ['7:00 AM', '11:00 AM', '12:00 PM', '5:00 PM'];
 /** True once that time has gone by today, so the reminder goes off tomorrow */
-function isPast(time: string): boolean {
-  const n = new Date();
+function isPast(time: string, n: Date): boolean {
   return (tkey(time) ?? 1350) <= n.getHours() * 60 + n.getMinutes();
 }
 
@@ -76,11 +76,11 @@ export default function Learn() {
       {a ? (
         <View style={{ marginTop: 22 }}>
           {done ? (
-            <RemRow sq={<Sq icon="bell" />} title={name} sub={`Set for ${isPast(time) ? 'tomorrow' : 'today'} at ${time}. You can remove it in Reminders.`} />
+            <RemRow sq={<Sq icon="bell" />} title={name} sub={`Set for ${isPast(time, remNow(s)) ? 'tomorrow' : 'today'} at ${time}. You can remove it in Reminders.`} />
           ) : (
             <>
               <RemindHint s={s} />
-              <RemRow sq={<Sq icon="bell" />} title={name} sub="One quiet notification. Only you see it." lead={isPast(time) ? 'Tomorrow at' : 'Today at'}
+              <RemRow sq={<Sq icon="bell" />} title={name} sub="One quiet notification. Only you see it." lead={isPast(time, remNow(s)) ? 'Tomorrow at' : 'Today at'}
                 chip={<TimeChip time={time} what={name} pick={{ title: name, presets: sleep ? SLEEP_T : DAY_T }} onChange={setTime} />} />
             </>
           )}
