@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { ID, learnRemAt, learnRems, oldLearnId, schedule, sig, TIP_URL } from '../schedule';
+import { changes, ID, learnRemAt, learnRems, oldLearnId, schedule, sig, TIP_URL } from '../schedule';
 import { ARTS } from '../content';
 import { at, remNow } from '../reminders';
 import { defaults, demoState } from '../state';
@@ -75,5 +75,30 @@ describe('Learn reminder times', () => {
     expect(oldLearnId('Lights out soon', 'A good night before a full day helps more than late prep.')).toBe('sleep');
     expect(oldLearnId(eat?.t ?? '', eat?.tips[0][0] ?? '')).toBe('eat');
     expect(oldLearnId('Lights out soon', 'Lights out by 10:30 PM tonight. Phone across the room helps.')).toBeNull();
+  });
+});
+
+describe('what reschedule() changes on the phone', () => {
+  const k = 'rest-2026-11-23', fires = at('2026-11-23', 13 * 60), soon = new Date(fires.getTime() - 30_000);
+  const s = { ...mine(), tipRem: { [k]: '1:00 PM' } };
+  const onPhone = (st: State, t: Date) => schedule(st, t).map((x) => ({ id: x.id, sig: sig(x) }));
+  it('cancels a tip reminder you undo 30 seconds before it goes off', () => {
+    const c = changes({ ...s, tipRem: {} }, soon, onPhone(s, soon));
+    expect(c.cancel).toEqual([ID.tip + k]);
+    expect(c.put).toEqual([]);
+  });
+  it('leaves an unchanged tip reminder 30 seconds out alone', () => {
+    const c = changes(s, soon, onPhone(s, soon));
+    expect(c.cancel).toEqual([]);
+    expect(c.put).toEqual([]);
+  });
+  it('keeps a reminder that goes off in 3 seconds, and sets nothing new that close', () => {
+    const x = schedule(mine(), now).find((y) => y.id.startsWith(ID.auto + 'item:') && y.trig.type === 'date');
+    const d = x && x.trig.type === 'date' ? x.trig.date : null;
+    expect(x && d ? 'found' : 'none').toBe('found');
+    if (!x || !d) return;
+    const t = new Date(d.getTime() - 3_000);
+    expect(changes(mine(), t, [{ id: x.id, sig: sig(x) }]).cancel).toEqual([]);
+    expect(changes(mine(), t, []).put.some((y) => y.id === x.id)).toBe(false);
   });
 });

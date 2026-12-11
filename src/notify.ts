@@ -5,7 +5,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as N from 'expo-notifications';
 import { FULL, fmtH, fromKey, localIso, wdOf } from './logic/dates';
 import { fc, hours, stormDay } from './logic/forecast';
-import { fireAt, ID, oldLearnId, schedule, sig, type Sched, type Trig } from './logic/schedule';
+import { changes, ID, oldLearnId, sig, type Sched, type Trig } from './logic/schedule';
 import { serial } from './logic/serial';
 import type { LearnRem, State } from './logic/types';
 import { adoptLearnRems, getState, isHydrated } from './store';
@@ -111,7 +111,7 @@ function trigger(t: Trig): N.NotificationTriggerInput {
 }
 const put = (x: Sched) => N.scheduleNotificationAsync({
   identifier: x.id,
-  content: { title: x.title, body: x.body, sound: 'default', data: { url: x.url, kind: x.kind, sig: sig(x), at: fireAt(x) } },
+  content: { title: x.title, body: x.body, sound: 'default', data: { url: x.url, kind: x.kind, sig: sig(x) } },
   trigger: trigger(x.trig),
 }).catch(() => '');
 const cancel = (id: string) => N.cancelScheduledNotificationAsync(id).catch(() => {});
@@ -156,16 +156,11 @@ async function sync() {
   const full = !armed || (lastExact !== null && lastExact !== exact);
   const all = await N.getAllScheduledNotificationsAsync();
   await adoptOld(all);
-  const s = getState(), now = Date.now();
+  const s = getState();
   if (s.demo || !s.onboarded) return; // changed while this ran: the next run picks it up
-  const want = schedule(s, new Date(now)), keep = new Set(want.map((x) => x.id)), have = new Map(all.map((r) => [r.identifier, r]));
-  for (const r of all) {
-    if (keep.has(r.identifier) || !ours(r)) continue;
-    const t = r.content.data?.at;
-    if (typeof t === 'number' && t > now && t - now < 90000) continue; // about to go off: let it
-    await cancel(r.identifier);
-  }
-  for (const x of want) if (full || have.get(x.id)?.content.data?.sig !== sig(x)) await put(x);
+  const c = changes(s, new Date(), all.filter(ours).map((r) => ({ id: r.identifier, sig: r.content.data?.sig })), full);
+  for (const id of c.cancel) await cancel(id);
+  for (const x of c.put) await put(x);
   armed = true; lastExact = exact;
 }
 

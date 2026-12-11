@@ -2,7 +2,7 @@
 // Pure, so it is easy to test. src/notify.ts puts them on the phone. How it fits together: docs/notifications.md
 import { ARTS, tipRemNote, type Article } from './content';
 import { addDays, localIso, tkey } from './dates';
-import { at, planReminders, type RemKind } from './reminders';
+import { at, LEAD_MS, planReminders, type RemKind } from './reminders';
 import type { LearnRem, State } from './types';
 
 /** Every notification SomaWay sets has an id that starts with one of these */
@@ -59,18 +59,13 @@ export function oldLearnId(title: string | null, body: string | null): string | 
   return ARTS.find((a) => { const x = learnText(a); return x.title === title && x.body === body; })?.id ?? null;
 }
 
-/**
- * Every notification SomaWay should have on the phone right now.
- * - Nothing before setup is done, and nothing in the demo (the demo never touches your phone).
- * - Plan reminders (Sunday, check-ins, Stormy days, forecast changes, shifts and deadlines)
- *   only once you allowed notifications in SomaWay (state.notifOK).
- * - Tip and Learn reminders whenever you set one, while the time is still ahead.
- */
-export function schedule(s: State, now: Date = new Date()): Sched[] {
+/** Every notification in your state, leaving out one-time ones that go off within `lead` ms */
+function wanted(s: State, now: Date, lead: number): Sched[] {
   if (!s.onboarded || s.demo) return [];
-  const out: Sched[] = [], soon = new Date(now.getTime() + 60000);
+  const out: Sched[] = [], soon = new Date(now.getTime() + lead);
   if (s.notifOK) {
-    for (const p of planReminders(s, now)) {
+    // planReminders() leaves out what goes off within LEAD_MS of the time it is given
+    for (const p of planReminders(s, new Date(soon.getTime() - LEAD_MS))) {
       const trig: Trig | null = p.repeat === 'weekly' ? { type: 'weekly', weekday: p.weekday ?? 1, hour: p.hour, minute: p.minute }
         : p.repeat === 'daily' ? { type: 'daily', hour: p.hour, minute: p.minute }
         : p.date ? { type: 'date', date: p.date } : null;
@@ -86,11 +81,35 @@ export function schedule(s: State, now: Date = new Date()): Sched[] {
   return out;
 }
 
+/**
+ * Every notification SomaWay should put on the phone right now.
+ * - Nothing before setup is done, and nothing in the demo (the demo never touches your phone).
+ * - Plan reminders (Sunday, check-ins, Stormy days, forecast changes, shifts and deadlines)
+ *   only once you allowed notifications in SomaWay (state.notifOK).
+ * - Tip and Learn reminders whenever you set one.
+ * - One-time reminders at least LEAD_MS away.
+ */
+export function schedule(s: State, now: Date = new Date()): Sched[] {
+  return wanted(s, now, LEAD_MS);
+}
+
+/** One of SomaWay's notifications on the phone: its id and the signature it was set with */
+export interface OnPhone { id: string; sig: unknown }
+/**
+ * What reschedule() changes on the phone.
+ * - cancel: ours that are no longer in your state. Anything still in your state that hasn't gone off stays, however soon.
+ * - put: what is new or changed and at least LEAD_MS away. `full` puts all of those again.
+ */
+export function changes(s: State, now: Date, have: OnPhone[], full = false): { cancel: string[]; put: Sched[] } {
+  const want = schedule(s, now), keep = new Set([...wanted(s, now, 0), ...want].map((x) => x.id)), sigs = new Map(have.map((h) => [h.id, h.sig]));
+  return {
+    cancel: have.filter((h) => !keep.has(h.id)).map((h) => h.id),
+    put: want.filter((x) => full || sigs.get(x.id) !== sig(x)),
+  };
+}
+
 /** Changes whenever what she sees, where a tap goes, or when it goes off changes. Unchanged ones are left alone. */
 export function sig(x: Sched): string {
   const t = x.trig;
   return JSON.stringify([x.title, x.body, x.url, t.type === 'date' ? t.date.getTime() : t]);
 }
-
-/** When a one-time notification goes off (ms since 1970), or null for repeating ones */
-export function fireAt(x: Sched): number | null { return x.trig.type === 'date' ? x.trig.date.getTime() : null; }
