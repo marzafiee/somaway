@@ -11,10 +11,10 @@ import { headacheCount } from '../../src/logic/body';
 import { ARTS } from '../../src/logic/content';
 import { gcalLine } from '../../src/logic/gcal';
 import { fcFit, fcKeep, fcUndo, fcYes, useStore } from '../../src/store';
-import { DayReminders } from '../../src/ui/dayrems';
 import { Dot, wxDot } from '../../src/screens/Week';
 import { PastDayFeel } from '../../src/ui/pastday';
 import { LearnThumb } from '../../src/ui/learnArt';
+import { DayReminders } from '../../src/ui/dayrems';
 
 export default function Day() {
   const s = useStore(), C = useColors();

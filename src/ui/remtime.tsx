@@ -5,12 +5,13 @@ import { Pressable, Text, View } from 'react-native';
 import { F, useColors } from '../theme';
 import { addDays, FULL, fmtT, wdOf } from '../logic/dates';
 import { itemRemAt, remChoices } from '../logic/remtime';
-import { remOpts, todayTips } from '../logic/content';
+import { remOpts, tipRemNote, todayTips } from '../logic/content';
 import { REMS } from '../logic/labels';
 import { Icon } from './icons';
 import { Chip, Chips, Sheet, Txt, toast } from './kit';
+import { DEMO_SET } from './notif';
 import { TimePicker, type TimePick } from './time';
-import { getState, saveItem, setRemindTime, setTipRem, update } from '../store';
+import { getState, saveItem, setLearnRemTime, setRemindTime, setTipRem, update } from '../store';
 import type { Item, Rem, State } from '../logic/types';
 
 type TK = keyof State['times'];
@@ -72,11 +73,23 @@ export function SettingTimeChip({ s, k }: { s: State; k: TK }) {
     onChange={(t) => { setRemindTime(k, t); toast(s.remind[k] ? SAVED[k](t) : 'Saved. Turn the reminder on to get it'); }} />;
 }
 
-/** A reminder from a tip on Today ('night-' or 'rest-' and a date). It lives in state, so notify.ts sets it again at the new time. */
+// Moving a tip or Learn reminder only changes your state. reschedule() then replaces the notification on the phone.
+const moved = (s: State, t: string) => toast(s.demo ? DEMO_SET : `Reminder moved to ${t}. Only you see it`);
+
+/** A reminder from a tip on Today ('night-' or 'rest-' and a date) */
 export function TipTimeChip({ s, k, time, what, ink }: { s: State; k: string; time: string; what: string; ink?: { bg: string; fg: string } }) {
   const d = k.slice(k.indexOf('-') + 1), tip = todayTips(s, k.startsWith('night-') ? addDays(d, -1) : d).find((x) => x.k === k), o = tip ? remOpts(tip) : null;
   return <TimeChip time={time} what={what} ink={ink} pick={{ title: 'Remind me at', sub: o?.sub, presets: o?.opts.map((x) => x.t) }}
-    onChange={(t) => { setTipRem(k, t); toast(`Reminder moved to ${t}. Only you see it`); }} />;
+    onChange={(t) => { if (!tipRemNote(s, k, t)) return; setTipRem(k, t); moved(s, t); }} />;
+}
+
+/** What the picker says for a Learn reminder: evening times for the sleep article, daytime for the rest */
+export function learnPick(id: string, title: string): PickText {
+  return { title, presets: id === 'sleep' ? ['9:30 PM', '10:00 PM', '10:30 PM', '11:00 PM', '11:30 PM'] : ['7:00 AM', '11:00 AM', '12:00 PM', '5:00 PM'] };
+}
+/** A reminder you set from a Learn article (id). It stays on its day while the new time is still ahead. */
+export function LearnTimeChip({ s, id, time, what }: { s: State; id: string; time: string; what: string }) {
+  return <TimeChip time={time} what={what} pick={learnPick(id, what)} onChange={(t) => { setLearnRemTime(id, t); moved(s, t); }} />;
 }
 
 /** A reminder row: icon, name, then the time chip. Tapping the words runs onPress. The chip only changes the time. */

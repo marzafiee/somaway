@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Btn, Chip, Chips, Field, Header, Row, Screen, Toggle, Txt, Underlined, toast } from '../src/ui/kit';
+import { Btn, Chip, Chips, Field, Header, Row, Screen, Sq, Toggle, Txt, Underlined, toast } from '../src/ui/kit';
 import { Icon } from '../src/ui/icons';
 import { TimeField, TimeHint, TimePicker, type TimePick } from '../src/ui/time';
-import { Sq } from '../src/ui/kit';
 import { REM_TIMES, RemindHint, RemRow, TimeChip } from '../src/ui/remtime';
 import { DAYS, type Day } from '../src/logic/dates';
 import { EN_PRE, ST_PRE } from '../src/logic/time';
