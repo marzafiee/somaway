@@ -14,9 +14,11 @@ export default function Welcome() {
   const demo = () => { enterDemo('sun'); router.replace('/home'); };
   // Logging in brings back the week kept on this phone when you logged out. With none kept, it opens the demo week.
   const logIn = async () => {
-    const n = await logBackIn();
-    if (n == null) { demo(); toast('Welcome back, Efua'); return; }
-    resetTo('/home'); toast(n ? `Welcome back, ${n}` : 'Welcome back');
+    try {
+      const n = await logBackIn();
+      if (n == null) { demo(); toast('Welcome back, Efua'); return; }
+      resetTo('/home'); toast(n ? `Welcome back, ${n}` : 'Welcome back');
+    } catch { toast("Couldn't log in. Try again."); }
   };
 
   if (s === 'ob') return <IntroStage onBack={back} onDone={() => go('signup')} />;
