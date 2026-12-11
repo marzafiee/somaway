@@ -1,7 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
-import { applySeries, seriesOf, type SeriesSave } from '../series';
+import { applySeries, oneOff, seriesOf, type SeriesSave } from '../series';
+import { applyMove, applyShort } from '../ask';
+import { shiftOn } from '../forecast';
 import { demoState } from '../state';
-import type { Item } from '../types';
+import type { Item, Req } from '../types';
 
 const base: Item = { id: 0, type: 'shift', title: 'Library', date: '', sup: 's1', rem: '1h', rems: ['1h'] };
 const t = { start: '9:00 AM', end: '1:00 PM' };
@@ -71,5 +73,30 @@ describe('finding the days that go together', () => {
     const items = [...week([1, 2]), { ...week([1, 2])[1], id: 3, date: '2026-11-06', until: '2026-11-20' }, { ...base, ...t, id: 4, date: '2026-11-23', series: 9 }];
     expect(seriesOf(items, items[0], '2026-11-24').map((i) => i.id)).toEqual([1, 2]);
     expect(seriesOf(items, items[3], '2026-11-24').map((i) => i.id)).toEqual([4]);
+  });
+});
+
+describe('a change to just one day', () => {
+  it('makes a one-day copy that leaves the series', () => {
+    const [mon] = week([1, 2]), c = oneOff({ ...mon, until: '2026-12-28' }, 60, '2026-11-23');
+    expect(c).toMatchObject({ id: 60, date: '2026-11-23', repeat: false, skip: [], title: 'Library', start: '9:00 AM', rems: ['1h'] });
+    expect('series' in c || 'until' in c).toBe(false);
+    expect(mon.series).toBe(9);
+  });
+  it('keeps one-day copies out of the plan they came from, and apart from each other', () => {
+    const [mon, wed] = week([1, 2]), a = oneOff(mon, 60, '2026-11-23'), b = oneOff(wed, 61, '2026-11-25');
+    const items = [mon, wed, a, b];
+    expect(seriesOf(items, a, '2026-11-23').map((i) => i.id)).toEqual([60]);
+    expect(seriesOf(items, mon, '2026-11-23').map((i) => i.id)).toEqual([1, 2]);
+  });
+  it('does the same when a supervisor agrees to move or shorten one week', () => {
+    const req = (ask: Req['ask']): Req => ({ id: 1, iso: '2026-11-25', kind: 'request', ask, askOther: '', offer: false, msg: 'Hi', to: 'mb', status: 'sent', at: 'Sun 7:40 PM', reply: null });
+    const moved = { ...demoState('tue'), reqs: [req('swap')] }, short = { ...demoState('tue'), reqs: [req('short')] };
+    [moved, short].forEach((s) => { shiftOn(s, '2026-11-25')!.series = 7; });
+    applyMove(moved, 1, '2026-11-27'); applyShort(short, 1);
+    expect(shiftOn(moved, '2026-11-27')).toMatchObject({ repeat: false, note: 'Wednesday shift moved here, this week only.' });
+    expect(shiftOn(short, '2026-11-25')).toMatchObject({ repeat: false, end: '2:30 PM' });
+    expect([shiftOn(moved, '2026-11-27')?.series, shiftOn(short, '2026-11-25')?.series]).toEqual([undefined, undefined]);
+    expect(shiftOn(moved, '2026-12-02')?.series).toBe(7);
   });
 });

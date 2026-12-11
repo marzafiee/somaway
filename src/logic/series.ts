@@ -11,6 +11,14 @@ export interface SeriesSave { base: Item; days: SeriesDay[]; repeat: Repeat; unt
 export function nextOn(iso: string, from: string) { let d = iso; while (d < from) d = addDays(d, 7); return d; }
 const same = (a: Item, b: Item) => a.type === b.type && a.title === b.title && a.start === b.start && a.end === b.end && a.sup === b.sup;
 
+/** A one-day copy of a weekly item, for Just this day and the ask flow's changes for one week.
+ *  It leaves the series and the weekly fields behind, so it never edits together with the weekly days. */
+export function oneOff(it: Item, id: number, date: string, x: Partial<Item> = {}): Item {
+  const c: Item = { ...it, id, date, repeat: false, skip: [], ...x };
+  delete c.series; delete c.until;
+  return c;
+}
+
 /** The days planned together with `it`, Monday first. Weekly days that ended before `from` are left out.
  *  Items saved before 1.2.0 have no series id, so weekly ones with the same name, times and supervisor go together. */
 export function seriesOf(items: Item[], it: Item, from: string): Item[] {

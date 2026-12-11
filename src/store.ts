@@ -7,7 +7,7 @@ import { applyMakeUp, applyMove, applyRest, applyShort } from './logic/ask';
 import { demoPatch } from './logic/demo';
 import { defaults } from './logic/state';
 import { migrate } from './logic/migrate';
-import { applySeries, type SeriesSave } from './logic/series';
+import { applySeries, oneOff, type SeriesSave } from './logic/series';
 import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast';
 import { makeSug, rollUp } from './logic/body';
 import { pastToast, savedEn, withEnergy } from './logic/checkin';
@@ -129,7 +129,7 @@ export function saveItem(it: Item, scope: 'all' | 'one' = 'all', iso?: string) {
     const old = d.items[k];
     if (scope === 'one' && old.repeat && iso) {
       old.skip = (old.skip || []).concat(iso);
-      d.items.push({ ...it, id: d.nextId++, date: it.date || iso, repeat: false, skip: [], until: undefined, series: undefined });
+      d.items.push(oneOff(it, d.nextId++, it.date || iso));
     } else d.items[k] = it;
   });
 }
