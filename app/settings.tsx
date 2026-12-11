@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { PALETTES, useColors } from '../src/theme';
 import { Btn, Card, Header, Row, Screen, Seg, Txt, toast } from '../src/ui/kit';
