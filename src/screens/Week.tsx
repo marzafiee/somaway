@@ -133,7 +133,7 @@ function Month({ s }: { s: State }) {
         {its.map((i) => (
           <Pressable key={i.id} onPress={() => router.push(`/edit?id=${i.id}&iso=${sel}`)} style={{ paddingVertical: 8, borderTopWidth: 1, borderColor: C.border }}>
             <Txt v="med">{i.title}</Txt>
-            <Txt v="small">{TYPE_LABEL[i.type]} · {itemTime(i)}{i.repeat ? ' · Every week' : ''}</Txt>
+            <Txt v="small">{TYPE_LABEL[i.type]} · {itemTime(i)}{i.repeat ? ' · Every week' : ''}{i.gcal ? ' · Google Calendar' : ''}</Txt>
           </Pressable>
         ))}
       </Card>

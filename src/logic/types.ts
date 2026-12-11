@@ -24,6 +24,7 @@ export interface Item {
   rem?: Rem;             // the first reminder, for older code. rems wins when it is set.
   rems?: Rem[];          // every reminder on this item. [] is none.
   note?: string;         // e.g. "Moved from Wednesday"
+  gcal?: GcalRef;        // set when the item is a copy of a Google Calendar event (#17)
 }
 
 export interface Sup {
@@ -127,14 +128,32 @@ export interface State {
   buddy: boolean;                    // show the cloud buddy on the tab bar
   tipRem: Record<string, string>;    // today tip key -> reminder time she picked
   tipNo: Record<string, string[]>;   // today tip key -> why it was not for her
-  // Google sign-in (#16)
+  // Google sign-in (#16) and Google Calendar (#17)
   google: GoogleUser | null;         // the Google account you signed in with. null: not signed in with Google
+  gcal: Gcal | null;                 // the Google Calendar import. null: not connected
+  // Learn reminders (#18)
+  learnRem: Record<string, LearnRem>; // Learn article id -> the reminder she set from it
 }
+
+/** A one-time reminder from a Learn article: the day it goes off and the time she picked */
+export interface LearnRem { iso: string; time: string }
 
 // feat/menu-v7
 /** Your picture. `c` is a colour slot from the theme, so it follows theme changes. */
 export type MyAv = { k: 'photo'; uri: string } | { k: 'art'; id: string } | { k: 'ini'; c: number };
 
-// Google sign-in (#16)
+// Google sign-in (#16) and Google Calendar (#17)
 /** Your Google account, as Google shares it at sign-in. Kept on this phone only. */
 export interface GoogleUser { id: string; email: string; name: string; given: string; family: string; photo: string }
+/** What an item copied from Google Calendar remembers. k is one event on one day. up is when Google last changed the event. */
+export interface GcalRef { cal: string; k: string; up: string }
+/** What a calendar's events become in your week */
+export type GcalKind = 'activity' | 'shift' | 'deadline';
+export interface GcalCal { id: string; name: string; color: string; on: boolean; kind: GcalKind; primary?: boolean }
+export interface Gcal {
+  cals: GcalCal[];                   // your Google calendars. on: brought into your week
+  last: string;                      // when the last refresh worked (ISO time). '' before the first one
+  err: string;                       // why the last refresh failed. '' when it worked
+  keys: string[];                    // event keys brought in last time
+  gone: string[];                    // event keys you deleted here, so they stay deleted
+}

@@ -113,3 +113,4 @@ export function comingUp(s: State, now: Date, n = 6) {
   return planReminders(s, now).map((p) => ({ p, d: nextAt(p, now) })).sort((a, b) => a.d.getTime() - b.d.getTime()).slice(0, n)
     .map(({ p, d }) => ({ key: p.key, kind: p.kind, title: p.title, body: p.body, url: p.url, when: whenLabel(d, now), repeat: repeatLabel(p) }));
 }
+
