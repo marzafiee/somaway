@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { F, fitLine, gradProps, minLine, UNDERLINE, useColors, type Colors, type Grad } from '../theme';
 import { Icon } from './icons';
+import { TimePicker } from './time';
 
 /* ---------- text ---------- */
 // v7 type: Fraunces 500 only for big page titles (h1). Everything else is Rubik.
@@ -275,27 +276,9 @@ export function AskText({ visible, title, placeholder, initial = '', onDone, onC
 }
 
 /* ---------- time picker ---------- */
-const HRS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], MINS = ['00', '15', '30', '45'];
-function parts(t?: string) { const m = String(t || '').match(/^(\d{1,2}):(\d{2})\s*(AM|PM)/i); return m ? { h: +m[1], m: m[2], ap: m[3].toUpperCase() as 'AM' | 'PM' } : { h: 9, m: '00', ap: 'AM' as const }; }
+/** The v7 clock dial (TimePicker in time.tsx) for screens that open a time with visible and onDone */
 export function TimeSheet({ visible, title, value, onDone, onClose, presets, allowNone, noneLabel = 'No set time' }: { visible: boolean; title: string; value?: string; onDone: (t: string) => void; onClose: () => void; presets?: string[]; allowNone?: boolean; noneLabel?: string }) {
-  const C = useColors();
-  const [p, setP] = useState(parts(value));
-  useEffect(() => { if (visible) { const x = parts(value); setP({ ...x, m: MINS.includes(x.m) ? x.m : x.m }); } }, [visible, value]);
-  const cur = `${p.h}:${p.m} ${p.ap}`;
-  return (
-    <Sheet visible={visible} onClose={onClose} title={title}>
-      <Txt v="big" style={{ textAlign: 'center', marginBottom: 14 }}>{cur}</Txt>
-      {presets && presets.length ? <><Txt v="kicker" style={{ marginBottom: 8 }}>Quick times</Txt><Chips>{presets.map((x) => <Chip key={x} small label={x} on={x === cur} onPress={() => setP(parts(x))} />)}</Chips></> : null}
-      <Txt v="kicker" style={{ marginVertical: 8 }}>Hour</Txt>
-      <Chips>{HRS.map((h) => <Chip key={h} small label={String(h)} on={p.h === h} onPress={() => setP({ ...p, h })} />)}</Chips>
-      <Txt v="kicker" style={{ marginVertical: 8 }}>Minutes</Txt>
-      <Chips>{(MINS.includes(p.m) ? MINS : [...MINS, p.m]).map((m) => <Chip key={m} small label={':' + m} on={p.m === m} onPress={() => setP({ ...p, m })} />)}</Chips>
-      <Seg style={{ marginVertical: 12 }} options={[['AM', 'AM'], ['PM', 'PM']]} value={p.ap} onChange={(ap) => setP({ ...p, ap })} />
-      <Btn label="Done" onPress={() => { onDone(cur); onClose(); }} />
-      {allowNone ? <Btn kind="ghost" style={{ marginTop: 10 }} label={noneLabel} onPress={() => { onDone(''); onClose(); }} /> : null}
-      <View style={{ height: 4, backgroundColor: C.sheet }} />
-    </Sheet>
-  );
+  return <TimePicker pick={visible ? { title, value: value || '', presets: presets && presets.length ? presets : undefined, clearable: allowNone, noneLabel, onDone } : null} onClose={onClose} />;
 }
 
 /* ---------- toast ---------- */
