@@ -1,9 +1,7 @@
 import type { Day } from './dates';
 
 export type ItemType = 'shift' | 'deadline' | 'activity' | 'other' | 'rest';
-/** A time you picked for a reminder: "@7:30 PM" on the day, "-1@7:30 PM" the day before */
-export type RemAt = `@${string}` | `-1@${string}`;
-export type Rem = 'none' | 'start' | '10m' | '30m' | '1h' | 'morning' | '1d' | '2d' | RemAt;
+export type Rem = 'none' | 'start' | '30m' | '1h' | 'morning' | '1d' | '2d';
 export type Weather = 'Clear' | 'Clearing' | 'Cloudy' | 'Stormy';
 export type Dir = 'heavier' | 'lighter';
 
@@ -21,8 +19,7 @@ export interface Item {
   sup?: string;          // shifts: supervisor id
   course?: string;       // deadlines
   done?: boolean;        // deadlines
-  rem?: Rem;             // the first reminder, for older code. rems wins when it is set.
-  rems?: Rem[];          // every reminder on this item. [] is none.
+  rem?: Rem;
   note?: string;         // e.g. "Moved from Wednesday"
 }
 
@@ -71,7 +68,7 @@ export type DemoDay = 'sun' | 'mon' | 'tue';
 export type Theme = 'light' | 'dark' | 'auto';
 
 export interface State {
-  v: number;             // data version. logic/migrate.ts brings older saved data up to date.
+  v: 1;
   onboarded: boolean;
   demo: boolean;
   demoDay: DemoDay;
