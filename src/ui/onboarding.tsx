@@ -2,13 +2,14 @@
 // Each takes callbacks, so app/welcome.tsx decides where they lead.
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { F, THEMES, useColors, type Grad } from '../theme';
 import { Battery, Icon, WxIcon } from './icons';
-import { Card, GradBox, Ink, Seg, Txt } from './kit';
+import { Card, GradBox, Ink, Seg, Txt, Underlined } from './kit';
 import { Avatar, Initials } from './parts';
 import { ObBuddies, Scene } from './art';
 import type { Weather } from '../logic/types';
@@ -44,10 +45,10 @@ export function Pill({ label, onPress, color }: { label: string; onPress: () => 
   );
 }
 /** An outlined button on a deep screen */
-function Outline({ label, onPress, glyph, filled }: { label: string; onPress: () => void; glyph?: 'apple' | 'google'; filled?: boolean }) {
+function Outline({ label, onPress, glyph, filled, disabled }: { label: string; onPress: () => void; glyph?: 'apple' | 'google'; filled?: boolean; disabled?: boolean }) {
   const fg = filled ? '#181818' : '#FFFFFF';
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ height: 50, borderRadius: 100, borderWidth: 1, borderColor: filled ? '#FFFFFF' : LINE, backgroundColor: filled ? '#FFFFFF' : 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.85 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, busy: disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ height: 50, borderRadius: 100, borderWidth: 1, borderColor: filled ? '#FFFFFF' : LINE, backgroundColor: filled ? '#FFFFFF' : 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.85 : 1 })}>
       {glyph ? <SvgXml xml={GLY[glyph]} width={19} height={19} color={fg} /> : null}
       <Text style={{ fontFamily: F.med, fontSize: 14.5, color: fg }}>{label}</Text>
     </Pressable>
@@ -56,9 +57,7 @@ function Outline({ label, onPress, glyph, filled }: { label: string; onPress: ()
 /** A quiet underlined link */
 export function Quiet({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 2 }}>
-      <Text style={{ fontFamily: F.med, fontSize: 13, color: 'rgba(255,255,255,0.86)', textDecorationLine: 'underline' }}>{label}</Text>
-    </Pressable>
+    <Underlined size={13} color="rgba(255,255,255,0.86)" align="center" onPress={onPress}>{label}</Underlined>
   );
 }
 function Back({ onPress, label = 'Back' }: { onPress: () => void; label?: string }) {
@@ -115,7 +114,7 @@ export function IntroStage({ onBack, onDone }: { onBack: () => void; onDone: () 
   return (
     <Deep top={<TopBar onBack={() => (k ? setK(k - 1) : onBack())} label={k ? 'Back' : 'Back to welcome'}
       mid={<Txt v="kicker" color={INK.muted}>{k + 1} of {OB_COPY.length}</Txt>}
-      right={<Pressable accessibilityRole="button" onPress={onDone} hitSlop={8}><Text style={{ fontFamily: F.med, fontSize: 14, color: '#FFFFFF', textDecorationLine: 'underline' }}>Skip</Text></Pressable>} />}
+      right={<Underlined size={14} color="#FFFFFF" onPress={onDone}>Skip</Underlined>} />}
       footer={<>
         <View accessibilityLabel={`Slide ${k + 1} of ${OB_COPY.length}`} style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
           {OB_COPY.map((_, i) => <View key={i} style={{ width: i === k ? 20 : 7, height: 7, borderRadius: 4, backgroundColor: i === k ? '#FFFFFF' : 'rgba(255,255,255,0.35)' }} />)}
@@ -207,7 +206,7 @@ function WeekMock() {
           <View style={{ width: 52 }}><Txt v="med" style={{ fontSize: 13 }}>{d}</Txt><Txt v="small" style={{ fontSize: 11 }}>{n}</Txt></View>
           <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: C.wx[w], marginRight: 10 }} />
           <View style={{ flex: 1 }}><Txt v="med" style={{ fontSize: 13.5 }}>{w}</Txt><Txt v="small" style={{ fontSize: 11 }} numberOfLines={2}>{sub}</Txt></View>
-          <Txt v="sec" style={{ marginLeft: 8 }}>{h}</Txt>
+          <Txt v="sec" style={{ marginLeft: 8, flexShrink: 0 }} numberOfLines={1}>{h}</Txt>
         </View>
       ))}
     </Card>
@@ -253,7 +252,7 @@ function AskMock() {
     <Card style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Initials text="MB" size={36} />
       <View style={{ flex: 1 }}><Txt v="med" style={{ fontSize: 13.5 }}>To: Mrs. Boateng</Txt><Txt v="small" style={{ fontSize: 11 }}>Shift supervisor, Ashesi Shop</Txt></View>
-      <Txt v="small" style={{ textDecorationLine: 'underline', color: C.text }}>Change</Txt>
+      <Underlined v="small" color={C.text}>Change</Underlined>
     </Card>
     <Txt v="med" style={{ marginTop: 14, marginBottom: 8 }}>What would help?</Txt>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{['Swap my shift', 'Shorter shift', 'Lighter tasks', 'Other'].map((x) => <MockChip key={x} label={x} on={x === 'Shorter shift'} />)}</View>
@@ -312,9 +311,9 @@ const GLY = {
   apple: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9C6.1 7 4.5 8 3.6 9.6c-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6s1.8-.8 3.3-.8 2 .8 3.3.8 2.2-1.3 3-2.5c1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.4zM14 5.3c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>',
   google: '<svg viewBox="0 0 24 24"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#B5B5B1"/><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#8A8A87"/><path d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z" fill="#D9D9D5"/><path d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z" fill="#F3F3F0"/></svg>',
 };
-// TODO(onboarding-v7): accounts need a server and sign in packages (Apple, Google, email).
-// Until then every button carries on, like the prototype, and nothing leaves the phone.
-export function SignUpStage({ login, onBack, onToggle, onDone }: { login: boolean; onBack: () => void; onToggle: () => void; onDone: () => void }) {
+// Continue with Google signs in for real (onGoogle) and is hidden when this build can't use Google.
+// Apple and email accounts need a server and their own sign in packages, so those buttons carry on like the prototype.
+export function SignUpStage({ login, onBack, onToggle, onDone, onGoogle, busy }: { login: boolean; onBack: () => void; onToggle: () => void; onDone: () => void; onGoogle?: () => void; busy?: boolean }) {
   const w = useArtW() - 32;
   const [email, setEmail] = useState('');
   return (
@@ -325,7 +324,7 @@ export function SignUpStage({ login, onBack, onToggle, onDone }: { login: boolea
         <Txt v="lead" style={{ fontSize: 14.5, marginTop: 10 }}>{login ? 'Log in to get your week back.' : "Save your week, so it's still there if you switch phones."}</Txt>
         <View style={{ gap: 10, marginTop: 20 }}>
           <Outline glyph="apple" filled label="Continue with Apple" onPress={onDone} />
-          <Outline glyph="google" label="Continue with Google" onPress={onDone} />
+          {onGoogle ? <Outline glyph="google" label={busy ? 'Signing in with Google' : 'Continue with Google'} onPress={onGoogle} disabled={busy} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 2 }}>
             <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.22)' }} />
             <Text style={{ fontFamily: F.med, fontSize: 12, color: 'rgba(255,255,255,0.62)' }}>or</Text>
@@ -338,10 +337,10 @@ export function SignUpStage({ login, onBack, onToggle, onDone }: { login: boolea
           </View>
           <Outline label={login ? 'Log in with email' : 'Continue with email'} onPress={onDone} />
         </View>
-        <Text style={{ fontFamily: F.body, fontSize: 12.5, lineHeight: 19, color: 'rgba(255,255,255,0.66)', textAlign: 'center', marginTop: 18 }}>
-          {login ? 'New to SomaWay? ' : 'Already have an account? '}
-          <Text accessibilityRole="button" onPress={onToggle} style={{ color: '#FFFFFF', textDecorationLine: 'underline' }}>{login ? 'Create an account' : 'Log in'}</Text>
-        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 4, marginTop: 18 }}>
+          <Txt v="small" color="rgba(255,255,255,0.66)">{login ? 'New to SomaWay?' : 'Already have an account?'}</Txt>
+          <Underlined v="small" color="#FFFFFF" onPress={onToggle}>{login ? 'Create an account' : 'Log in'}</Underlined>
+        </View>
       </View>
     </Deep>
   );
@@ -354,7 +353,6 @@ const PV: [string, string][] = [
   ['Just a guide', "The forecast helps you plan. It isn't medical advice. If you're struggling, talk to someone you trust or a campus counsellor."],
 ];
 export function PrivacyStage({ onBack, onAgree }: { onBack: () => void; onAgree: () => void }) {
-  const u = { color: '#FFFFFF', textDecorationLine: 'underline' as const };
   return (
     <Deep top={<TopBar onBack={onBack} />} footer={<Pill label="I agree" onPress={onAgree} />}>
       <View style={{ paddingHorizontal: 20 }}>
@@ -366,10 +364,12 @@ export function PrivacyStage({ onBack, onAgree }: { onBack: () => void; onAgree:
             <Txt v="lead" style={{ marginTop: 6 }}>{p}</Txt>
           </View>
         ))}
-        {/* TODO(onboarding-v7): link these once the Terms and Privacy pages exist */}
-        <Text style={{ fontFamily: F.body, fontSize: 12.5, lineHeight: 19, color: 'rgba(255,255,255,0.66)', marginTop: 22 }}>
-          By continuing, you agree to our <Text style={u}>Terms of Service</Text> and <Text style={u}>Privacy Policy</Text>.
-        </Text>
+        {/* TODO(onboarding-v7): link Terms of Service once that page exists */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 22 }}>
+          <Txt v="small" color="rgba(255,255,255,0.66)" style={{ marginRight: 4 }}>By continuing, you agree to our Terms of Service and</Txt>
+          <Underlined v="small" color="#FFFFFF" role="link" onPress={() => router.push('/privacy')}>Privacy Policy</Underlined>
+          <Txt v="small" color="rgba(255,255,255,0.66)">.</Txt>
+        </View>
       </View>
     </Deep>
   );

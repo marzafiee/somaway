@@ -8,10 +8,11 @@ import { RemindRow } from '../../src/ui/remind';
 import { RemindHint, RemRow, TimeChip } from '../../src/ui/remtime';
 import { remNow } from '../../src/logic/reminders';
 import { tipGo } from '../../src/ui/tips';
+import { hasArt, LearnArt } from '../../src/ui/learnArt';
+import { DEMO_SET, savedBlocked } from '../../src/ui/notif';
 import { ARTS, tipView } from '../../src/logic/content';
-import { useStore } from '../../src/store';
+import { setLearnRem, useStore } from '../../src/store';
 import { askPermission } from '../../src/notify';
-import { localIso, dObj, tkey } from '../../src/logic/dates';
 
 const ABOUT: [string, string][] = [
   ['Your week becomes weather.', 'Shifts count the most, then deadlines, then activities. Classes add busy hours. Clear, Cloudy, Stormy or Clearing.'],
@@ -34,17 +35,14 @@ export default function Learn() {
   const sleep = a?.id === 'sleep', name = sleep ? 'Lights-out reminder' : 'Reminder';
   const [time, setTime] = useState(sleep ? '10:30 PM' : '12:00 PM'), [done, setDone] = useState(false);
   const steps = a ? a.tips : t ? t.steps : ABOUT;
+  const pic = a ? a.id : t ? t.id : 'about', head = hasArt(pic) || !!a || !!t;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
+  // Learn reminders live in your state, so reschedule() puts them back after a log out or a phone restart
   const remind = async (time: string) => {
-    if (!time) return;
-    const ok = await askPermission(); if (!ok) { toast('Turn on notifications in your phone settings'); return; }
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const N = require('expo-notifications'); const k = tkey(time) ?? 1350, d = dObj(localIso()), w = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Math.floor(k / 60), k % 60);
-      if (w.getTime() < Date.now()) w.setDate(w.getDate() + 1);
-      await N.scheduleNotificationAsync({ content: { title: a?.id === 'sleep' ? 'Lights out soon' : a?.t || 'SomaWay', body: a?.id === 'sleep' ? 'A good night before a full day helps more than late prep.' : a?.tips[0][0] || '' }, trigger: { type: N.SchedulableTriggerInputTypes?.DATE ?? 'date', date: w, channelId: 'default' } });
-      toast(`We'll remind you at ${time}`);
-    } catch { toast("Couldn't set the reminder"); }
+    if (!time || !a) return;
+    const ok = s.demo || (await askPermission());
+    setLearnRem(a.id, time);
+    toast(s.demo ? DEMO_SET : ok ? `We'll remind you at ${time}` : savedBlocked(time));
   };
   return (
     <Screen footer={a ? (done ? <Btn label="Done" onPress={close} /> : <Btn label={`Remind me at ${time}`} icon="bell" onPress={() => remind(time).then(() => setDone(true))} />) : t ? <Btn label={t.btn} arrow onPress={() => tipGo(t, true)} /> : undefined}>
@@ -53,14 +51,14 @@ export default function Learn() {
         <Txt v="med" style={{ flex: 1, textAlign: 'center' }}>{a ? 'Learn' : t ? 'Try it' : 'How SomaWay works'}</Txt>
         <View style={{ width: 48 }} />
       </View>
-      {t ? (
+      {hasArt(pic) ? <LearnArt id={pic} radius={24} style={{ marginTop: 8 }} /> : t ? (
         <View style={{ height: 150, borderRadius: 24, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
           <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}><Icon name={t.ic} size={46} color={C.onPrimary} /></View>
         </View>
       ) : a ? (
         <View style={{ height: 170, borderRadius: 24, backgroundColor: a.c, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}><Icon name={a.ic} size={72} color="#14224F" /></View>
       ) : null}
-      <Txt v="kicker" style={{ marginTop: a || t ? 18 : 4 }}>{a ? a.r : t ? 'Try it · 1 min' : '1 min read'}</Txt>
+      <Txt v="kicker" style={{ marginTop: head ? 18 : 4 }}>{a ? a.r : t ? 'Try it · 1 min' : '1 min read'}</Txt>
       <Txt v="h1" style={{ marginTop: 6 }}>{a ? a.t : t ? t.t : 'How SomaWay works'}</Txt>
       {a ? <Txt v="lead" style={{ marginTop: 10 }}>{a.intro(s)}</Txt> : t?.intro ? <Txt v="lead" style={{ marginTop: 10 }}>{t.intro}</Txt> : null}
       <View style={{ marginTop: 14, gap: 16 }}>

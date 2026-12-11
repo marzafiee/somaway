@@ -19,6 +19,10 @@ export function defaults(): State {
     avatar: null, aic: 'sunny',
     // feat/buddy
     tourDone: false, tourAsked: false, bodySeen: false, buddy: true, tipRem: {}, tipNo: {},
+    // Google sign-in (#16) and Google Calendar (#17)
+    google: null, gcal: null,
+    // Learn reminders (#18)
+    learnRem: {},
   };
 }
 

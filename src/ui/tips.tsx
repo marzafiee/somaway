@@ -8,12 +8,13 @@ import { Btn, Chip, Chips, Row, Sec, Sheet, Sq, TimeSheet, Toggle, Txt, toast } 
 import { HScroll } from './parts';
 import { Icon } from './icons';
 import { BuddyMini } from './buddy';
+import { hasArt, LearnArt, LearnThumb } from './learnArt';
 import { openTab, startTour, TourSpot, type TabK } from './tour';
 import { TipTimeChip } from './remtime';
 import { askPermission } from '../notify';
+import { DEMO_SET, savedBlocked } from './notif';
 import { learnRow, nfmMsg, nfmToggle, NOT_FOR_ME, remOpts, tipRemNote, todayTip, type TipV, type TodayTip } from '../logic/content';
 import { clearTipRem, setBuddy, setTipNo, setTipRem, useStore } from '../store';
-import { dObj } from '../logic/dates';
 import type { State } from '../logic/types';
 
 /** Do what a tip's button says. page: called from its Try it page, which closes first. */
@@ -24,31 +25,24 @@ export function tipGo(t: TipV, page = false) {
   if (page) router.replace(t.go as never); else router.push(t.go as never);
 }
 
-/** One quiet notification at the day and minute given. Only she sees it. */
-export async function remindAt(iso: string, min: number, title: string, body: string) {
-  const ok = await askPermission();
-  if (!ok) { toast('Turn on notifications in your phone settings'); return false; }
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const N = require('expo-notifications'), d = dObj(iso), w = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Math.floor(min / 60), min % 60);
-    if (w.getTime() > Date.now()) await N.scheduleNotificationAsync({ content: { title, body }, trigger: { type: N.SchedulableTriggerInputTypes?.DATE ?? 'date', date: w, channelId: 'default' } });
-    return true;
-  } catch { toast("Couldn't set the reminder"); return false; }
-}
-
 /* ---------- Picked for your week ---------- */
+// The picture on top fills the card inside its 1px border (2:1), and its top corners follow the card's
+const CARD_W = 168, PIC_W = CARD_W - 2, PIC_R = { borderTopLeftRadius: 17, borderTopRightRadius: 17 };
 function TipCard({ s, t, n, of }: { s: State; t: TipV; n: number; of: number }) {
-  const L = colorsFor(s.pal, false);
+  const L = colorsFor(s.pal, false), pic = hasArt(t.id);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Tip ${n} of ${of}: ${t.t}`} onPress={() => router.push(`/learn/${t.id}` as never)}
-      style={({ pressed }: { pressed: boolean }) => ({ width: 168, minHeight: 132, borderRadius: 18, padding: 14, gap: 6, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(102,86,174,0.10)', opacity: pressed ? 0.85 : 1,
+      style={({ pressed }: { pressed: boolean }) => ({ width: CARD_W, minHeight: 132, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(102,86,174,0.10)', opacity: pressed ? 0.85 : 1,
         shadowColor: '#2B3868', shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 3 })}>
-      <Txt v="small" color="#5F6470" style={{ fontSize: 12, fontFamily: F.med }}>Tip {n} of {of}</Txt>
-      <Txt v="med" color="#181818" style={{ fontSize: 15.5, lineHeight: 19.5, fontFamily: F.med }} numberOfLines={3}>{t.t}</Txt>
-      <View style={{ flex: 1 }} />
-      <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 100, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: L.primary }}>
-        <Txt v="small" color={L.onPrimary} style={{ fontSize: 12.5, lineHeight: 15, fontFamily: F.med }}>Show me</Txt>
-        <Icon name="arrow" size={13} color={L.onPrimary} />
+      {pic ? <LearnArt id={t.id} width={PIC_W} inButton style={PIC_R} /> : null}
+      <View style={{ flex: 1, padding: 14, paddingTop: pic ? 10 : 14, gap: 6 }}>
+        <Txt v="small" color="#5F6470" style={{ fontSize: 12, fontFamily: F.med }}>Tip {n} of {of}</Txt>
+        <Txt v="med" color="#181818" style={{ fontSize: 15.5, lineHeight: 19.5, fontFamily: F.med }} numberOfLines={3}>{t.t}</Txt>
+        <View style={{ flex: 1 }} />
+        <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 100, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: L.primary }}>
+          <Txt v="small" color={L.onPrimary} style={{ fontSize: 12.5, lineHeight: 15, fontFamily: F.med }}>Show me</Txt>
+          <Icon name="arrow" size={13} color={L.onPrimary} />
+        </View>
       </View>
     </Pressable>
   );
@@ -61,10 +55,10 @@ export function PickedRow({ s }: { s: State }) {
       <Sec title="Picked for your week" style={{ marginTop: 0 }}>
         <HScroll>
           {row.map((p) => p.k === 'tip' ? <TipCard key={p.tip.id} s={s} t={p.tip} n={p.n} of={p.of} /> : (
-            <Pressable key={p.art.id} accessibilityRole="button" onPress={() => router.push(`/learn/${p.art.id}` as never)}
-              style={({ pressed }: { pressed: boolean }) => ({ width: 168, minHeight: 132, borderRadius: 18, padding: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, opacity: pressed ? 0.85 : 1, justifyContent: 'space-between' })}>
-              <Sq icon={p.art.ic} bg={p.art.c} color="#14224F" size={36} />
-              <View style={{ marginTop: 10 }}><Txt v="med" style={{ fontSize: 14.5 }} numberOfLines={3}>{p.art.t}</Txt><Txt v="small" style={{ marginTop: 3 }}>{p.art.r}</Txt></View>
+            <Pressable key={p.art.id} accessibilityRole="button" accessibilityLabel={`${p.art.t}, ${p.art.r}`} onPress={() => router.push(`/learn/${p.art.id}` as never)}
+              style={({ pressed }: { pressed: boolean }) => ({ width: CARD_W, minHeight: 132, borderRadius: 18, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, opacity: pressed ? 0.85 : 1 })}>
+              {hasArt(p.art.id) ? <LearnArt id={p.art.id} width={PIC_W} inButton style={PIC_R} /> : <View style={{ padding: 14, paddingBottom: 0 }}><Sq icon={p.art.ic} bg={p.art.c} color="#14224F" size={36} /></View>}
+              <View style={{ padding: 14, paddingTop: 10 }}><Txt v="med" style={{ fontSize: 14.5 }} numberOfLines={3}>{p.art.t}</Txt><Txt v="small" style={{ marginTop: 3 }}>{p.art.r}</Txt></View>
             </Pressable>
           ))}
         </HScroll>
@@ -79,9 +73,11 @@ function RemindSheet({ s, tip, visible, onClose }: { s: State; tip: TodayTip; vi
   const C = useColors(), o = remOpts(tip);
   const [pick, setPick] = useState<string | null>(null), [own, setOwn] = useState(false);
   const set = async (t: string) => {
-    const n = tipRemNote(s, tip.k, t);
-    if (!n || !(await remindAt(n.iso, n.min, n.title, n.body))) return;
-    setTipRem(tip.k, t); onClose(); setPick(null); toast(`Reminder set for ${t}. Only you see it`);
+    // Tip reminders live in her state. reschedule() sets them, and replaces or cancels the old one when she moves or undoes it.
+    if (!tipRemNote(s, tip.k, t)) return;
+    const ok = s.demo || (await askPermission());
+    setTipRem(tip.k, t); onClose(); setPick(null);
+    toast(s.demo ? DEMO_SET : ok ? `Reminder set for ${t}. Only you see it` : savedBlocked(t));
   };
   const rowS = (on: boolean) => ({ flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.border, backgroundColor: C.surface, marginBottom: 8 });
   const dot = (on: boolean) => <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? C.primary : C.border, alignItems: 'center', justifyContent: 'center' }}>{on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.primary }} /> : null}</View>;
@@ -131,7 +127,7 @@ export function TryToday({ s, iso }: { s: State; iso: string }) {
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, marginTop: 12, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.62)' }}>
-        <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><Icon name={tip.ic} size={19} color={L.primary} /></View>
+        {hasArt(tip.kind) ? <LearnThumb id={tip.kind} size={36} /> : <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}><Icon name={tip.ic} size={19} color={L.primary} /></View>}
         <View style={{ flex: 1 }}>
           <Txt v="med" color="#181818" style={{ fontSize: 14.5, fontFamily: F.med }}>{tip.t}</Txt>
           {done ? (
