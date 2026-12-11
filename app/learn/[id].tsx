@@ -14,7 +14,7 @@ import { setLearnRem, useStore } from '../../src/store';
 import { askPermission } from '../../src/notify';
 import { localIso } from '../../src/logic/dates';
 import { remNow } from '../../src/logic/reminders';
-import { learnRemAt } from '../../src/logic/schedule';
+import { learnRemAt, learnRemFor } from '../../src/logic/schedule';
 
 const ABOUT: [string, string][] = [
   ['Your week becomes weather.', 'Shifts count the most, then deadlines, then activities. Classes add busy hours. Clear, Cloudy, Stormy or Clearing.'],
@@ -29,7 +29,7 @@ export default function Learn() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const a = ARTS.find((x) => x.id === id), t = a ? null : tipView(s, id || '');
   const sleep = a?.id === 'sleep', name = sleep ? 'Lights-out reminder' : 'Reminder';
-  const [time, setTime] = useState(sleep ? '10:30 PM' : '12:00 PM'), [done, setDone] = useState(false);
+  const [time, setTime] = useState(sleep ? '10:30 PM' : '12:00 PM');
   const steps = a ? a.tips : t ? t.steps : ABOUT;
   const pic = a ? a.id : t ? t.id : 'about', head = hasArt(pic) || !!a || !!t;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
@@ -39,12 +39,11 @@ export default function Learn() {
     const ok = s.demo || (await askPermission());
     setLearnRem(a.id, time);
     toast(s.demo ? DEMO_SET : ok ? `We'll remind you at ${time}` : savedBlocked(time));
-    setDone(true);
   };
-  // once it is set, the chip moves the saved reminder. Before that it only picks the time.
-  const now = remNow(s), saved = a && done ? s.learnRem?.[a.id] : undefined, when = saved ?? learnRemAt(time, now);
+  // a reminder you set here that is still ahead: the chip moves it. Before that, the chip only picks the time.
+  const now = remNow(s), saved = a ? learnRemFor(s, a.id, now) : null, day = saved ? localIso(saved.date) : learnRemAt(time, now)?.iso;
   return (
-    <Screen footer={a ? (done ? <Btn label="Done" onPress={close} /> : <Btn label={`Remind me at ${time}`} icon="bell" onPress={() => remind(time)} />) : t ? <Btn label={t.btn} arrow onPress={() => tipGo(t, true)} /> : undefined}>
+    <Screen footer={a ? (saved ? <Btn label="Done" onPress={close} /> : <Btn label={`Remind me at ${time}`} icon="bell" onPress={() => remind(time)} />) : t ? <Btn label={t.btn} arrow onPress={() => tipGo(t, true)} /> : undefined}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, marginHorizontal: -6 }}>
         <View style={{ width: 48 }}><Round icon="x" label="Close" onPress={close} /></View>
         <Txt v="med" style={{ flex: 1, textAlign: 'center' }}>{a ? 'Learn' : t ? 'Try it' : 'How SomaWay works'}</Txt>
@@ -73,7 +72,7 @@ export default function Learn() {
         <View style={{ marginTop: 22 }}>
           <RemindHint s={s} />
           <RemRow sq={<Sq icon="bell" />} title={name} sub={saved ? 'Set. Only you see it.' : 'One quiet notification. Only you see it.'}
-            lead={when?.iso === localIso(now) ? 'Today at' : 'Tomorrow at'}
+            lead={day === localIso(now) ? 'Today at' : 'Tomorrow at'}
             chip={saved ? <LearnTimeChip s={s} id={a.id} time={saved.time} what={name} />
               : <TimeChip time={time} what={name} pick={learnPick(a.id, name)} onChange={setTime} />} />
         </View>

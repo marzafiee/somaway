@@ -53,6 +53,10 @@ export function learnRems(s: State, now: Date): LearnRemRow[] {
   }
   return out.sort((x, y) => x.date.getTime() - y.date.getTime());
 }
+/** This article's Learn reminder, if it is still ahead. The same rule as learnRems(). */
+export function learnRemFor(s: State, id: string, now: Date): LearnRemRow | null {
+  return learnRems(s, now).find((r) => r.id === id) ?? null;
+}
 
 /** SomaWay 1.1 set Learn reminders on the phone with no id. The article one was for, from its words. */
 export function oldLearnId(title: string | null, body: string | null): string | null {
