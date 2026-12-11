@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { F, useColors } from '../src/theme';
-import { Btn, Card, Chips, Field, Header, OwnChip, PickRow, Row, Screen, TimeSheet, Txt, toast } from '../src/ui/kit';
+import { Btn, Card, Chips, Field, Header, OwnChip, PickRow, Row, Screen, TimeSheet, Txt, Underlined, toast } from '../src/ui/kit';
 import { WhichDay } from '../src/ui/pastday';
 import { EnergyPick } from '../src/ui/parts';
 import { Icon } from '../src/ui/icons';
@@ -127,9 +127,10 @@ function CheckinForm({ day }: { day?: string }) {
               <Icon name="plus" size={16} color={C.text} /><Txt v="med" style={{ fontSize: 14.5 }}>Add a nap</Txt>
             </Pressable>
           )}
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 12 }}>
-            Your goal: {fmtH(s.sleepGoal)} a day, naps included. <Txt v="small" color={C.text} style={{ textDecorationLine: 'underline' }} onPress={() => router.push('/settings')}>Change</Txt>
-          </Txt>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 4, marginTop: 12 }}>
+            <Txt v="small" style={{ textAlign: 'center' }}>Your goal: {fmtH(s.sleepGoal)} a day, naps included.</Txt>
+            <Underlined v="small" color={C.text} label="Change your sleep goal" onPress={() => router.push('/settings')}>Change</Underlined>
+          </View>
           <View style={{ height: 1, backgroundColor: C.border, marginVertical: 14 }} />
           <Txt v="body" color={C.muted}>Did you wake up rested? <Txt v="small" style={{ fontSize: 14 }}>Optional</Txt></Txt>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}>

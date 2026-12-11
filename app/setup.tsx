@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Btn, Chip, Chips, Field, Header, Row, Screen, Toggle, Txt, toast } from '../src/ui/kit';
+import { Btn, Chip, Chips, Field, Header, Row, Screen, Toggle, Txt, Underlined, toast } from '../src/ui/kit';
 import { Icon } from '../src/ui/icons';
 import { TimeField, TimeHint, TimePicker, type TimePick } from '../src/ui/time';
 import { DAYS, fmtT, type Day } from '../src/logic/dates';
@@ -9,6 +9,7 @@ import { EN_PRE, ST_PRE } from '../src/logic/time';
 import { checkAbout, checkClasses, checkShifts, hasPlace, wp0, type ClsDraft, type WpDraft } from '../src/logic/setup';
 import { finishOnboarding, useStore } from '../src/store';
 import { askPermission } from '../src/notify';
+import { googleAvailable } from '../src/google';
 import { F, useColors } from '../src/theme';
 
 // Set up from the v7 prototype. The sleep set up can slot its steps into STEPS later.
@@ -77,9 +78,7 @@ export default function Setup() {
     <Txt v="lead" style={{ marginTop: 8, marginBottom: 20 }}>{lead}</Txt>
   </>;
   const quiet = (label: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ alignSelf: 'center', marginTop: 14, paddingVertical: 2 }}>
-      <Text style={{ fontFamily: F.med, fontSize: 13, color: C.muted, textDecorationLine: 'underline' }}>{label}</Text>
-    </Pressable>
+    <Underlined size={13} color={C.muted} align="center" style={{ marginTop: 14 }} onPress={onPress}>{label}</Underlined>
   );
   const card = (children: React.ReactNode, key?: number) => <View key={key} style={{ borderWidth: 1, borderColor: C.border, borderRadius: 18, paddingTop: 12, paddingHorizontal: 12, marginBottom: 12 }}>{children}</View>;
 
@@ -130,6 +129,8 @@ export default function Setup() {
       {range(cls.start, cls.end, 'First class', 'Last class ends', open)}
       <TimeHint a={cls.start} b={cls.end} noun="of classes a day" />
       <Txt v="small" style={{ marginHorizontal: 4 }}>Different times each day? Pick a usual day. You can change this later in Settings.</Txt>
+      {googleAvailable() ? <Row icon="cal" title={s.gcal ? 'Google Calendar is connected' : 'Connect Google Calendar'} sub={s.gcal ? 'Pick calendars any time in Settings' : 'Bring in classes, shifts and deadlines you already have there'}
+        onPress={() => router.push('/calendar')} style={{ marginTop: 16 }} /> : null}
     </>;
     foot = <><Btn label="Continue" arrow onPress={classes} />{quiet('Skip for now', noClasses)}</>;
   } else {

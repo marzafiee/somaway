@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { Image, Pressable, View, useWindowDimensions } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useColors } from '../src/theme';
-import { Btn, Card, Chip, Chips, Field, Header, PickRow, Row, Screen, Sec, Seg, Sheet, TimeSheet, Txt, toast } from '../src/ui/kit';
+import { Btn, Card, Chip, Chips, Field, Header, PickRow, Row, Screen, Sec, Seg, Sheet, TimeSheet, Txt, Underlined, toast } from '../src/ui/kit';
 import { Initials } from '../src/ui/parts';
 import { Icon } from '../src/ui/icons';
 import { BuddyArt, MyAvatar, usePal } from '../src/ui/buddies';
 import { artBg, avColors, avIs, AV_ART, aicName, cleanUname, initialOf, inkOn, suggestUname } from '../src/logic/profile';
+import { usesGooglePhoto } from '../src/logic/google';
 import { DAYS, durM, fmtH, type Day } from '../src/logic/dates';
 import { initials } from '../src/logic/ask';
 import { deleteSup, newSupId, saveSup, setAvatar, update, useStore } from '../src/store';
@@ -37,9 +38,7 @@ export default function Profile() {
             <Icon name="cam" size={16} color={C.onPrimary} />
           </View>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => setPick(true)} hitSlop={8} style={{ marginTop: 10 }}>
-          <Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>{s.avatar ? 'Change photo' : 'Add a photo'}</Txt>
-        </Pressable>
+        <Underlined size={13.5} align="center" style={{ marginTop: 10 }} onPress={() => setPick(true)}>{s.avatar ? 'Change photo' : 'Add a photo'}</Underlined>
       </View>
       <Sec title="About you">
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -48,6 +47,7 @@ export default function Profile() {
         </View>
         <Field label="Username" value={s.username} onChange={(t) => set('username', t)} prefix="@" placeholder={suggestUname(s) || 'yourname'} maxLength={24} />
         <Txt v="small" style={{ marginTop: -8, marginBottom: 14 }}>Friends find you with this. Letters, numbers, dots and underscores.</Txt>
+        <Row icon="qr" title="My code" sub="Friends scan it to add you" onPress={() => router.push('/code')} />
         <Field label="School" opt value={s.school} onChange={(t) => set('school', t)} placeholder="Your school or university" />
       </Sec>
       <WorkplacesSec />
@@ -90,6 +90,7 @@ export default function Profile() {
 function PhotoSheet({ s, visible, onClose }: { s: State; visible: boolean; onClose: () => void }) {
   const C = useColors(), v = usePal().pv, a = s.avatar, ini = initialOf(s.name), { width } = useWindowDimensions();
   const D = Math.floor((Math.min(width, 520) - 40 - 30) / 6), inner = D - 11;
+  const gp = s.google && !usesGooglePhoto(s) ? s.google.photo : '';
   const photo = async (cam: boolean) => {
     try {
       if (cam) { const p = await ImagePicker.requestCameraPermissionsAsync(); if (!p.granted) { toast('Camera is off for SomaWay. You can pick a photo instead.'); return; } }
@@ -116,6 +117,8 @@ function PhotoSheet({ s, visible, onClose }: { s: State; visible: boolean; onClo
       <View style={{ alignItems: 'center', marginBottom: 16 }}><MyAvatar size={84} /></View>
       <Row icon="cam" title="Take a photo" sub="Opens your front camera" chev={false} onPress={() => photo(true)} />
       <Row icon="grid" title="Choose from your photos" sub="Friends see it next to your moments" chev={false} onPress={() => photo(false)} />
+      {gp ? <Row sq={<Image source={{ uri: gp }} accessibilityIgnoresInvertColors style={{ width: 40, height: 40, borderRadius: 11 }} />} title="Use your Google photo" sub={s.google?.email} chev={false}
+        onPress={() => { setAvatar({ k: 'photo', uri: gp }); onClose(); toast('Photo updated'); }} /> : null}
       <Txt v="kicker" style={{ fontSize: 15, marginTop: 10, marginBottom: 8 }}>Or pick a buddy</Txt>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {AV_ART.map((id) => opt('a' + id, { k: 'art', id }, aicName(id), <BuddyArt id={id} size={inner} bg={artBg(id, v)} />))}

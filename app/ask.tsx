@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Linking, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { F, useColors } from '../src/theme';
-import { Btn, Card, Chip, Chips, Field, GradBox, Header, Row, Screen, Sheet, Sq, TCard, Toggle, Txt, toast } from '../src/ui/kit';
+import { Btn, Card, Chip, Chips, Field, GradBox, Header, Row, Screen, Sheet, Sq, TCard, Toggle, Txt, Underlined, toast } from '../src/ui/kit';
 import { Initials } from '../src/ui/parts';
 import { Icon } from '../src/ui/icons';
 import { dMid, FULL, wdOf } from '../src/logic/dates';
@@ -47,7 +47,7 @@ export default function Ask() {
   };
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
   const nm = sup ? sup.name : 'your supervisor', Nm = sup ? sup.name : 'Your supervisor';
-  const link = (label: string, onPress: () => void) => <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ alignSelf: 'center', marginTop: 18 }}><Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>{label}</Txt></Pressable>;
+  const link = (label: string, onPress: () => void) => <Underlined size={13.5} align="center" style={{ marginTop: 18 }} onPress={onPress}>{label}</Underlined>;
   const tog = (ic: string, t: string, sub: string, on: boolean, set: (v: boolean) => void) => (
     <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, padding: 14 }}>
       <Sq icon={ic} /><View style={{ flex: 1 }}><Txt v="med">{t}</Txt><Txt v="small" style={{ marginTop: 2 }}>{sub}</Txt></View>
@@ -110,7 +110,7 @@ export default function Ask() {
       <Card onPress={() => setPickTo(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, padding: 14 }}>
         <Initials text={sup ? initials(sup.name) : '?'} />
         <View style={{ flex: 1 }}><Txt v="med">To: {sup ? sup.name : 'Pick someone'}</Txt>{sup ? <Txt v="small">{sup.role}{sup.place ? `, ${sup.place}` : ''}</Txt> : null}</View>
-        <Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>Change</Txt>
+        <Underlined size={13.5}>Change</Underlined>
       </Card>
       {kind === 'request' ? <>
         <Txt v="sec" style={{ marginTop: 22, marginBottom: 10 }}>What would help?</Txt>
@@ -135,7 +135,7 @@ export default function Ask() {
       <GradBox g={C.hero} style={{ borderRadius: 22, padding: 20, marginTop: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Txt v="small" color={C.heroMuted} style={{ flex: 1, fontSize: 12 }}>Message preview</Txt>
-          {custom != null ? <Pressable accessibilityRole="button" onPress={() => setCustom(null)} hitSlop={8}><Txt v="small" color="#FFFFFF" style={{ fontSize: 12, textDecorationLine: 'underline' }}>Undo my edits</Txt></Pressable>
+          {custom != null ? <Underlined v="small" size={12} color="#FFFFFF" onPress={() => setCustom(null)}>Undo my edits</Underlined>
             : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon name="edit" size={14} color={C.heroMuted} /><Txt v="small" color={C.heroMuted} style={{ fontSize: 12 }}>Tap to edit</Txt></View>}
         </View>
         <TextInput value={msg} onChangeText={setCustom} multiline accessibilityLabel="Message" style={{ minHeight: 140, marginTop: 10, fontFamily: F.body, fontSize: 17, lineHeight: 24, color: '#FFFFFF', textAlignVertical: 'top', padding: 0 }} />

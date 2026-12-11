@@ -1,6 +1,6 @@
 // Time picker rules from the v7 prototype: reading typed times, guessing AM or PM,
 // and the short hints under a start and end time. Pure, so it can be tested.
-import { DAYS, durM, fmtH, fmtR, pad, tkey, type Day } from './dates';
+import { DAYS, durM, fmtH, fmtR, fromKey, pad, tkey, type Day } from './dates';
 
 export type AP = 'AM' | 'PM';
 export interface TParts { h: number | null; m: number | null; ap: AP | null }
@@ -49,6 +49,26 @@ export function tpRead(th: string, tm: string, ap: AP | null, pair?: string | nu
   if (m > 59) return { err: 'Minutes go from 00 to 59' };
   if (h === 0) { h = 12; a = 'AM'; } else if (h > 12) { h -= 12; a = 'PM'; }
   return { h, m, ap: a || tpGuess(h, m, pair) };
+}
+
+/**
+ * Where a touch on the clock dial lands. x and y are measured from the centre, r is how far out the numbers sit.
+ * Hours give 1 to 12. Minutes: a tap on a number gives that number (5 minute steps),
+ * a drag (exact) or a tap between the numbers gives the exact minute. null for the middle of the dial.
+ */
+export function dialPick(x: number, y: number, mode: 'h' | 'm', exact: boolean, r: number): number | null {
+  if (Math.hypot(x, y) < 28) return null;
+  let a = (Math.atan2(x, -y) * 180) / Math.PI; if (a < 0) a += 360;
+  const i = Math.round(a / 30) % 12;
+  if (mode === 'h') return i || 12;
+  const t = (i * Math.PI) / 6;
+  return !exact && Math.hypot(x - r * Math.sin(t), y + r * Math.cos(t)) <= 22 ? i * 5 : Math.round(a / 6) % 60;
+}
+
+/** The "In 5 min" quick time: n minutes after d, like "4:35 PM". null when that falls after midnight. */
+export function soonT(d: Date, n = 5): string | null {
+  const k = d.getHours() * 60 + d.getMinutes() + n;
+  return k < 1440 ? fromKey(k) : null;
 }
 
 /** Typed hour digits that already settle AM or PM: 0 is AM, 13 to 23 are PM */

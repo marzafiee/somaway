@@ -5,6 +5,7 @@ import { F, useColors } from '../../src/theme';
 import { Btn, Round, Screen, TimeSheet, Txt, toast } from '../../src/ui/kit';
 import { Icon } from '../../src/ui/icons';
 import { tipGo } from '../../src/ui/tips';
+import { hasArt, LearnArt } from '../../src/ui/learnArt';
 import { ARTS, tipView } from '../../src/logic/content';
 import { setLearnRem, useStore } from '../../src/store';
 import { askPermission } from '../../src/notify';
@@ -24,6 +25,7 @@ export default function Learn() {
   const [tp, setTp] = useState(false);
   const a = ARTS.find((x) => x.id === id), t = a ? null : tipView(s, id || '');
   const steps = a ? a.tips : t ? t.steps : ABOUT;
+  const pic = a ? a.id : t ? t.id : 'about', head = hasArt(pic) || !!a || !!t;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
   // Learn reminders live in your state, so reschedule() puts them back after a log out or a phone restart
   const remind = async (time: string) => {
@@ -39,14 +41,14 @@ export default function Learn() {
         <Txt v="med" style={{ flex: 1, textAlign: 'center' }}>{a ? 'Learn' : t ? 'Try it' : 'How SomaWay works'}</Txt>
         <View style={{ width: 48 }} />
       </View>
-      {t ? (
+      {hasArt(pic) ? <LearnArt id={pic} radius={24} style={{ marginTop: 8 }} /> : t ? (
         <View style={{ height: 150, borderRadius: 24, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
           <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}><Icon name={t.ic} size={46} color={C.onPrimary} /></View>
         </View>
       ) : a ? (
         <View style={{ height: 170, borderRadius: 24, backgroundColor: a.c, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}><Icon name={a.ic} size={72} color="#14224F" /></View>
       ) : null}
-      <Txt v="kicker" style={{ marginTop: a || t ? 18 : 4 }}>{a ? a.r : t ? 'Try it · 1 min' : '1 min read'}</Txt>
+      <Txt v="kicker" style={{ marginTop: head ? 18 : 4 }}>{a ? a.r : t ? 'Try it · 1 min' : '1 min read'}</Txt>
       <Txt v="h1" style={{ marginTop: 6 }}>{a ? a.t : t ? t.t : 'How SomaWay works'}</Txt>
       {a ? <Txt v="lead" style={{ marginTop: 10 }}>{a.intro(s)}</Txt> : t?.intro ? <Txt v="lead" style={{ marginTop: 10 }}>{t.intro}</Txt> : null}
       <View style={{ marginTop: 14, gap: 16 }}>

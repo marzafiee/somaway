@@ -62,7 +62,16 @@
         "expo-image-picker",
         {
           "photosPermission": "SomaWay uses your photos only when you choose one for your profile picture or a moment you want to share.",
-          "cameraPermission": "SomaWay uses the camera only when you take a photo for your profile picture or a moment you want to share."
+          "cameraPermission": "SomaWay uses the camera only when you take a photo for your profile picture or a moment, or scan a friend's code.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SomaWay uses the camera only when you take a photo for your profile picture or a moment, or scan a friend's code.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       "expo-font"
