@@ -1,6 +1,5 @@
 // Phone contacts for "People you may know" on the Friends tab.
 // Read on the phone only when the Friends tab is open. Never saved or sent anywhere.
-import { Linking, Platform, Share } from 'react-native';
 import * as Contacts from 'expo-contacts/legacy';
 
 export interface Person { id: string; n: string; phone?: string }
@@ -40,13 +39,4 @@ export async function loadPeople(): Promise<Person[]> {
   } catch {
     return [];
   }
-}
-
-/** Opens a text to them with the invite, or the share sheet if there's no number */
-export function invitePerson(p: Person, message: string) {
-  invited.add(p.id);
-  const share = () => Share.share({ message }).catch(() => {});
-  if (!p.phone) return share();
-  const to = p.phone.replace(/[^\d+]/g, '');
-  return Linking.openURL(`sms:${to}${Platform.OS === 'ios' ? '&' : '?'}body=${encodeURIComponent(message)}`).catch(share);
 }
