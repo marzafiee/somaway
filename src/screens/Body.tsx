@@ -13,6 +13,7 @@ import { bodyMon, bodyOf, ciDays, commonTags, lwk, noticed, SOON, story, tiles, 
 import { demoState } from '../logic/state';
 import { nvNote, nvSet } from '../store';
 import { TourSpot } from '../ui/tour';
+import { LearnThumb } from '../ui/learnArt';
 import type { State } from '../logic/types';
 
 /** Efua's demo week: drawn faded behind sections that need more check-ins, so she can see what is coming */
@@ -149,7 +150,7 @@ export default function Body({ s, onMenu }: { s: State; onMenu: () => void }) {
   /** In the first week each section has a title, and waits with a faded sample until it has enough days */
   const part = (k: keyof typeof UNLOCK, real: React.ReactNode, demo: () => React.ReactNode, titled = true) =>
     open(k) ? (titled ? <Sec title={SOON[k][0]}>{real}</Sec> : <View style={{ marginTop: 12 }}>{real}</View>) : <Sec title={SOON[k][0]}><Soon k={k} n={n} sample={demo()} /></Sec>;
-  const learn = <Row style={{ marginTop: 18 }} sq={<Sq icon="pulse" bg="#FBE0DD" color="#14224F" size={40} />} title="Signs you're running on empty" sub="Learn · 3 min read" onPress={() => router.push('/learn/empty')} />;
+  const learn = <Row style={{ marginTop: 18 }} sq={<LearnThumb id="empty" inButton />} title="Signs you're running on empty" sub="Learn · 3 min read" onPress={() => router.push('/learn/empty')} />;
   const foot = <Txt v="small" style={{ marginTop: 10, textAlign: 'center' }}>Based on what you logged. SomaWay is not medical advice.</Txt>;
   const thisWeek = showNow && nowRows.some((x) => x.en != null) ? <View style={{ marginTop: 12 }}><Card style={{ padding: 14 }}><Txt v="kicker" style={{ marginBottom: 10 }}>This week so far</Txt><EnergyRow today={ti} rows={nowRows} /></Card></View> : null;
   const head = (

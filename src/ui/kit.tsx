@@ -1,24 +1,26 @@
 // Building blocks used on every screen.
 import React, { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { F, gradProps, useColors, type Colors, type Grad } from '../theme';
+import { F, fitLine, gradProps, minLine, UNDERLINE, useColors, type Colors, type Grad } from '../theme';
 import { Icon } from './icons';
 
 /* ---------- text ---------- */
 // v7 type: Fraunces 500 only for big page titles (h1). Everything else is Rubik.
+// Line heights fit each font's full height (see theme/type), and Txt raises any override that is too small.
 type TV = 'h1' | 'h2' | 'title' | 'sec' | 'body' | 'med' | 'small' | 'kicker' | 'lead' | 'big';
 /** Text colours for whatever surface the text sits on (a coloured card, a hero, a sheet) */
 export const Ink = createContext<{ text: string; muted: string; fill?: boolean } | null>(null);
-export function Txt({ v = 'body', style, children, color, numberOfLines, onPress }: { v?: TV; style?: StyleProp<TextStyle>; children?: React.ReactNode; color?: string; numberOfLines?: number; onPress?: () => void }) {
+/** The final style for a text variant: the colour of the surface it sits on, and a line height that never clips the font. */
+function useType(v: TV, color?: string, style?: StyleProp<TextStyle>): TextStyle {
   const C = useColors(), ink = useContext(Ink);
   const text = ink ? ink.text : C.text, muted = ink ? ink.muted : C.muted;
   const base: TextStyle = {
-    h1: { fontFamily: F.serif, fontSize: 36, lineHeight: 37, letterSpacing: -1.98, color: text },
-    big: { fontFamily: F.med, fontSize: 35, lineHeight: 37, letterSpacing: -1.75, color: text },
+    h1: { fontFamily: F.serif, fontSize: 36, lineHeight: 45, letterSpacing: -1.98, color: text },
+    big: { fontFamily: F.med, fontSize: 35, lineHeight: 42, letterSpacing: -1.75, color: text },
     h2: { fontFamily: F.med, fontSize: 25, lineHeight: 30, letterSpacing: -0.6, color: text },
     title: { fontFamily: F.med, fontSize: 21, lineHeight: 25, letterSpacing: -0.21, color: text },
     sec: { fontFamily: F.med, fontSize: 17, lineHeight: 22, letterSpacing: -0.17, color: text },
@@ -28,7 +30,39 @@ export function Txt({ v = 'body', style, children, color, numberOfLines, onPress
     kicker: { fontFamily: F.body, fontSize: 13.5, lineHeight: 18, color: muted },
     lead: { fontFamily: F.body, fontSize: 14, lineHeight: 21.7, color: muted },
   }[v];
-  return <Text onPress={onPress} numberOfLines={numberOfLines} style={[base, color ? { color } : null, style]}>{children}</Text>;
+  return fitLine({ ...base, ...(color ? { color } : null), ...StyleSheet.flatten(style) });
+}
+export function Txt({ v = 'body', style, children, color, numberOfLines, onPress }: { v?: TV; style?: StyleProp<TextStyle>; children?: React.ReactNode; color?: string; numberOfLines?: number; onPress?: () => void }) {
+  return <Text onPress={onPress} numberOfLines={numberOfLines} style={useType(v, color, style)}>{children}</Text>;
+}
+/**
+ * Underlined text, used for every text link. React Native has no underline offset, so the line is a bottom border
+ * with a small gap under the letters. Each word gets its own piece of line, so a link that wraps at large font sizes
+ * stays underlined on every line. The padding above matches the space below, so the text sits where plain text would.
+ */
+export function Underlined({ children, v = 'med', size, color, line = true, align, style, onPress, label, role = 'button' }: {
+  children: string; v?: TV; size?: number; color?: string;
+  /** false hides the line but keeps its space, so switching it on and off does not move anything */
+  line?: boolean; align?: 'flex-start' | 'center'; style?: StyleProp<ViewStyle>;
+  /** with onPress it becomes a button (or a link); label is what a screen reader says, the text by default */
+  onPress?: () => void; label?: string; role?: 'button' | 'link';
+}) {
+  const t = useType(v, color, size ? { fontSize: size } : undefined), { fontScale } = useWindowDimensions();
+  const fs = t.fontSize ?? 15, words = children.split(' ').filter(Boolean);
+  // a word space in Rubik is about a quarter of the font size; it scales with the system font size like the text
+  const space = Math.round(fs * 0.25 * fontScale);
+  const piece: ViewStyle = { paddingTop: UNDERLINE.gap + UNDERLINE.width, paddingBottom: UNDERLINE.gap, borderBottomWidth: UNDERLINE.width, borderBottomColor: line ? t.color : 'transparent' };
+  const text = (
+    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: align }, onPress ? null : style]}>
+      {words.map((w, i) => (
+        <View key={i} style={[piece, i < words.length - 1 ? { paddingRight: space } : null]}>
+          <Text style={[t, { lineHeight: minLine(fs, t.fontFamily) }]}>{w}</Text>
+        </View>
+      ))}
+    </View>
+  );
+  if (!onPress) return text;
+  return <Pressable accessibilityRole={role} accessibilityLabel={label || children} onPress={onPress} hitSlop={8} style={[{ maxWidth: '100%' }, align ? { alignSelf: align } : null, style]}>{text}</Pressable>;
 }
 
 /** A box filled with a v7 gradient. Bold themes add a soft glow, drawn with an SVG radial gradient. */

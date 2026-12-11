@@ -232,8 +232,8 @@ export function HomeBuddy({ tab, setTab }: { tab: TabK; setTab: (t: TabK) => voi
           <LinearGradient colors={[fade, C.tab]} locations={[0, 0.8]} style={{ flex: 1 }} />
         </View>
         {tip ? (
-          <View style={{ position: 'absolute', left: tx, width: bw, top: -96, height: 50, alignItems: 'center', justifyContent: 'flex-end' }}>
-            <Pressable accessibilityRole="text" accessibilityLiveRegion="polite" onPress={() => setTip(false)} style={{ backgroundColor: '#162540', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}>
+          <View pointerEvents="box-none" style={{ position: 'absolute', left: tx, width: bw, bottom: '100%', marginBottom: 46, alignItems: 'center' }}>
+            <Pressable accessibilityRole="text" accessibilityLabel={TIP[tab]} accessibilityLiveRegion="polite" onPress={() => setTip(false)} style={{ backgroundColor: '#162540', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}>
               <Txt v="body" color="#FFFFFF" style={{ fontSize: 13, lineHeight: 17.5, textAlign: 'center', fontFamily: F.body }}>{TIP[tab]}</Txt>
             </Pressable>
           </View>

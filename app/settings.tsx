@@ -1,8 +1,8 @@
 import React from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { router } from 'expo-router';
 import { PALETTES, useColors } from '../src/theme';
-import { Btn, Card, Header, Row, Screen, Seg, Txt, toast } from '../src/ui/kit';
+import { Btn, Card, Header, Row, Screen, Seg, Txt, Underlined, toast } from '../src/ui/kit';
 import { Avatar } from '../src/ui/parts';
 import { Icon } from '../src/ui/icons';
 import { AppIcon } from '../src/ui/buddies';
@@ -55,9 +55,7 @@ export default function Settings() {
       {see('eye', 'Friends see', 'Only what you add to each moment.', true)}
       {see('lock', 'Supervisors see', 'Only messages you send.')}
       {see('home', 'Your data', 'Stays on this phone. No account, no server.')}
-      <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} hitSlop={8} style={{ alignSelf: 'center', marginTop: 6 }}>
-        <Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>How we keep it private</Txt>
-      </Pressable>
+      <Underlined size={13.5} role="link" align="center" style={{ marginTop: 6 }} onPress={() => router.push('/privacy')}>How we keep it private</Underlined>
 
       {sec('Demo')}
       {s.demo ? (
