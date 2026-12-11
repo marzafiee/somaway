@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useColors } from '../../src/theme';
-import { Btn, Card, Chip, Header, Row, Screen, Sheet, Sq, TCard, Txt, toast } from '../../src/ui/kit';
+import { Btn, Card, Chip, Header, Row, Screen, Sheet, Sq, TCard, Txt, Underlined, toast } from '../../src/ui/kit';
 import { Icon } from '../../src/ui/icons';
 import { dayDiff, dLong, FULL, fmtDur, wdOf, wkOf } from '../../src/logic/dates';
 import { busyPct, fc, fcBase, focusMon, heavy, hours, reasons, timeline, todayIso, wkLabel } from '../../src/logic/forecast';
@@ -98,7 +98,7 @@ export default function Day() {
           <View style={{ flex: 1 }}>
             <Txt v="med">{x.t}</Txt>
             <Txt v="small" style={{ marginTop: 2 }}>{x.v}</Txt>
-            {x.undo ? <Pressable accessibilityRole="button" onPress={() => { fcUndo(iso); toast(`${day} is back to ${fcBase({ ...s, fcAdj: {} }, iso)}`); }}><Txt v="med" style={{ marginTop: 6, textDecorationLine: 'underline', fontSize: 13.5 }}>Undo change</Txt></Pressable> : null}
+            {x.undo ? <Underlined size={13.5} align="flex-start" style={{ marginTop: 6 }} onPress={() => { fcUndo(iso); toast(`${day} is back to ${fcBase({ ...s, fcAdj: {} }, iso)}`); }}>Undo change</Underlined> : null}
           </View>
         </View>
       ))}
