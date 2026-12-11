@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { loggedOut, logOutCopy, planLogOut, weekToKeep, weekToRestore } from '../session';
+import { finishesWithin, loggedOut, logOutCopy, planLogOut, weekToKeep, weekToRestore } from '../session';
 import { defaults } from '../state';
 import type { State } from '../types';
 
@@ -53,5 +53,22 @@ describe('logging back in', () => {
   it('leaves the demo and a replay of the first run alone', () => {
     expect(weekToRestore({ ...defaults(), demo: true }, mine())).toBeNull();
     expect(weekToRestore(mine(), mine())).toBeNull();
+  });
+});
+
+describe('sign out steps', () => {
+  it('waits for a step that finishes in time', async () => {
+    let ran = false;
+    expect(await finishesWithin(async () => { ran = true; }, 50)).toBe(true);
+    expect(ran).toBe(true);
+  });
+  it('moves on from a step that never finishes, like an offline Google sign out', async () => {
+    const t = Date.now();
+    expect(await finishesWithin(() => new Promise(() => {}), 30)).toBe(false);
+    expect(Date.now() - t).toBeLessThan(1000);
+  });
+  it('moves on from a step that fails', async () => {
+    expect(await finishesWithin(() => { throw new Error('no network'); }, 50)).toBe(false);
+    expect(await finishesWithin(() => Promise.reject(new Error('no network')), 50)).toBe(false);
   });
 });
