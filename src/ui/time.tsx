@@ -24,7 +24,9 @@ export interface TimePick {
   noneLabel?: string;
   /** adds an "In 5 min" quick time, worked out when you tap it */
   soon?: boolean;
-  onDone: (v: string) => void;
+  /** a choice above the clock, like On the day or The day before. The first is picked to start with. */
+  opts?: [string, string][];
+  onDone: (v: string, opt?: string) => void;
 }
 
 /** The Set time dialog. Renders nothing until pick is set. */
@@ -53,12 +55,13 @@ function Dialog({ pick, onClose }: { pick: TimePick; onClose: () => void }) {
   const [th, setTh] = useState('');
   const [tm, setTm] = useState('');
   const [err, setErr] = useState('');
+  const [opt, setOpt] = useState(pick.opts?.[0]?.[0]);
   const minRef = useRef<{ focus?: () => void } | null>(null);
   const touch = useRef({ x: 0, y: 0, moved: false });
 
   const pr = pick.presets;
   const pre = Array.isArray(pr) ? pr : pr === 'due' ? DUE_PRE : pr === 'end' || (!pr && pick.pair !== undefined) ? EN_PRE : ST_PRE;
-  const soon = pick.soon ? soonT(new Date()) : null;
+  const soon = pick.soon && (!pick.opts || opt === pick.opts[0][0]) ? soonT(new Date()) : null;
   const head = [...(pick.clearable ? ['none'] : []), ...(soon ? ['soon'] : [])];
   const list = [...head, ...pre.slice(0, 8 - head.length)];
   const cur = h != null ? tkey(tpOut(h, m || 0, ap || 'AM')) : null;
@@ -107,11 +110,11 @@ function Dialog({ pick, onClose }: { pick: TimePick; onClose: () => void }) {
       if ('m' in r) { hh = r.h; mm = r.m; aa = r.ap; } else hh = null;
     }
     if (hh == null) {
-      if (pick.clearable) { pick.onDone(''); onClose(); return; }
+      if (pick.clearable) { pick.onDone('', opt); onClose(); return; }
       setErr(kb ? 'Type an hour' : 'Pick an hour first');
       return;
     }
-    pick.onDone(tpOut(hh, mm || 0, aa || tpGuess(hh, mm || 0, pick.pair)));
+    pick.onDone(tpOut(hh, mm || 0, aa || tpGuess(hh, mm || 0, pick.pair)), opt);
     onClose();
   };
 
@@ -155,6 +158,16 @@ function Dialog({ pick, onClose }: { pick: TimePick; onClose: () => void }) {
       <View accessibilityViewIsModal accessibilityLabel={pick.title} style={{ width: cardW, backgroundColor: C.sheet, borderRadius: 28, paddingTop: 22, paddingHorizontal: 20, paddingBottom: 14, shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 25, shadowOffset: { width: 0, height: 18 }, elevation: 12 }}>
         <Text accessibilityRole="header" style={{ fontFamily: F.med, fontSize: 21, lineHeight: 25, letterSpacing: -0.21, color: C.text, marginBottom: pick.sub ? 6 : 16 }}>{pick.title}</Text>
         {pick.sub ? <Text style={[kicker(C), { marginBottom: 12 }]}>{pick.sub}</Text> : null}
+        {pick.opts ? (
+          <View style={{ flexDirection: 'row', backgroundColor: C.seg, borderRadius: 100, padding: 4, marginBottom: 14 }}>
+            {pick.opts.map(([k, l]) => (
+              <Pressable key={k} accessibilityRole="button" accessibilityLabel={l} accessibilityState={{ selected: opt === k }} onPress={() => setOpt(k)}
+                style={{ flex: 1, minHeight: 36, borderRadius: 100, alignItems: 'center', justifyContent: 'center', backgroundColor: opt === k ? C.segOn : 'transparent' }}>
+                <Text style={{ fontFamily: F.med, fontSize: 13.5, color: opt === k ? C.text : C.segText }}>{l}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
         {kb ? <>
           <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 6, marginBottom: 10 }}>
             {input('Hour', th, typeH)}<View style={{ marginTop: 10 }}>{colon}</View>{input('Minute', tm, typeM, minRef, true)}{apBtns}
