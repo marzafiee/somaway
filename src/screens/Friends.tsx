@@ -7,7 +7,7 @@ import { Avatar, Initials } from '../ui/parts';
 import { Battery, Icon } from '../ui/icons';
 import { AvStack, Badge, FriendPic, Reactions, first } from '../ui/friends';
 import { BL } from '../logic/body';
-import { reactTo, sendFriendReq, update } from '../store';
+import { acceptFriendReq, reactTo, sendFriendReq, update } from '../store';
 import { initials } from '../logic/ask';
 import { andJ } from '../logic/dates';
 import { PICS } from '../logic/pics';
@@ -55,7 +55,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
                 <View style={{ flex: 1 }}><Txt v="med">{f.n}</Txt><Txt v="small">@{f.u} wants to be friends</Txt></View>
               </View>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                <Btn small label="Accept" onPress={() => { update((d) => { d.freq = d.freq.filter((x) => x.u !== f.u); d.friends.push({ n: first(f.n), u: f.u }); }); toast(`You and ${first(f.n)} are friends`); }} />
+                <Btn small label="Accept" onPress={() => { acceptFriendReq({ n: first(f.n), u: f.u }); toast(`You and ${first(f.n)} are friends`); }} />
                 <Btn small kind="ghost" label="Decline" onPress={() => update((d) => { d.freq = d.freq.filter((x) => x.u !== f.u); })} />
               </View>
             </View>
@@ -74,6 +74,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
         <Row icon="userplus" title="Add friends" sub="Search by username or invite from your phone" onPress={() => { setQ(''); setAdd(true); }} />
         <TourSpot id="f-need" />
       </View>
+      <Row icon="qr" title="My code" sub="Friends scan it to add you" onPress={() => router.push('/code')} />
 
       {reqs}
 
@@ -173,11 +174,13 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
         <Sec title="Invite people you know" style={{ marginTop: showP ? 4 : 14 }}>
           <Row icon="userplus" title="Invite from your phone" sub={`Your username: @${me}`} onPress={invite} />
         </Sec>
+        <Row icon="qr" title="My code" sub="Friends scan it to add you" onPress={() => router.push('/code')} />
         <Txt v="small" style={{ marginTop: 8, textAlign: 'center' }}>Moments, chats and groups show up here after you add your first friend.</Txt>
       </>)}
 
       <Sheet visible={add} onClose={() => setAdd(false)} title="Add friends" sub="Friends only see the moments you send them.">
         <Field value={q} onChange={setQ} placeholder="Search by username" prefix="@" />
+        {q.trim().length > 1 ? null : <Row icon="scan" title="Scan their code" sub="Point your camera at their SomaWay code" onPress={() => { setAdd(false); setTimeout(() => router.push('/scan'), 300); }} />}
         {found.map((p) => (
           <Row key={p.u} sq={<Initials text={initials(p.n)} />} title={p.n} sub={`@${p.u}`} chev={false}
             right={known.has(p.u) ? <Txt v="small">Requested</Txt> : <Btn small label="Add" onPress={() => { sendFriendReq(p); toast(`Request sent to ${first(p.n)}`); }} />} />

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useColors } from '../src/theme';
 import { Btn, Card, Chip, Chips, Field, Header, PickRow, Row, Screen, Sec, Seg, Sheet, TimeSheet, Txt, toast } from '../src/ui/kit';
@@ -48,6 +48,7 @@ export default function Profile() {
         </View>
         <Field label="Username" value={s.username} onChange={(t) => set('username', t)} prefix="@" placeholder={suggestUname(s) || 'yourname'} maxLength={24} />
         <Txt v="small" style={{ marginTop: -8, marginBottom: 14 }}>Friends find you with this. Letters, numbers, dots and underscores.</Txt>
+        <Row icon="qr" title="My code" sub="Friends scan it to add you" onPress={() => router.push('/code')} />
         <Field label="School" opt value={s.school} onChange={(t) => set('school', t)} placeholder="Your school or university" />
       </Sec>
       <WorkplacesSec />
