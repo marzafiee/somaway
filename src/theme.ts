@@ -5,6 +5,7 @@ import { useStore } from './store';
 import { colorsFor } from './theme/build';
 
 export * from './theme/build';
+export * from './theme/type';
 
 export function useColors() {
   const sys = useColorScheme();

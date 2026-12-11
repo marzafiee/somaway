@@ -5,20 +5,22 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { F, gradProps, useColors, type Colors, type Grad } from '../theme';
+import { F, fitLine, gradProps, useColors, type Colors, type Grad } from '../theme';
 import { Icon } from './icons';
 
 /* ---------- text ---------- */
 // v7 type: Fraunces 500 only for big page titles (h1). Everything else is Rubik.
+// Line heights fit each font's full height (see theme/type), and Txt raises any override that is too small.
 type TV = 'h1' | 'h2' | 'title' | 'sec' | 'body' | 'med' | 'small' | 'kicker' | 'lead' | 'big';
 /** Text colours for whatever surface the text sits on (a coloured card, a hero, a sheet) */
 export const Ink = createContext<{ text: string; muted: string; fill?: boolean } | null>(null);
-export function Txt({ v = 'body', style, children, color, numberOfLines, onPress }: { v?: TV; style?: StyleProp<TextStyle>; children?: React.ReactNode; color?: string; numberOfLines?: number; onPress?: () => void }) {
+/** The final style for a text variant: the colour of the surface it sits on, and a line height that never clips the font. */
+function useType(v: TV, color?: string, style?: StyleProp<TextStyle>): TextStyle {
   const C = useColors(), ink = useContext(Ink);
   const text = ink ? ink.text : C.text, muted = ink ? ink.muted : C.muted;
   const base: TextStyle = {
-    h1: { fontFamily: F.serif, fontSize: 36, lineHeight: 37, letterSpacing: -1.98, color: text },
-    big: { fontFamily: F.med, fontSize: 35, lineHeight: 37, letterSpacing: -1.75, color: text },
+    h1: { fontFamily: F.serif, fontSize: 36, lineHeight: 45, letterSpacing: -1.98, color: text },
+    big: { fontFamily: F.med, fontSize: 35, lineHeight: 42, letterSpacing: -1.75, color: text },
     h2: { fontFamily: F.med, fontSize: 25, lineHeight: 30, letterSpacing: -0.6, color: text },
     title: { fontFamily: F.med, fontSize: 21, lineHeight: 25, letterSpacing: -0.21, color: text },
     sec: { fontFamily: F.med, fontSize: 17, lineHeight: 22, letterSpacing: -0.17, color: text },
@@ -28,7 +30,10 @@ export function Txt({ v = 'body', style, children, color, numberOfLines, onPress
     kicker: { fontFamily: F.body, fontSize: 13.5, lineHeight: 18, color: muted },
     lead: { fontFamily: F.body, fontSize: 14, lineHeight: 21.7, color: muted },
   }[v];
-  return <Text onPress={onPress} numberOfLines={numberOfLines} style={[base, color ? { color } : null, style]}>{children}</Text>;
+  return fitLine(StyleSheet.flatten<TextStyle>([base, color ? { color } : null, style]));
+}
+export function Txt({ v = 'body', style, children, color, numberOfLines, onPress }: { v?: TV; style?: StyleProp<TextStyle>; children?: React.ReactNode; color?: string; numberOfLines?: number; onPress?: () => void }) {
+  return <Text onPress={onPress} numberOfLines={numberOfLines} style={useType(v, color, style)}>{children}</Text>;
 }
 
 /** A box filled with a v7 gradient. Bold themes add a soft glow, drawn with an SVG radial gradient. */
