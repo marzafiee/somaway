@@ -21,7 +21,7 @@ export interface Item {
   done?: boolean;        // deadlines
   rem?: Rem;
   note?: string;         // e.g. "Moved from Wednesday"
-  gcal?: GcalRef;        // feat/google: a copy of a Google Calendar event
+  gcal?: GcalRef;        // set when the item is a copy of a Google Calendar event (#17)
 }
 
 export interface Sup {
@@ -125,7 +125,7 @@ export interface State {
   buddy: boolean;                    // show the cloud buddy on the tab bar
   tipRem: Record<string, string>;    // today tip key -> reminder time she picked
   tipNo: Record<string, string[]>;   // today tip key -> why it was not for her
-  // feat/google
+  // Google sign-in (#16) and Google Calendar (#17)
   google: GoogleUser | null;         // the Google account you signed in with. null: not signed in with Google
   gcal: Gcal | null;                 // the Google Calendar import. null: not connected
 }
@@ -134,7 +134,7 @@ export interface State {
 /** Your picture. `c` is a colour slot from the theme, so it follows theme changes. */
 export type MyAv = { k: 'photo'; uri: string } | { k: 'art'; id: string } | { k: 'ini'; c: number };
 
-// feat/google
+// Google sign-in (#16) and Google Calendar (#17)
 /** Your Google account, as Google shares it at sign-in. Kept on this phone only. */
 export interface GoogleUser { id: string; email: string; name: string; given: string; family: string; photo: string }
 /** What an item copied from Google Calendar remembers. k is one event on one day. up is when Google last changed the event. */
