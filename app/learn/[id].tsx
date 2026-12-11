@@ -5,7 +5,7 @@ import { F, useColors } from '../../src/theme';
 import { Btn, Round, Screen, TimeSheet, Txt, toast } from '../../src/ui/kit';
 import { Icon } from '../../src/ui/icons';
 import { tipGo } from '../../src/ui/tips';
-import { DEMO_SET } from '../../src/ui/notif';
+import { DEMO_SET, savedBlocked } from '../../src/ui/notif';
 import { ARTS, tipView } from '../../src/logic/content';
 import { setLearnRem, useStore } from '../../src/store';
 import { askPermission } from '../../src/notify';
@@ -28,9 +28,9 @@ export default function Learn() {
   // Learn reminders live in your state, so reschedule() puts them back after a log out or a phone restart
   const remind = async (time: string) => {
     if (!time || !a) return;
-    if (!s.demo && !(await askPermission())) { toast('Turn on notifications in your phone settings'); return; }
+    const ok = s.demo || (await askPermission());
     setLearnRem(a.id, time);
-    toast(s.demo ? DEMO_SET : `We'll remind you at ${time}`);
+    toast(s.demo ? DEMO_SET : ok ? `We'll remind you at ${time}` : savedBlocked(time));
   };
   return (
     <Screen footer={a ? <Btn label="Set a reminder" icon="bell" onPress={() => setTp(true)} /> : t ? <Btn label={t.btn} arrow onPress={() => tipGo(t, true)} /> : undefined}>

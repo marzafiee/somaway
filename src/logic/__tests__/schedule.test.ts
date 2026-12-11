@@ -34,6 +34,13 @@ describe('what SomaWay schedules on the phone', () => {
     expect(S[0]).toMatchObject({ id: ID.tip + 'rest-2026-11-23', kind: 'tip', url: TIP_URL });
     expect(S[0].trig).toEqual({ type: 'date', date: at('2026-11-23', 13 * 60) });
   });
+  it('replaces a tip reminder when you move it, and drops it when you undo it', () => {
+    const k = 'rest-2026-11-23', tip = (s: State) => schedule(s, now).find((x) => x.id === ID.tip + k) ?? null;
+    const a = tip({ ...mine(), tipRem: { [k]: '1:00 PM' } }), b = tip({ ...mine(), tipRem: { [k]: '3:00 PM' } });
+    expect(b?.trig).toEqual({ type: 'date', date: at('2026-11-23', 15 * 60) });
+    expect(a && b ? sig(a) !== sig(b) : false).toBe(true);
+    expect(tip({ ...mine(), tipRem: {} })).toBeNull();
+  });
   it('only changes the signature of reminders that changed', () => {
     const a = mine(), b = { ...mine(), times: { ...a.times, mon: '8:00 AM' } };
     const A = schedule(a, now), B = schedule(b, now), sigOf = (L: typeof A, id: string) => { const x = L.find((y) => y.id === id); return x ? sig(x) : ''; };

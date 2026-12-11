@@ -10,7 +10,7 @@ import { Icon } from './icons';
 import { BuddyMini } from './buddy';
 import { openTab, startTour, TourSpot, type TabK } from './tour';
 import { askPermission } from '../notify';
-import { DEMO_SET } from './notif';
+import { DEMO_SET, savedBlocked } from './notif';
 import { learnRow, nfmMsg, nfmToggle, NOT_FOR_ME, remOpts, tipRemNote, todayTip, type TipV, type TodayTip } from '../logic/content';
 import { clearTipRem, setBuddy, setTipNo, setTipRem, useStore } from '../store';
 import type { State } from '../logic/types';
@@ -66,10 +66,11 @@ function RemindSheet({ s, tip, visible, onClose }: { s: State; tip: TodayTip; vi
   const C = useColors(), o = remOpts(tip);
   const [pick, setPick] = useState<string | null>(null), [own, setOwn] = useState(false);
   const set = async (t: string) => {
-    // tip reminders live in her state, and reschedule() puts them on the phone
+    // Tip reminders live in her state. reschedule() sets them, and replaces or cancels the old one when she moves or undoes it.
     if (!tipRemNote(s, tip.k, t)) return;
-    if (!s.demo && !(await askPermission())) { toast('Turn on notifications in your phone settings'); return; }
-    setTipRem(tip.k, t); onClose(); setPick(null); toast(s.demo ? DEMO_SET : `Reminder set for ${t}. Only you see it`);
+    const ok = s.demo || (await askPermission());
+    setTipRem(tip.k, t); onClose(); setPick(null);
+    toast(s.demo ? DEMO_SET : ok ? `Reminder set for ${t}. Only you see it` : savedBlocked(t));
   };
   const rowS = (on: boolean) => ({ flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.border, backgroundColor: C.surface, marginBottom: 8 });
   const dot = (on: boolean) => <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? C.primary : C.border, alignItems: 'center', justifyContent: 'center' }}>{on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.primary }} /> : null}</View>;

@@ -29,9 +29,11 @@ Notifications from SomaWay 1.1 have no `sw:` id. On the first run of 1.2, `resch
 
 - **A new kind of plan reminder:** add it to `planReminders()` with a stable `key` and a `url`. It shows on the Reminders page and gets scheduled with no other changes.
 - **A one-time reminder you set yourself:** keep it in your state like `tipRem` or `learnRem`, and add it to `schedule()`. State is the source of truth, so the reminder comes back after a log out or a force stop.
-- **Learn reminders from code:** `setLearnRem(id, time)` adds one or replaces it, `setLearnRemTime(id, time)` changes its time and keeps its day while that time is still ahead, and `clearLearnRem(id)` removes it. `learnRems(state, now)` lists the ones still ahead.
+- **Learn reminders from code:** `setLearnRem(id, time)` adds one or replaces it, `setLearnRemTime(id, time)` changes its time and keeps its day while that time is still ahead, and `clearLearnRem(id)` removes it. `learnRems(state, now)` lists the ones still ahead as `LearnRemRow`s.
 
 Don't schedule notifications straight from a screen. Put them in state and in `schedule()`, so `reschedule()` keeps them in step.
+
+If the phone blocks notifications, tip and Learn reminders still save and `reschedule()` still sets them. The toast and the banner tell her how to turn notifications on.
 
 ## Other helpers in `src/notify.ts`
 

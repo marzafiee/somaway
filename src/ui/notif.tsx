@@ -7,6 +7,8 @@ import { askExact, askPermission, exactStatus, openNotifSettings, permStatus, pr
 
 /** The toast for a reminder set in the demo week, which never puts anything on the phone */
 export const DEMO_SET = "Saved. The demo week doesn't send notifications.";
+/** When a reminder is saved but the phone blocks notifications. reschedule() still sets it, so it can go off once she allows them. */
+export const savedBlocked = (time: string) => `Reminder saved for ${time}. Turn on notifications in your phone settings to get it`;
 
 // so every banner on screen checks again after the test button asks for permission
 const subs = new Set<() => void>();
