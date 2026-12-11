@@ -24,7 +24,15 @@ describe('Learn pictures', () => {
       expect(a.length).toBeGreaterThan(20);
       expect(a).toMatch(/^[A-Z].*\.$/);
       expect(a).not.toMatch(/—|–/);
+      const sh = artAlt(id, true);
+      expect(sh.length).toBeGreaterThan(8);
+      expect(sh.length).toBeLessThanOrEqual(40);
+      expect(sh).toMatch(/^[A-Z][^.—–]*[a-z]$/);
     });
+    expect(artAlt('nope')).toBe('');
+  });
+  it('keeps every picture small, so the app stays light', () => {
+    ART_IDS.forEach((id) => expect([id, learnXml(id).length < 8000]).toEqual([id, true]));
   });
   it('draws shapes only, never words', () => {
     ART_IDS.forEach((id) => {

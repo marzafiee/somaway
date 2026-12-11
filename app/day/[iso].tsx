@@ -103,7 +103,7 @@ export default function Day() {
           </View>
         </View>
       ))}
-      {heavy(w) && !past ? <Row style={{ marginTop: 4 }} sq={<LearnThumb id={ARTS[0].id} />} title={ARTS[0].t} sub={`Learn · ${ARTS[0].r}`} onPress={() => router.push('/learn/sleep')} /> : null}
+      {heavy(w) && !past ? <Row style={{ marginTop: 4 }} sq={<LearnThumb id={ARTS[0].id} inButton />} title={ARTS[0].t} sub={`Learn · ${ARTS[0].r}`} onPress={() => router.push('/learn/sleep')} /> : null}
 
       <Sheet visible={noSup} onClose={() => setNoSup(false)} title="Add your workplace first">
         <Txt v="lead" style={{ marginTop: 0, marginBottom: 16 }}>SomaWay writes this message to your supervisor, so it needs to know who they are. Add where you work and your supervisor in Profile.</Txt>
