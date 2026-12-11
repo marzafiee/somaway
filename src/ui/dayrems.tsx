@@ -13,7 +13,7 @@ const IC: Record<DayRemKind, string> = { sun: 'cal', mon: 'clock', pm: 'reset', 
 function chip(s: State, r: DayRem): React.ReactNode {
   if (r.kind === 'sun' || r.kind === 'mon' || r.kind === 'pm') return <SettingTimeChip s={s} k={r.kind} />;
   const it = r.kind === 'item' ? s.items.find((i) => i.id === r.itemId) : undefined;
-  if (it && r.on) return <ItemRemChip item={it} on={r.on} />;
+  if (it && r.on) return <ItemRemChip item={it} on={r.on} n={r.n} />;
   if (r.kind === 'tip' && r.tip) return <TipTimeChip s={s} k={r.tip} time={r.time} what={`Reminder for ${r.title}`} />;
   if (r.kind === 'learn' && r.learn) return <LearnTimeChip s={s} id={r.learn} time={r.time} what={r.title} />;
   return null;

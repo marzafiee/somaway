@@ -7,6 +7,7 @@ import { addDays, FULL, fmtT, wdOf } from '../logic/dates';
 import { itemRemAt, remChoices } from '../logic/remtime';
 import { remOpts, tipRemNote, todayTips } from '../logic/content';
 import { REMS } from '../logic/labels';
+import { remsOf, swapRem } from '../logic/rems';
 import { Icon } from './icons';
 import { Chip, Chips, Sheet, Txt, toast } from './kit';
 import { DEMO_SET } from './notif';
@@ -115,25 +116,25 @@ export function RemRow({ sq, title, sub, lead, chip, right, onPress }: {
   );
 }
 
-/** The chip for a shift or deadline reminder ("1 hour before"). Opens its timings, each with the time it goes off. */
-export function ItemRemChip({ item, on }: { item: Item; on: string }) {
-  const [open, setOpen] = useState(false), w = itemRemAt(item, on), cur = item.rem || 'none';
+/** The chip for one reminder on a shift or deadline ("1 hour before"). n is which of its reminders. Opens its timings, each with the time it goes off. */
+export function ItemRemChip({ item, on, n = 0 }: { item: Item; on: string; n?: number }) {
+  const [open, setOpen] = useState(false), rems = remsOf(item), cur = rems[n] || 'none', w = itemRemAt(item, on, cur);
   if (!w) return null;
   const pick = (r: Rem) => {
     setOpen(false);
     const it = getState().items.find((x) => x.id === item.id);
     if (!it || r === cur) return;
-    saveItem({ ...it, rem: r });
+    saveItem({ ...it, ...swapRem(it, n, r) });
     hintSeen();
-    const n = itemRemAt(it, on, r);
-    toast(n ? `Reminder moved to ${n.label}` : 'Reminder turned off');
+    const x = itemRemAt(it, on, r);
+    toast(x ? `Reminder moved to ${x.label}` : 'Reminder turned off');
   };
   return (
     <>
       <TimeChip time={w.time} what={`Reminder for ${item.title}`} onPress={() => setOpen(true)} />
-      <Sheet visible={open} onClose={() => setOpen(false)} title="Remind me" sub={`${item.title}, ${FULL[wdOf(on)]}.${item.repeat ? ' This changes it for every week.' : ''}`}>
+      <Sheet visible={open} onClose={() => setOpen(false)} title="Remind me" sub={`${item.title}, ${FULL[wdOf(on)]}.${rems.length > 1 ? ' Its other reminders stay.' : ''}${item.repeat ? ' This changes it for every week.' : ''}`}>
         <Chips>
-          {remChoices(item).map((r) => { const x = itemRemAt(item, on, r); return <Chip key={r} label={x ? `${REMS[r]} · ${x.label}` : REMS[r]} on={r === cur} onPress={() => pick(r)} />; })}
+          {remChoices(item).filter((r) => r === cur || !rems.includes(r)).map((r) => { const x = itemRemAt(item, on, r); return <Chip key={r} label={x ? `${REMS[r]} · ${x.label}` : REMS[r]} on={r === cur} onPress={() => pick(r)} />; })}
         </Chips>
       </Sheet>
     </>

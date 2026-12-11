@@ -2,15 +2,15 @@
 // It follows the rules in schedule(), so what you see is what your phone gets.
 import { addDays, DAYS, FULL, fromKey, localIso, wdOf } from './dates';
 import { itemsOn, live } from './forecast';
-import { at, itemWhen, LEAD_MS, planReminders, type RemKind } from './reminders';
+import { at, LEAD_MS, planReminders, remWhen, type RemKind } from './reminders';
 import { learnRems } from './schedule';
 import { tipRemNote } from './content';
-import { REMS } from './labels';
+import { remLabel, remsOf } from './rems';
 import type { Item, Rem, State } from './types';
 
 export type DayRemKind = RemKind | 'tip' | 'learn';
-/** One reminder on a day. Item reminders carry the item and its date, tip reminders the tip key, Learn reminders the article id. */
-export interface DayRem { key: string; kind: DayRemKind; title: string; sub: string; time: string; min: number; itemId?: number; on?: string; tip?: string; learn?: string }
+/** One reminder on a day. Item reminders carry the item, its date and n (which of its reminders), tip reminders the tip key, Learn reminders the article id. */
+export interface DayRem { key: string; kind: DayRemKind; title: string; sub: string; time: string; min: number; itemId?: number; on?: string; n?: number; tip?: string; learn?: string }
 
 const NAME: Record<'sun' | 'mon' | 'pm', [string, string]> = {
   sun: ['Sunday planning', 'Every Sunday'],
@@ -24,9 +24,9 @@ export function remChoices(i: Pick<Item, 'type'>): Rem[] {
   return i.type === 'deadline' ? ['morning', '1d', '2d', 'none'] : ['start', '30m', '1h', 'morning', 'none'];
 }
 export interface RemAt { date: Date; iso: string; time: string; label: string }
-/** When an item on `on` reminds you. label adds the day when that is another day: "Tue 6:00 PM". */
-export function itemRemAt(i: Item, on: string, rem: Rem = i.rem || 'none'): RemAt | null {
-  const w = itemWhen({ ...i, rem }, on);
+/** When one reminder on an item on `on` goes off, the first one if you leave rem out. label adds the day when that is another day: "Tue 6:00 PM". */
+export function itemRemAt(i: Item, on: string, rem: Rem = remsOf(i)[0] || 'none'): RemAt | null {
+  const w = remWhen(i, on, rem);
   if (!w) return null;
   const iso = localIso(w), time = fromKey(mins(w));
   return { date: w, iso, time, label: iso === on ? time : `${DAYS[(w.getDay() + 6) % 7]} ${time}` };
@@ -49,10 +49,17 @@ export function dayRems(s: State, iso: string, now: Date): DayRem[] {
   for (let k = 0; k < 3 && plans && s.remind.items; k++) {
     const on = addDays(iso, k);
     for (const i of itemsOn(s, on)) {
-      const w = i.type === 'rest' || !live(i) ? null : itemRemAt(i, on);
-      if (!w || w.iso !== iso || w.date.getTime() <= soon) continue;
-      const r = REMS[i.rem || 'none'];
-      out.push({ key: `item:${i.id}:${on}`, kind: 'item', title: i.type === 'shift' ? `${i.title} shift` : i.title, sub: on === iso ? r : `${r} ${FULL[wdOf(on)]}`, time: w.time, min: mins(w.date), itemId: i.id, on });
+      if (i.type === 'rest' || !live(i)) continue;
+      // every reminder on the item, with the keys planReminders gives them. Two at the same time show once.
+      const seen: number[] = [];
+      remsOf(i).forEach((rem, n) => {
+        const w = itemRemAt(i, on, rem);
+        if (!w || w.date.getTime() <= soon || seen.includes(w.date.getTime())) return;
+        seen.push(w.date.getTime());
+        if (w.iso !== iso) return;
+        const r = remLabel(rem, i.type);
+        out.push({ key: n ? `item:${i.id}:${on}:${n}` : `item:${i.id}:${on}`, kind: 'item', title: i.type === 'shift' ? `${i.title} shift` : i.title, sub: on === iso ? r : `${r} ${FULL[wdOf(on)]}`, time: w.time, min: mins(w.date), itemId: i.id, on, n });
+      });
     }
   }
   for (const [k, t] of Object.entries(s.tipRem || {})) {
