@@ -4,7 +4,7 @@
 import React, { useRef, useState } from 'react';
 import { Modal, Pressable, Text, TextInput, View, useWindowDimensions, type GestureResponderEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { F, useColors, type Colors } from '../theme';
+import { F, fitLine, useColors, type Colors } from '../theme';
 import { fmtT, pad, tkey } from '../logic/dates';
 import { dialPick, DUE_PRE, EN_PRE, preLabel, soonT, ST_PRE, durHint, tparts, tpGuess, tpOut, tpRead, tpTypedAP, type AP } from '../logic/time';
 import { Icon } from './icons';
@@ -39,8 +39,9 @@ export function TimePicker({ pick, onClose }: { pick: TimePick | null; onClose: 
 const R = 94, CC = 120;
 /** Where number i (0 to 12, fractions too) sits on the dial */
 const xy = (i: number) => { const a = (i * Math.PI) / 6; return [Math.round((CC + R * Math.sin(a)) * 10) / 10, Math.round((CC - R * Math.cos(a)) * 10) / 10]; };
-const small = (C: Colors): TextStyle => ({ fontFamily: F.body, fontSize: 12.5, lineHeight: 17, color: C.muted });
-const kicker = (C: Colors): TextStyle => ({ fontFamily: F.body, fontSize: 13.5, lineHeight: 18, color: C.muted });
+// This file uses Text directly, so line heights go through fitLine() the same way Txt's do
+const small = (C: Colors): TextStyle => fitLine({ fontFamily: F.body, fontSize: 12.5, lineHeight: 17, color: C.muted });
+const kicker = (C: Colors): TextStyle => fitLine({ fontFamily: F.body, fontSize: 13.5, lineHeight: 18, color: C.muted });
 
 function Dialog({ pick, onClose }: { pick: TimePick; onClose: () => void }) {
   const C = useColors(), win = useWindowDimensions();
@@ -153,7 +154,7 @@ function Dialog({ pick, onClose }: { pick: TimePick; onClose: () => void }) {
     <View style={{ flex: 1, backgroundColor: 'rgba(20,20,20,0.55)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 }}>
       <Pressable accessibilityLabel="Cancel" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} onPress={onClose} />
       <View accessibilityViewIsModal accessibilityLabel={pick.title} style={{ width: cardW, backgroundColor: C.sheet, borderRadius: 28, paddingTop: 22, paddingHorizontal: 20, paddingBottom: 14, shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 25, shadowOffset: { width: 0, height: 18 }, elevation: 12 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: F.med, fontSize: 21, lineHeight: 25, letterSpacing: -0.21, color: C.text, marginBottom: pick.sub ? 6 : 16 }}>{pick.title}</Text>
+        <Text accessibilityRole="header" style={fitLine({ fontFamily: F.med, fontSize: 21, lineHeight: 25, letterSpacing: -0.21, color: C.text, marginBottom: pick.sub ? 6 : 16 })}>{pick.title}</Text>
         {pick.sub ? <Text style={[kicker(C), { marginBottom: 12 }]}>{pick.sub}</Text> : null}
         {kb ? <>
           <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 6, marginBottom: 10 }}>
