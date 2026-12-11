@@ -1,7 +1,11 @@
 // One run at a time, for keeping the phone's reminders in step with your state (src/notify.ts).
 
+export interface Serial {
+  run(): Promise<void>;
+  halt<T>(f: () => Promise<T>): Promise<T>;
+}
 /** A job that never runs twice at once. Asking while it runs queues one more run, however often you ask. */
-export function serial(job: () => Promise<void>) {
+export function serial(job: () => Promise<void>): Serial {
   let cur: Promise<void> | null = null, again = false, held = 0;
   const loop = async () => {
     do {

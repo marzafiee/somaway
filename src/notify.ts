@@ -11,6 +11,8 @@ import type { LearnRem, State } from './logic/types';
 import { adoptLearnRems, getState, isHydrated } from './store';
 
 export type Perm = 'granted' | 'denied' | 'ask' | 'off';
+/** How a test or preview went: on its way, blocked by the phone, or this phone or preview can't show notifications */
+export type Sent = 'sent' | 'blocked' | 'off';
 
 /** The Android channel every reminder uses. High importance, so reminders pop up. On a locked phone the text follows the phone's own privacy setting. */
 export const CHANNEL = 'reminders';
@@ -48,7 +50,7 @@ function opened(r: N.NotificationResponse, onOpen: (url: string) => void) {
 }
 
 /** Call once at the root. Shows reminders while SomaWay is open and reports taps, including the one that opened the app. */
-export async function setupNotifications(onOpen: (url: string) => void) {
+export async function setupNotifications(onOpen: (url: string) => void): Promise<() => void> {
   try {
     N.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
     const last = N.getLastNotificationResponse();
@@ -173,7 +175,7 @@ const runs = serial(sync);
  * One run at a time. It only adds, changes or removes what changed, so calling it often is fine.
  * It always uses the latest state. The demo never touches the phone.
  */
-export async function reschedule(s: State) {
+export async function reschedule(s: State): Promise<void> {
   if (isHydrated() && !s.demo) await runs.run();
 }
 
@@ -182,12 +184,12 @@ const cancelAll = () => N.cancelAllScheduledNotificationsAsync().catch(() => {})
  * Cancel every reminder SomaWay set on this phone, for logging out and deleting your data.
  * It waits for a reschedule that is running and drops the one queued after it, so nothing comes back after the cancel.
  */
-export async function cancelAllReminders() {
+export async function cancelAllReminders(): Promise<void> {
   await runs.halt(cancelAll);
 }
 
 /* ---------- trying it ---------- */
-async function inFive(title: string, body: string, url: string): Promise<'sent' | 'blocked' | 'off'> {
+async function inFive(title: string, body: string, url: string): Promise<Sent> {
   if (!(await askPermission())) return (await permStatus()) === 'off' ? 'off' : 'blocked';
   try {
     await N.scheduleNotificationAsync({ identifier: ID.test, content: { title, body, sound: 'default', data: { url, kind: 'test' } }, trigger: { type: N.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, ...ch() } });
@@ -195,9 +197,9 @@ async function inFive(title: string, body: string, url: string): Promise<'sent' 
   } catch { return 'off'; }
 }
 /** A test notification in 5 seconds. Asks for permission first. Tapping it opens the Reminders page. */
-export function sendTest() { return inFive('Test from SomaWay', 'Notifications work. Tap to see your reminders.', '/reminders'); }
+export function sendTest(): Promise<Sent> { return inFive('Test from SomaWay', 'Notifications work. Tap to see your reminders.', '/reminders'); }
 /** For the demo: what one of Efua's reminders looks like, in 5 seconds */
-export function previewReminder(s: State) {
+export function previewReminder(s: State): Promise<Sent> {
   const sd = stormDay(s);
   return sd ? inFive(`Your ${FULL[wdOf(sd)]} looks ${fc(s, sd)}`, `${fmtH(hours(s, sd))} busy. Tap to plan it.`, `/day/${sd}`)
     : inFive('Plan your week', 'Two minutes to see your forecast for the week ahead.', '/plan');

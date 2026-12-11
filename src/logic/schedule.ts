@@ -26,7 +26,7 @@ export type Trig =
 export interface Sched { id: string; kind: RemKind | 'tip' | 'learn'; title: string; body: string; url: string; trig: Trig }
 
 /** What a reminder set from a Learn article says */
-export function learnText(a: Article) {
+export function learnText(a: Article): { title: string; body: string } {
   return a.id === 'sleep'
     ? { title: 'Lights out soon', body: 'A good night before a full day helps more than late prep.' }
     : { title: a.t, body: a.tips[0][0] };
@@ -40,9 +40,11 @@ export function learnRemAt(time: string, now: Date, keep?: string): LearnRem | n
   return { iso: at(t0, k).getTime() > now.getTime() ? t0 : addDays(t0, 1), time };
 }
 
+/** A Learn reminder still ahead, as the Reminders page shows it. id is the article's id. */
+export interface LearnRemRow { id: string; title: string; body: string; time: string; date: Date }
 /** The Learn reminders still ahead, soonest first */
-export function learnRems(s: State, now: Date) {
-  const out: { id: string; title: string; body: string; time: string; date: Date }[] = [];
+export function learnRems(s: State, now: Date): LearnRemRow[] {
+  const out: LearnRemRow[] = [];
   for (const [id, r] of Object.entries(s.learnRem || {})) {
     const a = ARTS.find((x) => x.id === id), k = tkey(r.time);
     if (!a || k == null) continue;
@@ -53,7 +55,7 @@ export function learnRems(s: State, now: Date) {
 }
 
 /** SomaWay 1.1 set Learn reminders on the phone with no id. The article one was for, from its words. */
-export function oldLearnId(title: string | null, body: string | null) {
+export function oldLearnId(title: string | null, body: string | null): string | null {
   return ARTS.find((a) => { const x = learnText(a); return x.title === title && x.body === body; })?.id ?? null;
 }
 
@@ -85,10 +87,10 @@ export function schedule(s: State, now: Date = new Date()): Sched[] {
 }
 
 /** Changes whenever what she sees, where a tap goes, or when it goes off changes. Unchanged ones are left alone. */
-export function sig(x: Sched) {
+export function sig(x: Sched): string {
   const t = x.trig;
   return JSON.stringify([x.title, x.body, x.url, t.type === 'date' ? t.date.getTime() : t]);
 }
 
 /** When a one-time notification goes off (ms since 1970), or null for repeating ones */
-export function fireAt(x: Sched) { return x.trig.type === 'date' ? x.trig.date.getTime() : null; }
+export function fireAt(x: Sched): number | null { return x.trig.type === 'date' ? x.trig.date.getTime() : null; }
