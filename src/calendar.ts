@@ -72,7 +72,7 @@ async function quietUser(): Promise<GUser | null> {
   const now = m.GoogleSignin.getCurrentUser();
   if (now) return now;
   const r = await m.GoogleSignin.signInSilently();
-  return m.isSuccessResponse(r) ? r.data : null;
+  return r.type === 'success' ? r.data : null;
 }
 
 /** Connect: signs in if needed, asks for read-only calendar access, then loads your calendars and their events */
