@@ -207,7 +207,7 @@ function WeekMock() {
           <View style={{ width: 52 }}><Txt v="med" style={{ fontSize: 13 }}>{d}</Txt><Txt v="small" style={{ fontSize: 11 }}>{n}</Txt></View>
           <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: C.wx[w], marginRight: 10 }} />
           <View style={{ flex: 1 }}><Txt v="med" style={{ fontSize: 13.5 }}>{w}</Txt><Txt v="small" style={{ fontSize: 11 }} numberOfLines={2}>{sub}</Txt></View>
-          <Txt v="sec" style={{ marginLeft: 8 }}>{h}</Txt>
+          <Txt v="sec" style={{ marginLeft: 8, flexShrink: 0 }} numberOfLines={1}>{h}</Txt>
         </View>
       ))}
     </Card>

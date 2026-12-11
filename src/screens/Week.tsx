@@ -6,7 +6,7 @@ import { useColors, type Colors } from '../theme';
 import { Btn, Card, Chip, Chips, GradBox, Round, Seg, Sheet, TCard, Txt } from '../ui/kit';
 import { Avatar } from '../ui/parts';
 import { Battery, Icon, WxIcon } from '../ui/icons';
-import { addDays, dLabel, dLong, dNum, DAYS, fmtH, HOL, MONS, mon3, wdOf, weekIsos, wkOf, dObj, isoD, wkRange } from '../logic/dates';
+import { addDays, dLabel, dLong, dNum, DAYS, fmtDur, fmtH, HOL, MONS, mon3, wdOf, weekIsos, wkOf, dObj, isoD, wkRange } from '../logic/dates';
 import { dayLine, fc, focusMon, heroKicker, hours, isFirstWeek, itemsOn, LEGEND, todayIso, weekNote, weekSummary, wkLabel, itemTime, TYPE_LABEL, WEEK_AHEAD, WEEK_BACK } from '../logic/forecast';
 import { lastReq, rowLines } from '../logic/ask';
 import { BL, bodyOf } from '../logic/body';
@@ -54,7 +54,7 @@ function DayRow({ s, iso, first }: { s: State; iso: string; first: boolean }) {
   const b = iso < ti ? bodyOf(s, iso) : null, r = lastReq(s, iso);
   const open = () => (r && r.status === 'draft' && iso >= ti ? router.push(`/ask?iso=${iso}&id=${r.id}`) : router.push(`/day/${iso}`));
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${dLong(iso)}, ${w}, ${h ? fmtH(h) : 'no'} busy hours`} onPress={open}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${dLong(iso)}, ${w}, ${h ? `${fmtDur(h).label} busy` : 'no busy hours'}`} onPress={open}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 15, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderColor: C.border, backgroundColor: pressed ? C.tint : 'transparent' })}>
       <View style={{ width: 44 }}>
         <Txt v="med" style={{ fontSize: 13, lineHeight: 16, alignSelf: 'flex-start', textDecorationLine: iso === ti ? 'underline' : 'none' }}>{wdOf(iso)}</Txt>
@@ -69,7 +69,7 @@ function DayRow({ s, iso, first }: { s: State; iso: string; first: boolean }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}><Battery n={b.en} size={15} color={C.quiet} /><Txt v="med" style={{ fontSize: 12 }} color={C.quiet}>Energy {BL[b.en]}</Txt></View>
         ) : null}
       </View>
-      <Txt v="title" style={{ fontSize: 19 }}>{h ? fmtH(h) : '–'}</Txt>
+      <Txt v="title" style={{ fontSize: 19, flexShrink: 0 }} numberOfLines={1}>{h ? fmtDur(h).text : '–'}</Txt>
       <Icon name="chevR" size={14} color={C.muted} />
       <TourSpot id={'row-' + iso} />
     </Pressable>
