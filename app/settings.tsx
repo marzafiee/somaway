@@ -1,8 +1,8 @@
 import React from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { PALETTES, useColors } from '../src/theme';
-import { Btn, Card, Header, Row, Screen, Seg, Txt, toast } from '../src/ui/kit';
+import { Btn, Card, Header, Row, Screen, Seg, Txt, Underlined, toast } from '../src/ui/kit';
 import { Avatar } from '../src/ui/parts';
 import { Icon } from '../src/ui/icons';
 import { AppIcon } from '../src/ui/buddies';
@@ -10,7 +10,10 @@ import { RemindRows } from '../src/ui/remind';
 import { fmtH } from '../src/logic/dates';
 import { stepSleepGoal } from '../src/logic/body';
 import { aicName, fullName, unameOf } from '../src/logic/profile';
-import { enterDemo, leaveDemo, replayFirstRun, resetAll, setDemoDay, update, useStore } from '../src/store';
+import { enterDemo, leaveDemo, replayFirstRun, setDemoDay, update, useStore } from '../src/store';
+import { askDeleteData, askLogOut } from '../src/session';
+import { googleAvailable } from '../src/google';
+import { lastLine } from '../src/calendar';
 import type { DemoDay, Theme } from '../src/logic/types';
 import { BuddyRow } from '../src/ui/tips';
 
@@ -31,6 +34,7 @@ export default function Settings() {
       {sec('You')}
       <Row sq={<Avatar name={s.name} />} title={fullName(s)} sub={`${un ? '@' + un + ' · ' : ''}${place}`} onPress={() => router.push('/profile')} />
       <Row icon="book" title="Your classes" sub={cls ? `${cls.days.join(', ')} · ${cls.start}–${cls.end}` : 'Not added'} onPress={() => router.push('/profile')} />
+      <Row icon="logout" title="Log out" sub="Your week stays saved on this phone" onPress={askLogOut} chev={false} />
 
       {sec('Appearance')}
       <Seg options={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match phone']]} value={s.theme} onChange={(v) => update((d) => { d.theme = v as Theme; })} />
@@ -41,6 +45,11 @@ export default function Settings() {
       {sec('Reminders')}
       <RemindRows s={s} />
       <Row icon="bell" title="Your reminders" sub="See what's coming up and try one" onPress={() => router.push('/reminders')} style={{ marginTop: 14 }} />
+
+      {googleAvailable() || s.gcal ? <>
+        {sec('Calendar')}
+        <Row icon="cal" title="Google Calendar" sub={s.gcal ? `Connected · ${lastLine(s.gcal.last)}` : 'Bring in your classes, shifts and deadlines'} onPress={() => router.push('/calendar')} />
+      </> : null}
 
       {sec('Sleep')}
       <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -53,9 +62,7 @@ export default function Settings() {
       {see('eye', 'Friends see', 'Only what you add to each moment.', true)}
       {see('lock', 'Supervisors see', 'Only messages you send.')}
       {see('home', 'Your data', 'Stays on this phone. No account, no server.')}
-      <Pressable accessibilityRole="link" onPress={() => router.push('/privacy')} hitSlop={8} style={{ alignSelf: 'center', marginTop: 6 }}>
-        <Txt v="med" style={{ fontSize: 13.5, textDecorationLine: 'underline' }}>How we keep it private</Txt>
-      </Pressable>
+      <Underlined size={13.5} role="link" align="center" style={{ marginTop: 6 }} onPress={() => router.push('/privacy')}>How we keep it private</Underlined>
 
       {sec('Demo')}
       {s.demo ? (
@@ -69,7 +76,7 @@ export default function Settings() {
       ) : <Row icon="star" title="Try the demo week" sub="Efua's week, ready to explore. Your data stays safe." onPress={() => { enterDemo('sun'); router.replace('/home'); }} />}
 
       {sec('Your data')}
-      <Btn kind="danger" label="Delete all my data" onPress={() => Alert.alert('Delete everything?', 'Your plans, check-ins and settings will be removed from this phone. This cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { await resetAll(); router.replace('/welcome'); } }])} />
+      <Btn kind="danger" label="Delete all my data" onPress={askDeleteData} />
     </Screen>
   );
 }

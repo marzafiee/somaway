@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 import { F, useColors } from '../src/theme';
-import { Btn, Header, Screen, Txt, toast } from '../src/ui/kit';
+import { Btn, Header, Screen, Txt, Underlined, toast } from '../src/ui/kit';
 import { CheckRow, Paper } from '../src/ui/body';
 import { summary, summaryText, SUM_ROWS, SUM_START, type SumKey } from '../src/logic/summary';
 import { useStore } from '../src/store';
@@ -33,9 +33,7 @@ export default function MakeSummary() {
       <Screen footer={
         <View>
           <Btn arrow label="Share summary" onPress={share} />
-          <Pressable accessibilityRole="button" onPress={() => setStep('show')} style={{ alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 8 }}>
-            <Text style={{ fontFamily: F.med, fontSize: 14, color: C.text, textDecorationLine: 'underline' }}>Show it on my phone instead</Text>
-          </Pressable>
+          <Underlined size={14} color={C.text} align="center" style={{ paddingVertical: 12, paddingHorizontal: 8 }} onPress={() => setStep('show')}>Show it on my phone instead</Underlined>
         </View>
       }>
         <Header title="Preview" onBack={() => setStep('pick')} />

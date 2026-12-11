@@ -2,8 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useColors } from '../src/theme';
-import { Btn, Card, Chip, Chips, Field, Header, OwnChip, PickRow, Round, Screen, Sec, Seg, Sheet, TimeSheet, Toggle, Txt, toast } from '../src/ui/kit';
-import { addDays, dLabel, dNum, durM, fmtH, FULL, wdOf, weekIsos, wkOf, wkRange, tkey } from '../src/logic/dates';
+import { Btn, Card, Chip, Chips, Field, Header, OwnChip, Round, Screen, Sec, Seg, Sheet, Toggle, Txt, toast } from '../src/ui/kit';
+import { TimeField, TimePicker, type TimePick } from '../src/ui/time';
+import { addDays, dLabel, dNum, durM, fmtH, FULL, localIso, wdOf, weekIsos, wkOf, wkRange, tkey } from '../src/logic/dates';
 import { todayIso, TYPE_LABEL } from '../src/logic/forecast';
 import { deleteItem, newSupId, saveItem, saveSup, useStore } from '../src/store';
 import type { Item, ItemType, Rem } from '../src/logic/types';
@@ -25,10 +26,10 @@ export default function Edit() {
     sup: s.sups[0]?.id, rem: (p.type || 'shift') === 'deadline' ? '1d' : (p.type || 'shift') === 'shift' ? '1h' : 'none', course: '',
   });
   const [wk, setWk] = useState(wkOf(f.date));
-  const [pick, setPick] = useState<null | 'start' | 'end' | 'due'>(null);
+  const [pick, setPick] = useState<TimePick | null>(null);
   const [scope, setScope] = useState<null | 'save' | 'delete'>(null);
   const [newSup, setNewSup] = useState(false), [sn, setSn] = useState(''), [sr, setSr] = useState('');
-  const set = (x: Partial<Item>) => setF({ ...f, ...x });
+  const set = (x: Partial<Item>) => setF((o) => ({ ...o, ...x }));
   const chType = (t: ItemType) => { setType(t); set({ type: t, repeat: t === 'shift' || t === 'activity' ? f.repeat : false, rem: t === 'deadline' ? '1d' : t === 'shift' ? '1h' : 'none', title: t === 'shift' && !f.title ? places[0] || '' : f.title, start: t === 'deadline' ? '' : f.start, end: t === 'deadline' ? '' : f.end }); };
   const isRep = !!(old && old.repeat && p.iso);
   const m = durM(f.start, f.end);
@@ -47,9 +48,14 @@ export default function Edit() {
   };
   const doDelete = (sc: 'all' | 'one') => { if (!old) return; deleteItem(old.id, sc, p.iso); toast(sc === 'one' ? `Removed from ${dLabel(p.iso!)}` : 'Deleted'); close(); };
   const remOpts = type === 'deadline' ? REM_D : REM_T;
+  const open = (k: 'start' | 'end' | 'due') => setPick({
+    title: k === 'due' ? 'Due at' : k === 'start' ? 'Starts' : 'Ends', sub: f.title.trim() || undefined, value: f[k] || '', pair: k === 'end' ? f.start || undefined : undefined,
+    presets: k, clearable: k === 'due' || type !== 'shift', noneLabel: k === 'due' ? 'No set time' : undefined, soon: k === 'due' && !s.demo && f.date === localIso(),
+    onDone: (v) => set({ [k]: v }),
+  });
 
   return (
-    <Screen footer={<>
+    <Screen below={<TimePicker pick={pick} onClose={() => setPick(null)} />} footer={<>
       <Btn label="Save" disabled={!ok} onPress={() => (isRep ? setScope('save') : doSave('all'))} />
       {old ? <Btn kind="danger" style={{ marginTop: 6 }} label="Delete" onPress={() => (isRep ? setScope('delete') : doDelete('all'))} /> : null}
     </>}>
@@ -94,12 +100,12 @@ export default function Edit() {
       </Sec>
 
       {type === 'deadline' ? (
-        <Sec title="Due at"><View style={{ flexDirection: 'row' }}><PickRow label="Time" value={f.due || 'No set time'} onPress={() => setPick('due')} /></View></Sec>
+        <Sec title="Due at"><TimeField label="Time" value={f.due || ''} placeholder="No set time" onPress={() => open('due')} style={{ marginBottom: 0 }} /></Sec>
       ) : (
         <Sec title={type === 'shift' ? 'Time' : 'Time · optional'}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <PickRow label="Starts" value={f.start} placeholder="Pick a time" onPress={() => setPick('start')} />
-            <PickRow label="Ends" value={f.end} placeholder="Pick a time" onPress={() => setPick('end')} />
+            <TimeField label="Starts" value={f.start || ''} onPress={() => open('start')} style={{ marginBottom: 0 }} />
+            <TimeField label="Ends" value={f.end || ''} onPress={() => open('end')} style={{ marginBottom: 0 }} />
           </View>
           {bad ? <Txt v="small" color={C.danger} style={{ marginTop: 6 }}>{bad}</Txt> : m ? <Txt v="small" style={{ marginTop: 6 }}>{fmtH(m / 60)}</Txt> : null}
         </Sec>
@@ -114,9 +120,6 @@ export default function Edit() {
       ) : null}
       <Txt v="small" style={{ marginTop: 12 }}>{HINT[type]}</Txt>
 
-      <TimeSheet visible={!!pick} title={pick === 'due' ? 'Due at' : pick === 'start' ? 'Starts' : 'Ends'} value={pick ? (f[pick] || (pick === 'due' ? '11:59 PM' : pick === 'end' && f.start ? f.start : '9:00 AM')) : ''}
-        presets={pick === 'due' ? ['9:00 AM', '12:00 PM', '5:00 PM', '11:59 PM'] : undefined} allowNone={pick === 'due' || type !== 'shift'} noneLabel={pick === 'due' ? 'No set time' : 'No time'}
-        onClose={() => setPick(null)} onDone={(t) => pick && set({ [pick]: t } as Partial<Item>)} />
       <Sheet visible={!!scope} onClose={() => setScope(null)} title={scope === 'delete' ? 'Delete which?' : 'Change which?'} sub={`${f.title || TYPE_LABEL[type]} repeats every ${FULL[wdOf(old?.date || f.date)]}.`}>
         <Btn label={`Just ${p.iso ? dLabel(p.iso) : 'this one'}`} onPress={() => { const sc = scope; setScope(null); sc === 'delete' ? doDelete('one') : doSave('one'); }} />
         <Btn kind="light" style={{ marginTop: 10 }} label={scope === 'delete' ? 'This and every week after' : 'Every week'} onPress={() => { const sc = scope; setScope(null); sc === 'delete' ? doDelete('all') : doSave('all'); }} />
