@@ -12,16 +12,17 @@ import { unameFromLink } from '../src/logic/code';
 export default function Scan() {
   const [perm, ask, check] = useCameraPermissions(), ins = useSafeAreaInsets(), { width } = useWindowDimensions();
   const [typing, setTyping] = useState(false), [u, setU] = useState('');
-  const lock = useRef(false);
+  const lock = useRef(false), bad = useRef('');
   // coming back from Settings after turning the camera on
   useEffect(() => { const sub = AppState.addEventListener('change', (a) => { if (a === 'active') check().catch(() => {}); }); return () => sub.remove(); }, [check]);
   const open = (x: string) => router.replace(`/add/${x}` as never);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home?tab=friends' as never));
   const scanned = ({ data }: BarcodeScanningResult) => {
-    if (lock.current) return;
+    if (lock.current || data === bad.current) return; // the same wrong code stays in view: say it once
     lock.current = true;
     const x = unameFromLink(data);
     if (x) { open(x); return; }
+    bad.current = data;
     toast("That isn't a SomaWay code. Ask your friend to open My code.");
     setTimeout(() => { lock.current = false; }, 2500);
   };
@@ -51,7 +52,9 @@ export default function Scan() {
         <View style={{ flexDirection: 'row' }}><Round icon="x" label="Close" onPress={close} /></View>
         <View pointerEvents="none" style={{ alignItems: 'center' }}>
           <View style={{ width: frame, height: frame, borderRadius: 28, borderWidth: 3, borderColor: '#FFFFFF' }} />
-          <Txt v="med" color="#FFFFFF" style={{ marginTop: 16, textAlign: 'center' }}>Point your camera at a friend's SomaWay code</Txt>
+          <View style={{ marginTop: 16, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 }}>
+            <Txt v="med" color="#FFFFFF" style={{ textAlign: 'center' }}>Point your camera at a friend's SomaWay code</Txt>
+          </View>
         </View>
         <Btn kind="light" icon="user" label="Add by username instead" onPress={() => setTyping(true)} />
       </View>
