@@ -2,6 +2,7 @@
 // Each takes callbacks, so app/welcome.tsx decides where they lead.
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -363,12 +364,10 @@ export function PrivacyStage({ onBack, onAgree }: { onBack: () => void; onAgree:
             <Txt v="lead" style={{ marginTop: 6 }}>{p}</Txt>
           </View>
         ))}
-        {/* TODO(onboarding-v7): link these once the Terms and Privacy pages exist */}
-        <View accessible accessibilityLabel="By continuing, you agree to our Terms of Service and Privacy Policy." style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 22 }}>
-          <Txt v="small" color="rgba(255,255,255,0.66)" style={{ marginRight: 4 }}>By continuing, you agree to our</Txt>
-          <Underlined v="small" color="#FFFFFF" style={{ marginRight: 4 }}>Terms of Service</Underlined>
-          <Txt v="small" color="rgba(255,255,255,0.66)" style={{ marginRight: 4 }}>and</Txt>
-          <Underlined v="small" color="#FFFFFF">Privacy Policy</Underlined>
+        {/* TODO(onboarding-v7): link Terms of Service once that page exists */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 22 }}>
+          <Txt v="small" color="rgba(255,255,255,0.66)" style={{ marginRight: 4 }}>By continuing, you agree to our Terms of Service and</Txt>
+          <Underlined v="small" color="#FFFFFF" role="link" onPress={() => router.push('/privacy')}>Privacy Policy</Underlined>
           <Txt v="small" color="rgba(255,255,255,0.66)">.</Txt>
         </View>
       </View>
