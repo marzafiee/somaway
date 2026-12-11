@@ -25,7 +25,7 @@ flowchart TD
 | `src/ui/` | `kit` (Screen, Btn, Sheet, Row, Txt, toast), `parts` (weather tiles, avatars), `icons` (SVG), `quick` (quick check-in), `friends` (moments and chat pieces) | theme, logic |
 | `src/store.ts` | One store for the whole app, read with `useStore()`. All changes go through its actions. | logic, AsyncStorage |
 | `src/theme.ts` | Light, dark and colour palettes, fonts | store |
-| `src/notify.ts` | Rebuilds local reminders after every change | logic, expo-notifications |
+| `src/notify.ts` | Keeps the phone's reminders in step with your state, and handles taps. See [notifications.md](notifications.md). | logic, store, expo-notifications |
 | `src/contacts.ts` | Reads phone contacts for People you may know, after the student allows it. Nothing is saved. | expo-contacts |
 | `src/logic/` | The rules: dates, forecast, body patterns, supervisor messages, learn content, demo week. No React Native, so Jest tests it directly. | nothing outside `src/logic` |
 
@@ -50,7 +50,7 @@ flowchart TD
 1. A screen calls a store action, for example `sendMsg()` or `fcYes()`.
 2. The action builds the next state and calls `emit()`.
 3. Every `useStore()` reader re-renders (`useSyncExternalStore`).
-4. `onChange` listeners run. `app/_layout.tsx` uses one to call `reschedule()` in `src/notify.ts`.
+4. `onChange` listeners run. `app/_layout.tsx` uses one to call `reschedule()` in `src/notify.ts`. It also calls it on launch and each time the app comes back.
 5. The state is saved to AsyncStorage under `somaway:v1`, debounced.
 
 **Demo mode** swaps in Efua's week (`demoState()` in `src/logic/state.ts`). The student's own data is parked under `somaway:own` and comes back when they leave the demo. The demo schedules no reminders.
@@ -83,3 +83,4 @@ All in `src/logic/forecast.ts`, tested in `src/logic/__tests__/forecast.test.ts`
 - `npm test` runs Jest (`jest-expo` preset) on `src/logic/__tests__`.
 - `npm run typecheck` runs `tsc --noEmit` on the whole app.
 - CI runs both on every push to `main` and every pull request, plus `npx expo install --check` and lint.
+
