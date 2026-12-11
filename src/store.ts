@@ -6,6 +6,7 @@ import { MAKEUP_H } from './logic/ask';
 import { applyMakeUp, applyMove, applyRest, applyShort } from './logic/ask';
 import { demoPatch } from './logic/demo';
 import { defaults } from './logic/state';
+import { migrate } from './logic/migrate';
 import { loggedOut, planLogOut, weekToKeep, weekToRestore, type LogOutPlan } from './logic/session';
 import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast';
 import { makeSug, rollUp } from './logic/body';
@@ -51,9 +52,9 @@ export function update(fn: (d: State) => void) {
 export async function hydrate() {
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    if (raw) S = { ...defaults(), ...JSON.parse(raw) };
+    if (raw) S = { ...defaults(), ...migrate(JSON.parse(raw)) };
     const o = await AsyncStorage.getItem(OWN);
-    if (o) own = { ...defaults(), ...JSON.parse(o) };
+    if (o) own = { ...defaults(), ...migrate(JSON.parse(o)) };
     // Light mode became the default. Move phones that still have the old default (Match phone) once.
     if (!(await AsyncStorage.getItem(LIGHT))) {
       if (raw && S.theme === 'auto') { S.theme = 'light'; await AsyncStorage.setItem(KEY, JSON.stringify(S)); }
@@ -108,7 +109,8 @@ export async function logOutLocal(): Promise<boolean> {
 }
 /** Log back in on this phone: the week kept when you logged out comes back. null when there is none. */
 export async function logInLocal(): Promise<State | null> {
-  const w = weekToRestore(S, await keptWeek());
+  const kept = await keptWeek();
+  const w = weekToRestore(S, kept && migrate(kept));   // a week kept by an older build comes back up to date, like in hydrate()
   if (!w) return null;
   if (saveT) clearTimeout(saveT);   // a save still waiting would write the logged out app over your week
   await AsyncStorage.setItem(KEY, JSON.stringify(w));   // before the kept copy goes, so a failed write never loses your week

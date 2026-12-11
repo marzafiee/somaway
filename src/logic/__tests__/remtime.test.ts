@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { dayRems, itemRemAt, remChoices } from '../remtime';
 import { planReminders, remNow } from '../reminders';
+import { swapRem } from '../rems';
 import { demoState } from '../state';
 import type { State } from '../types';
 
@@ -47,6 +48,14 @@ describe('reminders on one day', () => {
     const s = demoState('mon'), set = planReminders(s, remNow(s)).map((p) => p.key);
     for (const k of keys(s, '2026-11-24')) expect(set).toContain(k);
   });
+  it('lists every reminder on an item once, with the keys the phone gets', () => {
+    const s = demoState('mon'), q = s.items.find((i) => i.id === 3)!;
+    q.rems = ['1d', 'morning', '-1@6:00 PM'];
+    expect(keys(s, '2026-11-24').filter((k) => k.startsWith('item:3:'))).toEqual(['item:3:2026-11-25']);
+    expect(dayRems(s, '2026-11-25', remNow(s)).find((x) => x.itemId === 3)).toEqual(expect.objectContaining({ key: 'item:3:2026-11-25:1', n: 1, time: '7:00 AM', sub: 'Morning of' }));
+    const set = planReminders(s, remNow(s)).map((p) => p.key);
+    for (const k of [...keys(s, '2026-11-24'), ...keys(s, '2026-11-25')]) expect(set).toContain(k);
+  });
 });
 
 describe('item reminder times', () => {
@@ -55,6 +64,13 @@ describe('item reminder times', () => {
     expect(itemRemAt(q, '2026-11-25')?.label).toBe('Tue 6:00 PM');
     expect(itemRemAt(q, '2026-11-25', 'morning')?.label).toBe('7:00 AM');
     expect(itemRemAt(q, '2026-11-25', 'none')).toBeNull();
+    expect(itemRemAt({ ...q, rems: ['morning', '1d'] }, '2026-11-25')?.time).toBe('7:00 AM');
+  });
+  it('changes one reminder and keeps the others', () => {
+    expect(swapRem({ rems: ['1h', '30m'] }, 1, 'start')).toEqual({ rem: '1h', rems: ['1h', 'start'] });
+    expect(swapRem({ rems: ['1h', '30m'] }, 0, 'none')).toEqual({ rem: '30m', rems: ['30m'] });
+    expect(swapRem({ rems: ['1h', '30m'] }, 0, '30m')).toEqual({ rem: '30m', rems: ['30m'] });
+    expect(swapRem({ rem: '1d' }, 0, 'morning')).toEqual({ rem: 'morning', rems: ['morning'] });
   });
   it('offers the same timings as the form', () => {
     expect(remChoices({ type: 'deadline' })).toEqual(['morning', '1d', '2d', 'none']);

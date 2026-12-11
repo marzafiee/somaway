@@ -3,17 +3,17 @@
 import { addDays, dLabel, dObj, FULL, fmtH, fmtR, fmtT, fromKey, localIso, partOfDay, tkey, wdOf } from './dates';
 import { hours, itemsOn, live, stormDay } from './forecast';
 import { DEMO_CLOCK, DEMO_TODAY } from './demo';
+import { remAt, remsOf } from './rems';
 import type { Item, Rem, State } from './types';
 
-/** Short labels for the timing of a reminder on an item */
-export const REMC: Record<Rem, string> = { none: 'None', morning: 'Morning of', '1d': '1 day before', '2d': '2 days before', start: 'At start', '30m': '30 min before', '1h': '1 hour before' };
+export { REMC } from './rems';
 /** The timing a new item starts with */
 export function defRem(type: Item['type'], s: Pick<State, 'notifOK'>): Rem {
   if (!s.notifOK) return 'none';
   return ({ deadline: '1d', shift: '1h', activity: '1h' } as Record<string, Rem>)[type] || 'none';
 }
 /** Will this item remind you? */
-export function remOn(i: Item, s: Pick<State, 'notifOK' | 'remind'>) { return !!(i.rem && i.rem !== 'none' && s.notifOK && s.remind.items && live(i)); }
+export function remOn(i: Item, s: Pick<State, 'notifOK' | 'remind'>) { return !!(remsOf(i).length && s.notifOK && s.remind.items && live(i)); }
 
 export type RemKind = 'sun' | 'mon' | 'pm' | 'storm' | 'fc' | 'item';
 /** One reminder. Repeating ones have `repeat`; the rest happen once, at `date`. */
@@ -33,15 +33,19 @@ export function at(iso: string, k: number) { const d = dObj(iso); return new Dat
 /** "Now" for the reminders: the demo week runs on its own clock */
 export function remNow(s: State) { if (!s.demo) return new Date(); return at(DEMO_TODAY[s.demoDay], tkey(DEMO_CLOCK[s.demoDay]) ?? 0); }
 
-/** When to remind about one item on one date */
-export function itemWhen(i: Item, iso: string): Date | null {
-  const r = i.rem || 'none'; if (r === 'none') return null;
+/** When the first reminder on an item goes off on one date. Saving keeps `rem` the same as the first of `rems`. */
+export function itemWhen(i: Item, iso: string): Date | null { return remWhen(i, iso, i.rem ?? remsOf(i)[0] ?? 'none'); }
+/** When one reminder on an item goes off on one date. Without a time, "before the start" means 7 AM that day. */
+export function remWhen(i: Item, iso: string, r: Rem): Date | null {
+  if (r === 'none') return null;
+  const c = remAt(r);
+  if (c) { const k = tkey(c.t); return k == null ? null : at(addDays(iso, -c.back), k); }
   const st = tkey(i.type === 'deadline' ? i.due : i.start);
   if (r === 'morning') return at(iso, 7 * 60);
   if (r === '1d') return at(addDays(iso, -1), st ?? 18 * 60);
   if (r === '2d') return at(addDays(iso, -2), st ?? 18 * 60);
   if (st == null) return at(iso, 7 * 60);
-  return at(iso, st - (r === '30m' ? 30 : r === '1h' ? 60 : 0));
+  return at(iso, st - (r === '10m' ? 10 : r === '30m' ? 30 : r === '1h' ? 60 : 0));
 }
 export function itemText(i: Item, iso: string, today: string) {
   const day = FULL[wdOf(iso)], when = iso === today ? 'Today' : day;
@@ -72,8 +76,14 @@ export function planReminders(s: State, now: Date = new Date(), max = 45): Plan[
       for (const i of itemsOn(s, iso)) {
         if (c >= max) break;
         if (i.type === 'rest' || !live(i)) continue;
-        const w = itemWhen(i, iso); if (!w || w.getTime() <= soon) continue;
-        const tx = itemText(i, iso, t0); out.push({ key: `item:${i.id}:${iso}`, kind: 'item', ...tx, url: `/day/${iso}`, date: w, hour: w.getHours(), minute: w.getMinutes() }); c++;
+        const tx = itemText(i, iso, t0), seen: number[] = [];
+        remsOf(i).forEach((r, n) => {
+          const w = remWhen(i, iso, r);
+          if (c >= max || !w || w.getTime() <= soon || seen.includes(w.getTime())) return;
+          seen.push(w.getTime());
+          // the first reminder keeps the 1.1.0 key, so nothing set before the update is doubled
+          out.push({ key: n ? `item:${i.id}:${iso}:${n}` : `item:${i.id}:${iso}`, kind: 'item', ...tx, url: `/day/${iso}`, date: w, hour: w.getHours(), minute: w.getMinutes() }); c++;
+        });
       }
     }
   }

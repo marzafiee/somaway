@@ -18,8 +18,9 @@ export default function Reminders() {
   // a chip for every time you can change here. Stormy day and forecast reminders have set times.
   const upChip = (r: (typeof up)[number]) => {
     if (r.kind === 'sun' || r.kind === 'mon' || r.kind === 'pm') return <SettingTimeChip s={s} k={r.kind} />;
-    const [, id, on] = r.key.split(':'), it = r.kind === 'item' ? s.items.find((i) => i.id === +id) : undefined;
-    return it ? <ItemRemChip item={it} on={on} /> : null;
+    // item keys are item:<id>:<date>, plus :<n> from its second reminder on, so each row's chip changes its own reminder
+    const [, id, on, n] = r.key.split(':'), it = r.kind === 'item' ? s.items.find((i) => i.id === +id) : undefined;
+    return it ? <ItemRemChip item={it} on={on} n={Number(n || 0)} /> : null;
   };
   const dayOf = (when: string) => `${when.split(' · ')[0]} at`;
 
