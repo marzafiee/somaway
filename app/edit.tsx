@@ -6,12 +6,13 @@ import { Btn, Card, Chip, Chips, Field, Header, OwnChip, Round, Screen, Sec, Seg
 import { TimeField, TimePicker, type TimePick } from '../src/ui/time';
 import { addDays, dLabel, dNum, durM, fmtH, FULL, localIso, wdOf, weekIsos, wkOf, wkRange, tkey } from '../src/logic/dates';
 import { todayIso, TYPE_LABEL } from '../src/logic/forecast';
+import { makeRemAt, remAt, remLabel, remsOf, REM_PRE } from '../src/logic/rems';
 import { deleteItem, newSupId, saveItem, saveSup, useStore } from '../src/store';
 import type { Item, ItemType, Rem } from '../src/logic/types';
 
-const REM_T: [Rem, string][] = [['none', 'None'], ['start', 'At start'], ['30m', '30 min before'], ['1h', '1 hour before'], ['morning', 'Morning of']];
-const REM_D: [Rem, string][] = [['none', 'None'], ['morning', 'Morning of'], ['1d', '1 day before'], ['2d', '2 days before']];
 const HINT: Record<string, string> = { shift: 'Shifts count the most toward your forecast.', deadline: 'Counts toward your forecast until you tick it off.', activity: 'Counts toward your forecast, a little less than a shift.', other: 'Counts a little toward your forecast.', rest: 'Rest makes a day a little lighter.' };
+/** The reminders a new item starts with */
+const defRems = (t: ItemType): Rem[] => (t === 'deadline' ? ['1d'] : t === 'shift' ? ['1h'] : []);
 
 export default function Edit() {
   const s = useStore(), C = useColors();
@@ -20,24 +21,26 @@ export default function Edit() {
   const old = p.id ? s.items.find((i) => i.id === +p.id!) : undefined;
   const [type, setType] = useState<ItemType>(old ? old.type : ((p.type as ItemType) || 'shift'));
   const places = useMemo(() => Array.from(new Set([...s.sups.map((x) => x.place), ...s.items.filter((i) => i.type === 'shift').map((i) => i.title)].filter(Boolean))), [s.sups, s.items]);
-  const [f, setF] = useState<Item>(() => old ? { ...old, date: old.repeat && p.iso ? p.iso : old.date } : {
+  const [f, setF] = useState<Item>(() => old ? { ...old, date: old.repeat && p.iso ? p.iso : old.date, rems: remsOf(old) } : {
     id: 0, type: (p.type as ItemType) || 'shift', title: (p.type || 'shift') === 'shift' ? places[0] || '' : '', date: p.iso && p.iso >= ti ? p.iso : ti,
     start: (p.type || 'shift') === 'shift' ? '12:00 PM' : '', end: (p.type || 'shift') === 'shift' ? '4:30 PM' : '', due: '', repeat: (p.type || 'shift') === 'shift',
-    sup: s.sups[0]?.id, rem: (p.type || 'shift') === 'deadline' ? '1d' : (p.type || 'shift') === 'shift' ? '1h' : 'none', course: '',
+    sup: s.sups[0]?.id, rems: defRems((p.type as ItemType) || 'shift'), course: '',
   });
   const [wk, setWk] = useState(wkOf(f.date));
   const [pick, setPick] = useState<TimePick | null>(null);
   const [scope, setScope] = useState<null | 'save' | 'delete'>(null);
   const [newSup, setNewSup] = useState(false), [sn, setSn] = useState(''), [sr, setSr] = useState('');
   const set = (x: Partial<Item>) => setF((o) => ({ ...o, ...x }));
-  const chType = (t: ItemType) => { setType(t); set({ type: t, repeat: t === 'shift' || t === 'activity' ? f.repeat : false, rem: t === 'deadline' ? '1d' : t === 'shift' ? '1h' : 'none', title: t === 'shift' && !f.title ? places[0] || '' : f.title, start: t === 'deadline' ? '' : f.start, end: t === 'deadline' ? '' : f.end }); };
+  const rems = remsOf(f), noTime = !(type === 'deadline' ? f.due : f.start);
+  const togRem = (r: Rem) => set({ rems: rems.includes(r) ? rems.filter((x) => x !== r) : [...rems, r] });
+  const chType = (t: ItemType) => { setType(t); set({ type: t, repeat: t === 'shift' || t === 'activity' ? f.repeat : false, rems: defRems(t), title: t === 'shift' && !f.title ? places[0] || '' : f.title, start: t === 'deadline' ? '' : f.start, end: t === 'deadline' ? '' : f.end }); };
   const isRep = !!(old && old.repeat && p.iso);
   const m = durM(f.start, f.end);
   const bad = type !== 'deadline' && f.start && f.end && tkey(f.end)! <= tkey(f.start)! ? 'Ends before it starts. Overnight? Split it into two.' : '';
   const ok = !!f.title.trim() && !bad && (type !== 'shift' || (!!f.start && !!f.end));
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
   const doSave = (sc: 'all' | 'one') => {
-    const it: Item = { ...f, type, title: f.title.trim(), repeat: type === 'deadline' ? false : f.repeat };
+    const it: Item = { ...f, type, title: f.title.trim(), repeat: type === 'deadline' ? false : f.repeat, rem: rems[0] || 'none' };
     if (old && old.repeat && sc === 'all' && wdOf(f.date) === wdOf(old.date)) it.date = old.date;   // keep the series start
     if (type !== 'deadline') { delete it.due; delete it.course; delete it.done; }
     if (type === 'deadline') { delete it.start; delete it.end; }
@@ -47,7 +50,14 @@ export default function Edit() {
     close();
   };
   const doDelete = (sc: 'all' | 'one') => { if (!old) return; deleteItem(old.id, sc, p.iso); toast(sc === 'one' ? `Removed from ${dLabel(p.iso!)}` : 'Deleted'); close(); };
-  const remOpts = type === 'deadline' ? REM_D : REM_T;
+  const pickRem = () => setPick({
+    title: 'Remind me at', sub: f.title.trim() || undefined, value: '', presets: ['7:00 AM', '8:00 AM', '12:00 PM', '5:00 PM', '7:00 PM', '9:00 PM'],
+    opts: [['day', 'On the day'], ['before', 'The day before']], soon: !s.demo && f.date === localIso(),
+    onDone: (v, o) => { const r = makeRemAt(v, o === 'before'); setF((x) => (remsOf(x).includes(r) ? x : { ...x, rems: [...remsOf(x), r] })); },
+  });
+  const remHint = rems.length && !s.notifOK ? "Notifications are off, so these won't go off yet. Turn them on in Settings."
+    : rems.length && !s.remind.items ? 'Reminders for deadlines and plans are off. Turn them on in Settings.'
+    : noTime && rems.some((r) => ['start', '10m', '30m', '1h'].includes(r)) ? `No ${type === 'deadline' ? 'due' : 'start'} time yet, so reminders before it go off at 7 AM.` : 'Pick as many as you like.';
   const open = (k: 'start' | 'end' | 'due') => setPick({
     title: k === 'due' ? 'Due at' : k === 'start' ? 'Starts' : 'Ends', sub: f.title.trim() || undefined, value: f[k] || '', pair: k === 'end' ? f.start || undefined : undefined,
     presets: k, clearable: k === 'due' || type !== 'shift', noneLabel: k === 'due' ? 'No set time' : undefined, soon: k === 'due' && !s.demo && f.date === localIso(),
@@ -111,7 +121,15 @@ export default function Edit() {
         </Sec>
       )}
       {type !== 'deadline' ? <Sec title="Repeats"><Seg options={[['yes', 'Every week'], ['no', "Doesn't repeat"]]} value={f.repeat ? 'yes' : 'no'} onChange={(v) => set({ repeat: v === 'yes' })} /></Sec> : null}
-      <Sec title="Remind me"><Chips>{remOpts.map(([k, l]) => <Chip key={k} small label={l} on={(f.rem || 'none') === k} onPress={() => set({ rem: k })} />)}</Chips></Sec>
+      <Sec title="Remind me">
+        <Chips>
+          <Chip small label="None" on={!rems.length} onPress={() => set({ rems: [] })} />
+          {[...REM_PRE, ...rems.filter((r) => !REM_PRE.includes(r) && !remAt(r))].map((r) => <Chip key={r} small label={remLabel(r, type)} on={rems.includes(r)} onPress={() => togRem(r)} />)}
+          {rems.filter((r) => remAt(r)).map((r) => <Chip key={r} small icon="x" label={remLabel(r, type)} a11y={`Remove the reminder at ${remLabel(r, type)}`} on onPress={() => togRem(r)} />)}
+          <Chip small icon="plus" label="Pick a time" a11y="Add a reminder at a time you pick" onPress={pickRem} />
+        </Chips>
+        <Txt v="small">{remHint}</Txt>
+      </Sec>
       {type === 'deadline' && old ? (
         <Card style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
           <View style={{ flex: 1 }}><Txt v="med">Done</Txt><Txt v="small">Done deadlines stop counting toward your forecast.</Txt></View>

@@ -6,7 +6,7 @@ import { Btn, Chip, Chips, Header, Row, Screen, Sec, Sq, Txt, toast } from '../s
 import { Icon } from '../src/ui/icons';
 import { addDays, dLabel, dMid, FULL, fmtR, fmtT, wdOf } from '../src/logic/dates';
 import { focusMon, todayIso } from '../src/logic/forecast';
-import { REMS } from '../src/logic/labels';
+import { remSum } from '../src/logic/labels';
 import { ASK_LABEL, reqName, reqPr } from '../src/logic/ask';
 import { toggleDone, useStore } from '../src/store';
 import type { Item, Req } from '../src/logic/types';
@@ -55,7 +55,7 @@ export default function List() {
     const n = (f === 'Done' ? vis : vis.filter((i) => !i.done)).length;
     const secs: [string, Item[]][] = [['This week', vis.filter((i) => !i.done && i.date <= end)], ['Coming up', vis.filter((i) => !i.done && i.date > end)], ['Done', vis.filter((i) => i.done)]];
     const sec = (t: string, a: Item[]) => <Sec key={t} title={t}>{a.map((i) => (
-      <Row key={i.id} title={i.title} sub={`${i.course ? i.course + ' · ' : ''}${dLabel(i.date)} · ${i.due ? 'Due ' + fmtT(i.due) : 'No set time'}${!i.done && i.rem && i.rem !== 'none' ? ' · ' + REMS[i.rem] : ''}`}
+      <Row key={i.id} title={i.title} sub={`${i.course ? i.course + ' · ' : ''}${dLabel(i.date)} · ${i.due ? 'Due ' + fmtT(i.due) : 'No set time'}${!i.done && remSum(i) ? ' · ' + remSum(i) : ''}`}
         sq={<Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!i.done }} accessibilityLabel={`${i.done ? 'Mark as not done' : 'Mark as done'}: ${i.title}`} hitSlop={8} onPress={() => { toggleDone(i.id); toast(i.done ? 'Back on your list' : 'Done. Taken out of your forecast'); }}
           style={{ width: 28, height: 28, borderRadius: 9, borderWidth: 2, borderColor: i.done ? C.primary : C.border, backgroundColor: i.done ? C.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{i.done ? <Icon name="check" size={16} color={C.onPrimary} /> : null}</Pressable>}
         onPress={() => router.push(`/edit?id=${i.id}`)} />))}</Sec>;
@@ -76,7 +76,7 @@ export default function List() {
   const its = s.items.filter((i) => types.includes(i.type) && (i.repeat ? !i.until || i.until >= ti : i.date >= ti));
   const rep = its.filter((i) => i.repeat), one = its.filter((i) => !i.repeat).sort((a, b) => a.date.localeCompare(b.date));
   const r = (i: Item) => <Row key={i.id} icon={i.type === 'shift' ? 'shift' : 'star'} title={i.repeat ? (i.type === 'shift' ? `Every ${FULL[wdOf(i.date)]}` : i.title) : i.title}
-    sub={`${i.type === 'shift' && i.repeat ? i.title + ' · ' : i.repeat ? `Every ${FULL[wdOf(i.date)]} · ` : dLabel(i.date) + ' · '}${i.start ? fmtR(i.start, i.end) : 'Any time'}${i.rem && i.rem !== 'none' ? ' · ' + REMS[i.rem] : ''}${i.sup ? ' · ' + sup(i.sup) : ''}`} onPress={() => router.push(`/edit?id=${i.id}`)} />;
+    sub={`${i.type === 'shift' && i.repeat ? i.title + ' · ' : i.repeat ? `Every ${FULL[wdOf(i.date)]} · ` : dLabel(i.date) + ' · '}${i.start ? fmtR(i.start, i.end) : 'Any time'}${remSum(i) ? ' · ' + remSum(i) : ''}${i.sup ? ' · ' + sup(i.sup) : ''}`} onPress={() => router.push(`/edit?id=${i.id}`)} />;
   return (
     <Screen footer={<View style={{ gap: 8 }}>{kind === 'shifts' ? <Btn label="Add shift" icon="plus" onPress={() => router.push('/edit?type=shift')} /> : <>
       <Btn label="Add activity" icon="plus" onPress={() => router.push('/edit?type=activity')} /><Btn kind="light" label="Add other plan" onPress={() => router.push('/edit?type=other')} /></>}</View>}>

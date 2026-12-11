@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
-import { at, comingUp, defRem, itemWhen, nextAt, planReminders, remNow, remOn, whenLabel } from '../reminders';
+import { at, comingUp, defRem, itemWhen, nextAt, planReminders, remNow, remOn, remWhen, whenLabel } from '../reminders';
+import { makeRemAt, remLabel, remsOf } from '../rems';
 import { defaults, demoState } from '../state';
-import type { Item } from '../types';
+import type { Item, Rem } from '../types';
 
 const shift: Item = { id: 1, type: 'shift', title: 'Ashesi Shop', date: '2026-11-25', start: '12:00 PM', end: '4:30 PM', rem: '1h' };
 
@@ -11,6 +12,7 @@ describe('item reminders', () => {
     expect(itemWhen({ ...shift, rem: '1d' }, '2026-11-25')?.getDate()).toBe(24);
     expect(itemWhen({ ...shift, rem: 'morning' }, '2026-11-25')?.getHours()).toBe(7);
     expect(itemWhen({ ...shift, rem: 'none' }, '2026-11-25')).toBeNull();
+    expect(itemWhen({ ...shift, rems: ['1h', '10m'], rem: '1d' }, '2026-11-25')?.getDate()).toBe(24);
   });
   it('starts new items with a sensible timing, only when notifications are allowed', () => {
     expect(defRem('deadline', { notifOK: true })).toBe('1d');
@@ -60,5 +62,61 @@ describe('the reminder list', () => {
     const s = demoState('sun'), C = comingUp(s, remNow(s), 3);
     expect(C.length).toBe(3);
     expect(C[0].when).toMatch(/^Today · |^Tomorrow · /);
+  });
+});
+
+describe('more than one reminder', () => {
+  const rems: Rem[] = ['1h', '10m', '-1@7:30 PM'];
+  const s = { ...defaults(), notifOK: true, items: [{ ...shift, rems }] };
+  const items = (now: Date) => planReminders(s, now).filter((p) => p.kind === 'item');
+  it('sets each one, and the first keeps the key from 1.1.0', () => {
+    const P = items(at('2026-11-23', 9 * 60));
+    expect(P.map((p) => p.key)).toEqual(['item:1:2026-11-25', 'item:1:2026-11-25:1', 'item:1:2026-11-25:2']);
+    expect(P.map((p) => [p.date?.getDate(), p.hour, p.minute])).toEqual([[25, 11, 0], [25, 11, 50], [24, 19, 30]]);
+  });
+  it('sets one reminder when two land on the same minute', () => {
+    const t = { ...s, items: [{ ...shift, rems: ['start', '@12:00 PM'] as Rem[] }] };
+    expect(planReminders(t, at('2026-11-23', 9 * 60)).filter((p) => p.kind === 'item').length).toBe(1);
+  });
+  it('still sets a reminder that is only a minute away', () => {
+    const due = at('2026-11-25', 11 * 60).getTime();
+    expect(items(new Date(due - 60000)).map((p) => p.key)).toContain('item:1:2026-11-25');
+    expect(items(new Date(due - 30000)).map((p) => p.key)).toContain('item:1:2026-11-25');
+    expect(items(new Date(due - 3000)).map((p) => p.key)).not.toContain('item:1:2026-11-25');
+  });
+  it('reminds on every week a repeating item happens', () => {
+    const t = { ...s, items: [{ ...shift, repeat: true, rems: ['10m'] as Rem[] }] };
+    expect(planReminders(t, at('2026-11-23', 9 * 60)).filter((p) => p.kind === 'item').map((p) => p.key)).toEqual(['item:1:2026-11-25', 'item:1:2026-12-02']);
+  });
+  it('reads items saved before 1.2.0', () => {
+    expect(remsOf(shift)).toEqual(['1h']);
+    expect(remsOf({ rem: 'none' })).toEqual([]);
+    expect(remsOf({ rem: '1h', rems: [] })).toEqual([]);
+    expect(items(at('2026-11-23', 9 * 60)).length).toBe(3);
+    expect(planReminders({ ...s, items: [shift] }, at('2026-11-23', 9 * 60)).filter((p) => p.kind === 'item').length).toBe(1);
+  });
+});
+
+describe('reminder timings', () => {
+  it('works out times you picked, on the day or the day before', () => {
+    expect(makeRemAt('7:30 AM', false)).toBe('@7:30 AM');
+    expect(makeRemAt('8:05 PM', true)).toBe('-1@8:05 PM');
+    const a = remWhen(shift, '2026-11-25', '@7:30 AM'), b = remWhen(shift, '2026-11-25', '-1@8:05 PM');
+    expect([a?.getDate(), a?.getHours(), a?.getMinutes()]).toEqual([25, 7, 30]);
+    expect([b?.getDate(), b?.getHours(), b?.getMinutes()]).toEqual([24, 20, 5]);
+  });
+  it('counts back from the start, or from 7 AM without one', () => {
+    expect(remWhen(shift, '2026-11-25', '10m')?.getMinutes()).toBe(50);
+    expect(remWhen(shift, '2026-11-25', 'start')?.getHours()).toBe(12);
+    expect(remWhen({ ...shift, start: '' }, '2026-11-25', '30m')?.getHours()).toBe(7);
+    const d: Item = { id: 2, type: 'deadline', title: 'Essay', date: '2026-11-26', due: '6:00 PM', rems: ['1h'] };
+    expect(remWhen(d, '2026-11-26', '1h')?.getHours()).toBe(17);
+  });
+  it('labels each one', () => {
+    expect(remLabel('10m')).toBe('10 min before');
+    expect(remLabel('-1@7:30 PM')).toBe('7:30 PM the day before');
+    expect(remLabel('@9:05 AM')).toBe('9:05 AM that day');
+    expect(remLabel('start', 'deadline')).toBe("When it's due");
+    expect(remLabel('start', 'shift')).toBe('At start');
   });
 });
