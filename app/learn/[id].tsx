@@ -2,14 +2,19 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { F, useColors } from '../../src/theme';
-import { Btn, Round, Screen, TimeSheet, Txt, toast } from '../../src/ui/kit';
+import { Btn, Round, Screen, Sq, Txt, toast } from '../../src/ui/kit';
 import { Icon } from '../../src/ui/icons';
 import { tipGo } from '../../src/ui/tips';
 import { hasArt, LearnArt } from '../../src/ui/learnArt';
 import { DEMO_SET, savedBlocked } from '../../src/ui/notif';
+import { RemindRow } from '../../src/ui/remind';
+import { LearnTimeChip, learnPick, RemindHint, RemRow, TimeChip } from '../../src/ui/remtime';
 import { ARTS, tipView } from '../../src/logic/content';
 import { setLearnRem, useStore } from '../../src/store';
 import { askPermission } from '../../src/notify';
+import { localIso } from '../../src/logic/dates';
+import { remNow } from '../../src/logic/reminders';
+import { learnRemAt } from '../../src/logic/schedule';
 
 const ABOUT: [string, string][] = [
   ['Your week becomes weather.', 'Shifts count the most, then deadlines, then activities. Classes add busy hours. Clear, Cloudy, Stormy or Clearing.'],
@@ -22,8 +27,9 @@ const ABOUT: [string, string][] = [
 export default function Learn() {
   const s = useStore(), C = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [tp, setTp] = useState(false);
   const a = ARTS.find((x) => x.id === id), t = a ? null : tipView(s, id || '');
+  const sleep = a?.id === 'sleep', name = sleep ? 'Lights-out reminder' : 'Reminder';
+  const [time, setTime] = useState(sleep ? '10:30 PM' : '12:00 PM'), [done, setDone] = useState(false);
   const steps = a ? a.tips : t ? t.steps : ABOUT;
   const pic = a ? a.id : t ? t.id : 'about', head = hasArt(pic) || !!a || !!t;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
@@ -33,9 +39,12 @@ export default function Learn() {
     const ok = s.demo || (await askPermission());
     setLearnRem(a.id, time);
     toast(s.demo ? DEMO_SET : ok ? `We'll remind you at ${time}` : savedBlocked(time));
+    setDone(true);
   };
+  // once it is set, the chip moves the saved reminder. Before that it only picks the time.
+  const now = remNow(s), saved = a && done ? s.learnRem?.[a.id] : undefined, when = saved ?? learnRemAt(time, now);
   return (
-    <Screen footer={a ? <Btn label="Set a reminder" icon="bell" onPress={() => setTp(true)} /> : t ? <Btn label={t.btn} arrow onPress={() => tipGo(t, true)} /> : undefined}>
+    <Screen footer={a ? (done ? <Btn label="Done" onPress={close} /> : <Btn label={`Remind me at ${time}`} icon="bell" onPress={() => remind(time)} />) : t ? <Btn label={t.btn} arrow onPress={() => tipGo(t, true)} /> : undefined}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, marginHorizontal: -6 }}>
         <View style={{ width: 48 }}><Round icon="x" label="Close" onPress={close} /></View>
         <Txt v="med" style={{ flex: 1, textAlign: 'center' }}>{a ? 'Learn' : t ? 'Try it' : 'How SomaWay works'}</Txt>
@@ -59,8 +68,17 @@ export default function Learn() {
           </View>
         ))}
       </View>
-      {a ? <Txt v="small" style={{ marginTop: 22 }}>General wellbeing tips. This isn't medical advice.</Txt> : null}
-      <TimeSheet visible={tp} title={a?.id === 'sleep' ? 'Lights-out reminder' : 'Reminder'} value={a?.id === 'sleep' ? '10:30 PM' : '12:00 PM'} presets={a?.id === 'sleep' ? ['9:30 PM', '10:00 PM', '10:30 PM', '11:00 PM', '11:30 PM'] : ['7:00 AM', '11:00 AM', '12:00 PM', '5:00 PM']} onClose={() => setTp(false)} onDone={remind} />
+      {t?.id === 'times' ? <View style={{ marginTop: 22 }}><RemindHint s={s} /><RemindRow s={s} k="sun" /><RemindRow s={s} k="mon" /></View> : null}
+      {a ? (
+        <View style={{ marginTop: 22 }}>
+          <RemindHint s={s} />
+          <RemRow sq={<Sq icon="bell" />} title={name} sub={saved ? 'Set. Only you see it.' : 'One quiet notification. Only you see it.'}
+            lead={when?.iso === localIso(now) ? 'Today at' : 'Tomorrow at'}
+            chip={saved ? <LearnTimeChip s={s} id={a.id} time={saved.time} what={name} />
+              : <TimeChip time={time} what={name} pick={learnPick(a.id, name)} onChange={setTime} />} />
+        </View>
+      ) : null}
+      {a ? <Txt v="small" style={{ marginTop: 12 }}>General wellbeing tips. This isn't medical advice.</Txt> : null}
     </Screen>
   );
 }
