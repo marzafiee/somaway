@@ -6,10 +6,10 @@ import { Btn, Round, Screen, TimeSheet, Txt, toast } from '../../src/ui/kit';
 import { Icon } from '../../src/ui/icons';
 import { tipGo } from '../../src/ui/tips';
 import { hasArt, LearnArt } from '../../src/ui/learnArt';
+import { DEMO_SET, savedBlocked } from '../../src/ui/notif';
 import { ARTS, tipView } from '../../src/logic/content';
 import { setLearnRem, useStore } from '../../src/store';
 import { askPermission } from '../../src/notify';
-import { DEMO_SET, savedBlocked } from '../../src/ui/notif';
 
 const ABOUT: [string, string][] = [
   ['Your week becomes weather.', 'Shifts count the most, then deadlines, then activities. Classes add busy hours. Clear, Cloudy, Stormy or Clearing.'],

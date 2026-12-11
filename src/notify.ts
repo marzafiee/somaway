@@ -199,18 +199,3 @@ export function previewReminder(s: State): Promise<Sent> {
   return sd ? inFive(`Your ${FULL[wdOf(sd)]} looks ${fc(s, sd)}`, `${fmtH(hours(s, sd))} busy. Tap to plan it.`, `/day/${sd}`)
     : inFive('Plan your week', 'Two minutes to see your forecast for the week ahead.', '/plan');
 }
-
-// Temporary, removed in the next commit: lines from the old notify.ts so GitHub can merge main into this branch.
-export const MERGE_ANCHOR = `
-export async function cancelReminder(id: string) {
-  const n = mod(); if (!n || !n.cancelScheduledNotificationAsync) return false;
-  try { await n.cancelScheduledNotificationAsync(id); return true; } catch { return false; }
-}
-/** Cancel every reminder SomaWay set on this phone, for logging out and deleting your data */
-export async function cancelAllReminders(): Promise<void> {
-  const n = mod(); if (!n || !n.cancelAllScheduledNotificationsAsync) return;
-  try { await n.cancelAllScheduledNotificationsAsync(); } catch { /* best effort */ }
-}
-
-let busy = false, again: State | null = null;
-`;

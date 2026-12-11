@@ -118,8 +118,6 @@ export interface State {
   // feat/menu-v7
   avatar: MyAv | null;               // your picture: a photo, a buddy or your initial. null: your initial in the theme colour
   aic: string;                       // the app icon you picked (the real icon changes in a native build)
-  // Learn reminders (#18)
-  learnRem: Record<string, LearnRem>; // Learn article id -> the reminder she set from it
   // feat/buddy
   tourDone: boolean;                 // finished or skipped the tour
   tourAsked: boolean;                // asked once after setup if she wants the tour
@@ -130,6 +128,8 @@ export interface State {
   // Google sign-in (#16) and Google Calendar (#17)
   google: GoogleUser | null;         // the Google account you signed in with. null: not signed in with Google
   gcal: Gcal | null;                 // the Google Calendar import. null: not connected
+  // Learn reminders (#18)
+  learnRem: Record<string, LearnRem>; // Learn article id -> the reminder she set from it
 }
 
 /** A one-time reminder from a Learn article: the day it goes off and the time she picked */
