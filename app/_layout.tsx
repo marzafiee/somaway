@@ -10,6 +10,7 @@ import { Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold } from '@expo-goog
 import { hydrate, isHydrated, onChange, subscribe } from '../src/store';
 import { reschedule, setupNotifications } from '../src/notify';
 import { useGoogleSignOut } from '../src/google';
+import { useCalendarSync } from '../src/calendar';
 import { useColors } from '../src/theme';
 import { ToastHost } from '../src/ui/kit';
 
@@ -23,6 +24,7 @@ export default function Root() {
   useEffect(() => { const u = subscribe(() => setReady(isHydrated())); hydrate(); return u; }, []);
   useEffect(() => onChange((s) => { reschedule(s); }), []);
   useGoogleSignOut();
+  useCalendarSync(ready);
   useEffect(() => {
     let off = () => {};
     setupNotifications((url) => { try { router.push(url as never); } catch { /* ignore */ } }).then((f) => (off = f));
