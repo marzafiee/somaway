@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { F, mix, useColors } from '../theme';
-import { Btn, Card, Sheet, Txt, toast } from './kit';
+import { Btn, Card, Sheet, Txt, Underlined, toast } from './kit';
 import { Battery, Icon } from './icons';
 import { addDays, dLong, dNum, FULL, mon3, wdOf } from '../logic/dates';
 import { todayIso } from '../logic/forecast';
@@ -80,7 +80,7 @@ export function DayPop({ ti, iso, onPick, onClose, inset = 16 }: { ti: string; i
 export function WhichDay({ visible, ti, onPick, onClose }: { visible: boolean; ti: string; onPick: (iso: string) => void; onClose: () => void }) {
   const C = useColors(), [pg, setPg] = useState(0);
   useEffect(() => { if (visible) setPg(0); }, [visible]);
-  const link = (l: string, f: () => void) => <Pressable accessibilityRole="button" onPress={f} hitSlop={8}><Txt v="med" style={{ fontSize: 14, textDecorationLine: 'underline' }}>{l}</Txt></Pressable>;
+  const link = (l: string, f: () => void) => <Underlined size={14} onPress={f}>{l}</Underlined>;
   return (
     <Sheet visible={visible} onClose={onClose} title="Which day?" sub="Pick the day you want to add.">
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
@@ -126,9 +126,7 @@ export function PastDayFeel({ s, iso }: { s: State; iso: string }) {
       <Txt v="title" style={{ fontSize: 20 }}>{`How did ${FULL[wdOf(iso)]} feel?`}</Txt>
       <Txt v="lead" style={{ marginTop: 4, marginBottom: 10 }}>{feelSub(b)}</Txt>
       <BatRow value={savedEn(b)} size={26} label={`Energy for ${FULL[wdOf(iso)]}`} onPick={(en) => toast(setDayEnergy(iso, en))} />
-      <Pressable accessibilityRole="button" onPress={() => router.push(`/checkin?iso=${iso}` as never)} hitSlop={8} style={{ alignSelf: 'flex-start', marginTop: 12 }}>
-        <Txt v="med" style={{ fontSize: 14, textDecorationLine: 'underline' }}>Add sleep, tags or a note</Txt>
-      </Pressable>
+      <Underlined size={14} align="flex-start" style={{ marginTop: 12 }} onPress={() => router.push(`/checkin?iso=${iso}` as never)}>Add sleep, tags or a note</Underlined>
     </Card>
   );
 }
