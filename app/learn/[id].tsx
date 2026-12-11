@@ -4,14 +4,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { F, useColors } from '../../src/theme';
 import { Btn, Round, Screen, Sq, Txt, toast } from '../../src/ui/kit';
 import { Icon } from '../../src/ui/icons';
-import { tipGo } from '../../src/ui/tips';
 import { RemindRow } from '../../src/ui/remind';
 import { RemindHint, RemRow, TimeChip } from '../../src/ui/remtime';
+import { remNow } from '../../src/logic/reminders';
+import { tipGo } from '../../src/ui/tips';
 import { ARTS, tipView } from '../../src/logic/content';
 import { useStore } from '../../src/store';
 import { askPermission } from '../../src/notify';
 import { localIso, dObj, tkey } from '../../src/logic/dates';
-import { remNow } from '../../src/logic/reminders';
 
 const ABOUT: [string, string][] = [
   ['Your week becomes weather.', 'Shifts count the most, then deadlines, then activities. Classes add busy hours. Clear, Cloudy, Stormy or Clearing.'],
@@ -44,11 +44,10 @@ export default function Learn() {
       if (w.getTime() < Date.now()) w.setDate(w.getDate() + 1);
       await N.scheduleNotificationAsync({ content: { title: a?.id === 'sleep' ? 'Lights out soon' : a?.t || 'SomaWay', body: a?.id === 'sleep' ? 'A good night before a full day helps more than late prep.' : a?.tips[0][0] || '' }, trigger: { type: N.SchedulableTriggerInputTypes?.DATE ?? 'date', date: w, channelId: 'default' } });
       toast(`We'll remind you at ${time}`);
-      setDone(true);
     } catch { toast("Couldn't set the reminder"); }
   };
   return (
-    <Screen footer={a ? (done ? <Btn label="Done" onPress={close} /> : <Btn label={`Remind me at ${time}`} icon="bell" onPress={() => remind(time)} />) : t ? <Btn label={t.btn} arrow onPress={() => tipGo(t, true)} /> : undefined}>
+    <Screen footer={a ? (done ? <Btn label="Done" onPress={close} /> : <Btn label={`Remind me at ${time}`} icon="bell" onPress={() => remind(time).then(() => setDone(true))} />) : t ? <Btn label={t.btn} arrow onPress={() => tipGo(t, true)} /> : undefined}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, marginHorizontal: -6 }}>
         <View style={{ width: 48 }}><Round icon="x" label="Close" onPress={close} /></View>
         <Txt v="med" style={{ flex: 1, textAlign: 'center' }}>{a ? 'Learn' : t ? 'Try it' : 'How SomaWay works'}</Txt>

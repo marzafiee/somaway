@@ -8,8 +8,8 @@ import { Btn, Chip, Chips, Row, Sec, Sheet, Sq, TimeSheet, Toggle, Txt, toast } 
 import { HScroll } from './parts';
 import { Icon } from './icons';
 import { BuddyMini } from './buddy';
-import { TipTimeChip } from './remtime';
 import { openTab, startTour, TourSpot, type TabK } from './tour';
+import { TipTimeChip } from './remtime';
 import { askPermission } from '../notify';
 import { learnRow, nfmMsg, nfmToggle, NOT_FOR_ME, remOpts, tipRemNote, todayTip, type TipV, type TodayTip } from '../logic/content';
 import { clearTipRem, setBuddy, setTipNo, setTipRem, useStore } from '../store';
