@@ -34,10 +34,10 @@ export default function Plan() {
       <Card style={{ marginTop: 14, padding: 12 }}>
         <Txt v="kicker" style={{ marginBottom: 10 }}>Forecast vs how you felt</Txt>
         <View style={{ flexDirection: 'row' }}>
-          <View style={{ width: 62, justifyContent: 'space-around', paddingTop: 18 }}><Txt v="small" style={{ fontSize: 11.5, height: 46 }}>Forecast</Txt><Txt v="small" style={{ fontSize: 11.5, height: 46 }}>You felt</Txt></View>
+          <View style={{ width: 62, justifyContent: 'space-around', paddingTop: 18 }}><Txt v="small" style={{ fontSize: 11.5, minHeight: 46 }}>Forecast</Txt><Txt v="small" style={{ fontSize: 11.5, minHeight: 46 }}>You felt</Txt></View>
           {R.map((x) => (
             <View key={x.iso} style={{ flex: 1, alignItems: 'center' }}>
-              <Txt v="small" style={{ fontSize: 11.5, height: 18 }}>{x.d}</Txt>
+              <Txt v="small" style={{ fontSize: 11.5, minHeight: 18 }}>{x.d}</Txt>
               <View style={{ height: 46, alignItems: 'center', justifyContent: 'center' }}><WxIcon w={x.fc} size={20} color={C.text} /><Txt v="small" style={{ fontSize: 9.5 }} numberOfLines={1}>{x.fc}</Txt></View>
               <Pressable disabled={!x.dir} accessibilityRole={x.dir ? 'button' : undefined} accessibilityLabel={x.dir ? `${FULL[x.d]} felt ${x.dir} than the forecast. Tell us more` : x.en == null ? `${FULL[x.d]}: no check-in` : undefined} onPress={() => openMM(x)}
                 style={{ height: 46, width: '94%', alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: x.dir ? C.tint : 'transparent', borderWidth: x.dir ? 1 : 0, borderColor: C.primary }}>

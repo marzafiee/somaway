@@ -43,6 +43,13 @@ export function fromKey(k: number) { const h = Math.floor(k / 60) % 24, m = k % 
 export function fmtT(t?: string | null) { const k = tkey(t); return k == null ? t || '' : fromKey(k); }
 export function durM(a?: string, b?: string) { const x = tkey(a), y = tkey(b); if (x == null || y == null) return null; return (y - x + 1440) % 1440; }
 export function fmtH(h: number) { const w = Math.floor(h), m = Math.round((h - w) * 60); return m === 60 ? `${w + 1}h` : m ? (w ? `${w}h ${m}m` : `${m}m`) : `${w}h`; }
+/** A duration that fits on one line ("8h 30m", "45m", "0m") and the full words a screen reader says ("8 hours 30 minutes"). */
+export function fmtDur(h: number): { text: string; label: string } {
+  const t = Number.isFinite(h) && h > 0 ? Math.round(h * 60) : 0, hh = Math.floor(t / 60), mm = t % 60;
+  const say = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+  if (hh && mm) return { text: `${hh}h ${mm}m`, label: `${say(hh, 'hour')} ${say(mm, 'minute')}` };
+  return hh ? { text: `${hh}h`, label: say(hh, 'hour') } : { text: `${mm}m`, label: say(mm, 'minute') };
+}
 export function fmtSl(min: number) { const h = Math.floor(min / 60), m = Math.round(min % 60); return m ? `${h}h ${m}m` : `${h}h`; }
 /** "12:00–4:30 PM", or "11:00 AM–1:00 PM" when the halves differ */
 export function fmtR(a?: string, b?: string) {

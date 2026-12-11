@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { addDays, andJ, dayDiff, dLabel, durM, fmtH, fromKey, tkey, wdOf, weekIsos, wkOf, wkRange } from '../dates';
+import { addDays, andJ, dayDiff, dLabel, durM, fmtDur, fmtH, fromKey, tkey, wdOf, weekIsos, wkOf, wkRange } from '../dates';
 
 describe('calendar dates', () => {
   it('adds days across a month end', () => {
@@ -59,6 +59,22 @@ describe('text helpers', () => {
     expect(fmtH(4.5)).toBe('4h 30m');
     expect(fmtH(0.25)).toBe('15m');
     expect(fmtH(1.999)).toBe('2h');
+  });
+
+  it('writes durations short enough for one line', () => {
+    expect(fmtDur(0).text).toBe('0m');
+    expect(fmtDur(0.75).text).toBe('45m');
+    expect(fmtDur(8).text).toBe('8h');
+    expect(fmtDur(8.5).text).toBe('8h 30m');
+    expect(fmtDur(1.999).text).toBe('2h');
+  });
+
+  it('spells durations out for screen readers', () => {
+    expect(fmtDur(0).label).toBe('0 minutes');
+    expect(fmtDur(0.75).label).toBe('45 minutes');
+    expect(fmtDur(8).label).toBe('8 hours');
+    expect(fmtDur(8.5).label).toBe('8 hours 30 minutes');
+    expect(fmtDur(1 + 1 / 60).label).toBe('1 hour 1 minute');
   });
 
   it('joins names in plain English', () => {
