@@ -16,13 +16,13 @@ const INK = '#132139', MUTED = '#5B6577';
 /** My code: your friend code to show a friend, or to save and share as a picture */
 export default function MyCode() {
   const s = useStore(), t = usePal(), { width } = useWindowDimensions();
-  const card = useRef<View>(null), [busy, setBusy] = useState(false);
+  const card = useRef<React.ComponentRef<typeof View>>(null), [busy, setBusy] = useState(false);
   const u = unameOf(s), size = Math.min(width - 104, 280);
   const save = async () => {
     setBusy(true);
     try {
       if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available here');
-      const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' });
+      const uri = await captureRef(card.current, { format: 'png', quality: 1, result: 'tmpfile' });
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share your SomaWay code' });
     } catch { toast("We couldn't make a picture of your code. Try again."); }
     setBusy(false);
