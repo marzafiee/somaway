@@ -29,23 +29,24 @@ export async function toggleRemind(s: State, k: RK, on: boolean) {
   if (k === 'fc') toast('We will let you know about forecast changes');
 }
 
-/** One repeating reminder: its switch, and its time as a chip */
-export function RemindRow({ s, k }: { s: State; k: TK }) {
+/** One repeating reminder: its switch, and its time as a chip. demoSet goes to the chip. */
+export function RemindRow({ s, k, demoSet }: { s: State; k: TK; demoSet?: boolean }) {
   const r = ROWS[k];
-  return <RemRow sq={<Sq icon={r.icon} />} title={r.title} sub={r.sub} lead={r.lead} chip={<SettingTimeChip s={s} k={k} />}
+  return <RemRow sq={<Sq icon={r.icon} />} title={r.title} sub={r.sub} lead={r.lead} chip={<SettingTimeChip s={s} k={k} demoSet={demoSet} />}
     right={<Toggle label={r.title} value={s.remind[k]} onChange={(v) => toggleRemind(s, k, v)} />} />;
 }
 
-export function RemindRows({ s }: { s: State }) {
+/** demoSet: in the demo, the time chips say DEMO_SET. Settings turns it on. */
+export function RemindRows({ s, demoSet }: { s: State; demoSet?: boolean }) {
   const row = (k: RK, icon: string, t: string, sub: string) => (
     <Row key={k} sq={<Sq icon={icon} />} title={t} sub={sub} chev={false} right={<Toggle label={t} value={s.remind[k]} onChange={(v) => toggleRemind(s, k, v)} />} />
   );
   return (
     <>
       <RemindHint s={s} />
-      <RemindRow s={s} k="sun" />
-      <RemindRow s={s} k="mon" />
-      <RemindRow s={s} k="pm" />
+      <RemindRow s={s} k="sun" demoSet={demoSet} />
+      <RemindRow s={s} k="mon" demoSet={demoSet} />
+      <RemindRow s={s} k="pm" demoSet={demoSet} />
       {row('fc', 'bell', 'Forecast suggestions', 'Notify me when SomaWay wants to change a day. Off: it asks when you open the app.')}
       {row('items', 'bell', 'Deadlines and plans', 'Pick the timing on each item')}
     </>
