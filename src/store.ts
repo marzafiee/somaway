@@ -6,13 +6,13 @@ import { MAKEUP_H } from './logic/ask';
 import { applyMakeUp, applyMove, applyRest, applyShort } from './logic/ask';
 import { demoPatch } from './logic/demo';
 import { defaults } from './logic/state';
-import { migrate } from './logic/migrate';
 import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast';
 import { makeSug, rollUp } from './logic/body';
 import { pastToast, savedEn, withEnergy } from './logic/checkin';
 import type { DemoDay, Dir, Entry, Friend, Item, Req, State, Sup } from './logic/types';
 import { applySetup, EMPTY_SETUP, makeMain, removePlace, renamePlace, workplaces, type SetupDraft } from './logic/setup';
 import type { MyAv } from './logic/types';
+import { migrate } from './logic/migrate';
 
 const KEY = 'somaway:v1', OWN = 'somaway:own', LIGHT = 'somaway:light-default';
 
