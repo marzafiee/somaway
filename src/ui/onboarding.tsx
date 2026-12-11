@@ -2,13 +2,14 @@
 // Each takes callbacks, so app/welcome.tsx decides where they lead.
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { F, THEMES, useColors, type Grad } from '../theme';
 import { Battery, Icon, WxIcon } from './icons';
-import { Card, GradBox, Ink, Seg, Txt } from './kit';
+import { Card, GradBox, Ink, Seg, Txt, Underlined } from './kit';
 import { Avatar, Initials } from './parts';
 import { ObBuddies, Scene } from './art';
 import type { Weather } from '../logic/types';
@@ -56,9 +57,7 @@ function Outline({ label, onPress, glyph, filled }: { label: string; onPress: ()
 /** A quiet underlined link */
 export function Quiet({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 2 }}>
-      <Text style={{ fontFamily: F.med, fontSize: 13, color: 'rgba(255,255,255,0.86)', textDecorationLine: 'underline' }}>{label}</Text>
-    </Pressable>
+    <Underlined size={13} color="rgba(255,255,255,0.86)" align="center" onPress={onPress}>{label}</Underlined>
   );
 }
 function Back({ onPress, label = 'Back' }: { onPress: () => void; label?: string }) {
@@ -115,7 +114,7 @@ export function IntroStage({ onBack, onDone }: { onBack: () => void; onDone: () 
   return (
     <Deep top={<TopBar onBack={() => (k ? setK(k - 1) : onBack())} label={k ? 'Back' : 'Back to welcome'}
       mid={<Txt v="kicker" color={INK.muted}>{k + 1} of {OB_COPY.length}</Txt>}
-      right={<Pressable accessibilityRole="button" onPress={onDone} hitSlop={8}><Text style={{ fontFamily: F.med, fontSize: 14, color: '#FFFFFF', textDecorationLine: 'underline' }}>Skip</Text></Pressable>} />}
+      right={<Underlined size={14} color="#FFFFFF" onPress={onDone}>Skip</Underlined>} />}
       footer={<>
         <View accessibilityLabel={`Slide ${k + 1} of ${OB_COPY.length}`} style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
           {OB_COPY.map((_, i) => <View key={i} style={{ width: i === k ? 20 : 7, height: 7, borderRadius: 4, backgroundColor: i === k ? '#FFFFFF' : 'rgba(255,255,255,0.35)' }} />)}
@@ -207,7 +206,7 @@ function WeekMock() {
           <View style={{ width: 52 }}><Txt v="med" style={{ fontSize: 13 }}>{d}</Txt><Txt v="small" style={{ fontSize: 11 }}>{n}</Txt></View>
           <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: C.wx[w], marginRight: 10 }} />
           <View style={{ flex: 1 }}><Txt v="med" style={{ fontSize: 13.5 }}>{w}</Txt><Txt v="small" style={{ fontSize: 11 }} numberOfLines={2}>{sub}</Txt></View>
-          <Txt v="sec" style={{ marginLeft: 8 }}>{h}</Txt>
+          <Txt v="sec" style={{ marginLeft: 8, flexShrink: 0 }} numberOfLines={1}>{h}</Txt>
         </View>
       ))}
     </Card>
@@ -253,7 +252,7 @@ function AskMock() {
     <Card style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Initials text="MB" size={36} />
       <View style={{ flex: 1 }}><Txt v="med" style={{ fontSize: 13.5 }}>To: Mrs. Boateng</Txt><Txt v="small" style={{ fontSize: 11 }}>Shift supervisor, Ashesi Shop</Txt></View>
-      <Txt v="small" style={{ textDecorationLine: 'underline', color: C.text }}>Change</Txt>
+      <Underlined v="small" color={C.text}>Change</Underlined>
     </Card>
     <Txt v="med" style={{ marginTop: 14, marginBottom: 8 }}>What would help?</Txt>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{['Swap my shift', 'Shorter shift', 'Lighter tasks', 'Other'].map((x) => <MockChip key={x} label={x} on={x === 'Shorter shift'} />)}</View>
@@ -338,10 +337,10 @@ export function SignUpStage({ login, onBack, onToggle, onDone }: { login: boolea
           </View>
           <Outline label={login ? 'Log in with email' : 'Continue with email'} onPress={onDone} />
         </View>
-        <Text style={{ fontFamily: F.body, fontSize: 12.5, lineHeight: 19, color: 'rgba(255,255,255,0.66)', textAlign: 'center', marginTop: 18 }}>
-          {login ? 'New to SomaWay? ' : 'Already have an account? '}
-          <Text accessibilityRole="button" onPress={onToggle} style={{ color: '#FFFFFF', textDecorationLine: 'underline' }}>{login ? 'Create an account' : 'Log in'}</Text>
-        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 4, marginTop: 18 }}>
+          <Txt v="small" color="rgba(255,255,255,0.66)">{login ? 'New to SomaWay?' : 'Already have an account?'}</Txt>
+          <Underlined v="small" color="#FFFFFF" onPress={onToggle}>{login ? 'Create an account' : 'Log in'}</Underlined>
+        </View>
       </View>
     </Deep>
   );
@@ -354,7 +353,6 @@ const PV: [string, string][] = [
   ['Just a guide', "The forecast helps you plan. It isn't medical advice. If you're struggling, talk to someone you trust or a campus counsellor."],
 ];
 export function PrivacyStage({ onBack, onAgree }: { onBack: () => void; onAgree: () => void }) {
-  const u = { color: '#FFFFFF', textDecorationLine: 'underline' as const };
   return (
     <Deep top={<TopBar onBack={onBack} />} footer={<Pill label="I agree" onPress={onAgree} />}>
       <View style={{ paddingHorizontal: 20 }}>
@@ -366,10 +364,12 @@ export function PrivacyStage({ onBack, onAgree }: { onBack: () => void; onAgree:
             <Txt v="lead" style={{ marginTop: 6 }}>{p}</Txt>
           </View>
         ))}
-        {/* TODO(onboarding-v7): link these once the Terms and Privacy pages exist */}
-        <Text style={{ fontFamily: F.body, fontSize: 12.5, lineHeight: 19, color: 'rgba(255,255,255,0.66)', marginTop: 22 }}>
-          By continuing, you agree to our <Text style={u}>Terms of Service</Text> and <Text style={u}>Privacy Policy</Text>.
-        </Text>
+        {/* TODO(onboarding-v7): link Terms of Service once that page exists */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: 22 }}>
+          <Txt v="small" color="rgba(255,255,255,0.66)" style={{ marginRight: 4 }}>By continuing, you agree to our Terms of Service and</Txt>
+          <Underlined v="small" color="#FFFFFF" role="link" onPress={() => router.push('/privacy')}>Privacy Policy</Underlined>
+          <Txt v="small" color="rgba(255,255,255,0.66)">.</Txt>
+        </View>
       </View>
     </Deep>
   );

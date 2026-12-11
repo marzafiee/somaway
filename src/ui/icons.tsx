@@ -21,6 +21,7 @@ const P: Record<string, string> = {
   "plus": "<path d=\"M12 5v14M5 12h14\"/>",
   "x": "<path d=\"M6 6l12 12M18 6L6 18\"/>",
   "msg": "<path d=\"M4 5h16v11H9l-5 4z\"/>",
+  "phone": "<rect x=\"7\" y=\"3\" width=\"10\" height=\"18\" rx=\"2.5\"/><path d=\"M11 17.5h2\"/>",
   "copy": "<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3\"/>",
   "send": "<path d=\"M4 12l16-8-6 16-2.5-6.5z\"/>",
   "cam": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"13\" rx=\"3\"/><circle cx=\"12\" cy=\"13.5\" r=\"3.5\"/><path d=\"M9 7l1.5-3h3L15 7\"/>",
