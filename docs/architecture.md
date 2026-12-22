@@ -1,6 +1,7 @@
 # Architecture
 
-SomaWay is a single Expo app with no server. Everything a student enters stays on their phone.
+SomaWay is an Expo app. Things about a student (sleep, energy, check-ins and plans) stay on their phone.
+Friends features go through an online server (Supabase) when the build has one. See [supabase-setup.md](supabase-setup.md).
 
 ## Layers
 
@@ -26,6 +27,7 @@ flowchart TD
 | `src/store.ts` | One store for the whole app, read with `useStore()`. All changes go through its actions. | logic, AsyncStorage |
 | `src/theme.ts` | Light, dark and colour palettes, fonts | store |
 | `src/notify.ts` | Keeps the phone's reminders in step with your state, and handles taps. See [notifications.md](notifications.md). | logic, store, expo-notifications |
+| `src/server/` | Friends on the online server: sign in, username search and friend requests, with Supabase's REST API. Off unless the build has Supabase settings. | logic, store, AsyncStorage |
 | `src/contacts.ts` | Reads phone contacts for People you may know, after the student allows it. Nothing is saved. | expo-contacts |
 | `src/logic/` | The rules: dates, forecast, body patterns, supervisor messages, learn content, demo week. No React Native, so Jest tests it directly. | nothing outside `src/logic` |
 
@@ -74,9 +76,10 @@ All in `src/logic/forecast.ts`, tested in `src/logic/__tests__/forecast.test.ts`
 
 ## Privacy
 
-- No accounts, no server, no analytics. AsyncStorage only.
+- No analytics. Sleep, energy, check-ins, plans, words and tags stay in AsyncStorage on the phone.
+- The friends server (`src/server/`, `supabase/migrations/`) only gets a username, the name friends see, a friend code and friend requests. Signing in there uses Google, so Supabase also keeps the email. Row Level Security lets people see only public profile fields and their own friendships.
 - Supervisor messages (`buildMsg()` in `ask.ts`) name the day, the shift and, only if the student chooses, what is due. A test checks that no message mentions sleep, energy or feelings.
-- Friends and chat are a local demo: friend replies are scripted on the phone.
+- Chats and moments still stay on the phone. In the demo, friend replies are scripted on the phone.
 
 ## Testing
 

@@ -21,7 +21,7 @@ const ABOUT: [string, string][] = [
   ['Your body adds to it.', 'A short night or a Low start makes today one step heavier. Check in each morning, and again when your energy changes.'],
   ['It learns from you, with your OK.', 'On Sunday, compare the forecast with how you felt. Tell us why a day felt different and we may suggest a change. Nothing changes until you say yes.'],
   ['Plan the stormy days early.', 'SomaWay drafts a polite message to your supervisor. You check it and send it yourself, on WhatsApp or any app.'],
-  ['Private by default.', 'Everything stays on your phone. Supervisors only see messages you send. Friends only see moments you share.'],
+  ['Private by default.', 'Things about you (your sleep, energy, check-ins and plans) stay on your phone unless you choose to share them with people you pick. Friends features, like finding friends and sharing moments, go through our online server. Supervisors only see messages you send.'],
 ];
 
 export default function Learn() {
