@@ -4,7 +4,7 @@ import { Pressable, Share, Text, View } from 'react-native';
 import { F, useColors } from '../src/theme';
 import { Btn, Header, Screen, Txt, Underlined, toast } from '../src/ui/kit';
 import { CheckRow, Paper } from '../src/ui/body';
-import { summary, summaryText, SUM_ROWS, SUM_START, type SumKey } from '../src/logic/summary';
+import { summary, summaryText, sumRows, SUM_START, type SumKey } from '../src/logic/summary';
 import { useStore } from '../src/store';
 
 type Step = 'pick' | 'preview' | 'show';
@@ -12,7 +12,7 @@ type Step = 'pick' | 'preview' | 'show';
 export default function MakeSummary() {
   const s = useStore(), C = useColors();
   const [step, setStep] = useState<Step>('pick'), [wk, setWk] = useState<2 | 4>(2), [inc, setInc] = useState<Record<SumKey, boolean>>(SUM_START);
-  const m = summary(s, wk, inc), any = Object.values(inc).some(Boolean);
+  const m = summary(s, wk, inc), any = Object.values(inc).some(Boolean), rows = sumRows(s);
   // TODO(pdf): v7 shares a PDF. That needs expo-print, which isn't installed, so for now the share sheet gets plain text.
   const share = async () => {
     try {
@@ -61,7 +61,7 @@ export default function MakeSummary() {
         })}
       </View>
       <Txt v="sec" style={{ marginTop: 22, marginBottom: 6 }}>Include</Txt>
-      {SUM_ROWS.map(([k, t, sub], i) => <CheckRow key={k} on={inc[k]} title={t} sub={sub} last={i === SUM_ROWS.length - 1} onPress={() => setInc({ ...inc, [k]: !inc[k] })} />)}
+      {rows.map(([k, t, sub], i) => <CheckRow key={k} on={inc[k]} title={t} sub={sub} last={i === rows.length - 1} onPress={() => setInc({ ...inc, [k]: !inc[k] })} />)}
       {!any ? <Txt v="small" style={{ marginTop: 10 }}>Tick at least one to make a summary.</Txt> : null}
       <View style={{ height: 8 }} />
     </Screen>
