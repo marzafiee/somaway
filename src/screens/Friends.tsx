@@ -7,27 +7,33 @@ import { Avatar, Initials } from '../ui/parts';
 import { Battery, Icon } from '../ui/icons';
 import { AvStack, Badge, FriendPic, Reactions, first } from '../ui/friends';
 import { BL } from '../logic/body';
-import { acceptFriendReq, reactTo, sendFriendReq, update } from '../store';
+import { acceptFriendReq, getState, reactTo, sendFriendReq, update } from '../store';
 import { initials } from '../logic/ask';
 import { andJ } from '../logic/dates';
 import { PICS } from '../logic/pics';
 import { DIR } from '../logic/demo';
-import type { State } from '../logic/types';
+import type { Friend, State } from '../logic/types';
 import { TourSpot } from '../ui/tour';
 import { askContacts, contactsAccess, invited, loadPeople, type Access, type Person } from '../contacts';
 import { inviteMessage } from '../logic/invite';
 import { unameOf } from '../logic/profile';
 import { InviteSheet } from '../ui/invite';
+import { googleAvailable, googleSignIn, saveGoogle } from '../google';
+import { acceptFriend, askFriend, declineFriend, errorMsg, findPeople, serverOn, serverSignIn, syncFriends, useServer } from '../server';
+import { searchTerm } from '../logic/server';
 
 /** Friends: add people first, then your friends and groups (tap to chat), then the moments feed last.
  *  With no friends yet, the tab only shows ways to find people: people you may know from your contacts, and an invite.
- *  Groups and moments wait for the first friend. Search only finds the demo friends, as SomaWay has no server yet. */
+ *  Groups and moments wait for the first friend. Once you sign in to SomaWay's server (src/server), search finds people there
+ *  and friend requests go through it. With no server, signed out or in the demo, it all stays on this phone like before. */
 export default function Friends({ s, onMenu }: { s: State; onMenu: () => void }) {
   const C = useColors();
   const [grp, setGrp] = useState(false), [gName, setGName] = useState(''), [gMem, setGMem] = useState<string[]>([]);
   const [add, setAdd] = useState(false), [q, setQ] = useState('');
   const [acc, setAcc] = useState<Access>('none'), [ppl, setPpl] = useState<Person[]>([]), [more, setMore] = useState(5), [inv, setInv] = useState<string[]>([...invited]);
   const [invOn, setInvOn] = useState(false), [to, setTo] = useState<Person | null>(null);
+  const signed = useServer(), live = signed && !s.demo, canJoin = serverOn() && !signed && !s.demo && googleAvailable();
+  const [hits, setHits] = useState<Friend[]>([]), [busy, setBusy] = useState(false);
   const last = s.moments[s.moments.length - 1];
   const moments = s.friends.filter((f) => f.cap);
   const me = unameOf(s), meSub = me ? `Your username: @${me}` : 'Pick a username in Profile so friends can find you';
@@ -40,13 +46,44 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
   const known = new Set([...s.friends, ...s.sent, ...s.freq].map((f) => f.u));
   const has = s.friends.length > 0;
   const dir = s.demo ? DIR : [];
-  const found = q.trim().length > 1 ? dir.filter((p) => (p.u + ' ' + p.n).toLowerCase().includes(q.trim().toLowerCase().replace(/^@/, ''))) : [];
+  const found = live ? (searchTerm(q) ? hits : []) : q.trim().length > 1 ? dir.filter((p) => (p.u + ' ' + p.n).toLowerCase().includes(q.trim().toLowerCase().replace(/^@/, ''))) : [];
   useEffect(() => {
     if (has) return;
     let on = true;
     contactsAccess().then(async (a) => { if (!on) return; setAcc(a); if (a === 'on') { const p = await loadPeople(); if (on) setPpl(p); } });
     return () => { on = false; };
   }, [has]);
+  useEffect(() => { if (live) syncFriends().catch(() => {}); }, [live]);
+  useEffect(() => {
+    if (!live || !add) return;
+    let on = true;
+    const t = setTimeout(() => { findPeople(q).then((r) => { if (on) setHits(r); }, () => { if (on) setHits([]); }); }, 300);
+    return () => { on = false; clearTimeout(t); };
+  }, [live, add, q]);
+  /** Sign in with Google, then to SomaWay's server, so friends can find each other by username */
+  const join = async () => {
+    if (busy) return;
+    setBusy(true);
+    const g = await googleSignIn();
+    if (g.user) saveGoogle(g.user);
+    const m = !g.user ? g.msg : g.idToken ? await serverSignIn(g.idToken) : "Couldn't sign in with Google. Try again.";
+    setBusy(false);
+    if (m) toast(m); else if (g.user) toast('Signed in. Friends can find you by your username now.');
+  };
+  // With the server, each step goes there first. If it fails, nothing changes on the phone.
+  const ask = async (p: Friend) => {
+    if (live && p.sid) { try { await askFriend(p); } catch (e) { toast(errorMsg(e)); return; } }
+    if (getState().freq.some((x) => x.u === p.u)) { toast(`${first(p.n)} already asked you. Say yes under Friend requests.`); return; }
+    sendFriendReq(p); toast(`Request sent to ${first(p.n)}`);
+  };
+  const accept = async (f: Friend) => {
+    if (live && f.sid) { try { await acceptFriend(f); } catch (e) { toast(errorMsg(e)); return; } }
+    acceptFriendReq({ n: first(f.n), u: f.u }); toast(`You and ${first(f.n)} are friends`);
+  };
+  const decline = async (f: Friend) => {
+    if (live && f.sid) { try { await declineFriend(f); } catch (e) { toast(errorMsg(e)); return; } }
+    update((d) => { d.freq = d.freq.filter((x) => x.u !== f.u); });
+  };
   const showP = acc === 'ask' || acc === 'off' || (acc === 'on' && ppl.length > 0);
   const allow = async () => { const a = await askContacts(); setAcc(a); if (a === 'on') setPpl(await loadPeople()); };
   const sendInvite = (p: Person) => { setTo(p); setInvOn(true); };
@@ -60,8 +97,8 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
                 <View style={{ flex: 1 }}><Txt v="med">{f.n}</Txt><Txt v="small">@{f.u} wants to be friends</Txt></View>
               </View>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                <Btn small label="Accept" onPress={() => { acceptFriendReq({ n: first(f.n), u: f.u }); toast(`You and ${first(f.n)} are friends`); }} />
-                <Btn small kind="ghost" label="Decline" onPress={() => update((d) => { d.freq = d.freq.filter((x) => x.u !== f.u); })} />
+                <Btn small label="Accept" onPress={() => accept(f)} />
+                <Btn small kind="ghost" label="Decline" onPress={() => decline(f)} />
               </View>
             </View>
           ))}
@@ -184,11 +221,12 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
       </>)}
 
       <Sheet visible={add} onClose={() => setAdd(false)} title="Add friends" sub="Friends only see the moments you send them.">
+        {canJoin ? <Row icon="people" title={busy ? 'Signing in with Google' : 'Find friends on SomaWay'} sub="Sign in with Google so friends can find you by username. Your sleep, energy and plans stay on your phone." chev={false} onPress={join} /> : null}
         <Field value={q} onChange={setQ} placeholder="Search by username" prefix="@" />
         {q.trim().length > 1 ? null : <Row icon="scan" title="Scan their code" sub="Point your camera at their SomaWay code" onPress={() => { setAdd(false); setTimeout(() => router.push('/scan'), 300); }} />}
         {found.map((p) => (
           <Row key={p.u} sq={<Initials text={initials(p.n)} />} title={p.n} sub={`@${p.u}`} chev={false}
-            right={known.has(p.u) ? <Txt v="small">Requested</Txt> : <Btn small label="Add" onPress={() => { sendFriendReq(p); toast(`Request sent to ${first(p.n)}`); }} />} />
+            right={known.has(p.u) ? <Txt v="small">Requested</Txt> : <Btn small label="Add" onPress={() => ask(p)} />} />
         ))}
         {q.trim().length > 1 && !found.length ? <Txt v="small" style={{ marginBottom: 12 }}>No one with that username yet. Invite them instead.</Txt> : null}
         <Row icon="userplus" title="Invite from your phone" sub={meSub} onPress={invite} />
