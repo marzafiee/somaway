@@ -64,7 +64,8 @@ export default function Settings() {
       {sec('Privacy')}
       {see('eye', 'Friends see', 'Only what you add to each moment.', true)}
       {see('lock', 'Supervisors see', 'Only messages you send.')}
-      {see('home', 'Your data', 'Stays on this phone. No account, no server.')}
+      {see('home', 'About you', 'Your sleep, energy, check-ins and plans stay on this phone unless you choose to share them with people you pick.')}
+      {see('people', 'Friends features', 'Finding friends and sharing moments go through our online server.')}
       <Underlined size={13.5} role="link" align="center" style={{ marginTop: 6 }} onPress={() => router.push('/privacy')}>How we keep it private</Underlined>
 
       {sec('Demo')}
