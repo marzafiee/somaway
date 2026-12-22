@@ -190,8 +190,8 @@ export default function Body({ s, onMenu }: { s: State; onMenu: () => void }) {
       <Noticed s={s} />
       {common.length ? <Sec title="Most common"><Tags s={s} /></Sec> : null}
       {learn}
-      {foot}
       <Row style={{ marginTop: 12, marginBottom: 0 }} sq={<Sq icon="copy" />} title="Make a summary for a counsellor" sub="Your sleep, energy and words over 2 or 4 weeks. You choose what goes in." onPress={() => router.push('/summary')} />
+      {foot}
     </View>
   );
 }
