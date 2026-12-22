@@ -2,6 +2,7 @@
 import React from 'react';
 import { Sq, Txt } from './kit';
 import { ItemRemChip, LearnTimeChip, RemindHint, RemRow, SettingTimeChip, TipTimeChip } from './remtime';
+import { RingsNote } from './notif';
 import { FULL, wdOf } from '../logic/dates';
 import { dayRems, type DayRem, type DayRemKind } from '../logic/remtime';
 import { remNow } from '../logic/reminders';
@@ -26,6 +27,7 @@ export function DayReminders({ s, iso }: { s: State; iso: string }) {
     <>
       <Txt v="sec" style={{ marginTop: 24, marginBottom: 4 }}>Reminders</Txt>
       <Txt v="small" style={{ marginBottom: 10 }}>{iso === todayIso(s) ? 'Still to come today.' : `What your phone reminds you about on ${FULL[wdOf(iso)]}.`}</Txt>
+      <RingsNote />
       <RemindHint s={s} />
       {list.map((r) => {
         const c = chip(s, r);
