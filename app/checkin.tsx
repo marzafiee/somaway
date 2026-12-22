@@ -11,6 +11,7 @@ import { DEMO_CLOCK, DEMO_SLEEP } from '../src/logic/demo';
 import { fc, todayIso } from '../src/logic/forecast';
 import { bodyOf, entsOf, FW, TAGS } from '../src/logic/body';
 import { dayName, NAPS, RESTED, withNap } from '../src/logic/checkin';
+import { dayWater, glasses, minLabel, MOVE_MIN, MOVES, stepWater, tagList, trackOf, tracked } from '../src/logic/track';
 import { deleteCheckin, getState, saveCheckin, setNapRested, useStore } from '../src/store';
 
 /** A heading like "How do you feel? Pick any" */
@@ -52,7 +53,7 @@ export default function Checkin() {
 }
 
 function CheckinForm({ day }: { day?: string }) {
-  const s = useStore(), C = useColors();
+  const s = useStore(), C = useColors(), tr = trackOf(s.track);
   const p = useLocalSearchParams<{ iso?: string; idx?: string; again?: string; en?: string }>();
   const ti = todayIso(s);
   const iso = day || p.iso || ti;
@@ -72,14 +73,17 @@ function CheckinForm({ day }: { day?: string }) {
   const [nap, setNap] = useState<number | null>(s.naps && s.naps[iso] != null ? s.naps[iso] : null), [napOpen, setNapOpen] = useState(false);
   const [rested, setRested] = useState<number | null>(s.rested && s.rested[iso] != null ? s.rested[iso] : null);
   const [tp, setTp] = useState(false);
+  const [mv, setMv] = useState(ed && ed.mv ? ed.mv : null);
+  // a new check-in starts from the glasses saved earlier that day, since each one counts the day so far
+  const [wa, setWa] = useState<number | null>(ed ? ed.wa ?? null : dayWater(b));
   const words = [...FW, ...s.myWords.filter((w) => !FW.includes(w)), ...fw.filter((w) => !FW.includes(w) && !s.myWords.includes(w))];
-  const tags = [...TAGS, ...s.myTags.filter((w) => !TAGS.includes(w)), ...tg.filter((w) => !TAGS.includes(w) && !s.myTags.includes(w))];
+  const tags = tagList([...TAGS, ...s.myTags.filter((w) => !TAGS.includes(w)), ...tg.filter((w) => !TAGS.includes(w) && !s.myTags.includes(w))], tr, tg);
   const tog = (a: string[], set: (x: string[]) => void, w: string) => set(a.includes(w) ? a.filter((x) => x !== w) : [...a, w]);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
   const save = () => {
     if (en == null) return;
     const w0 = fc(s, ti);
-    saveCheckin({ iso, idx: editIdx ?? undefined, t: other ? (ed ? ed.t : '') : t, en, fw, tg, note: note.trim(), sl: askSleep ? Math.round(sl * 60) / 60 : null });
+    saveCheckin({ iso, idx: editIdx ?? undefined, t: other ? (ed ? ed.t : '') : t, en, fw, tg, note: note.trim(), sl: askSleep ? Math.round(sl * 60) / 60 : null, ...tracked(tr, mv, wa, ed) });
     if (askSleep) setNapRested(iso, nap, rested);
     const w1 = fc(getState(), ti);
     toast(other ? `Saved for ${dayName(ti, iso)}` : w1 !== w0 ? `Saved. Today went from ${w0} to ${w1}` : editIdx != null ? 'Changes saved' : again ? `Check-in added for ${t}` : 'Check-in saved');
@@ -88,8 +92,8 @@ function CheckinForm({ day }: { day?: string }) {
   const del = () => Alert.alert('Delete this check-in?', 'This cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => { deleteCheckin(iso, editIdx as number); toast('Check-in deleted'); close(); } }]);
   const title = other ? `How was ${dayName(ti, iso)}?` : again ? "How's your body now?" : "How's your body doing?";
   const step = (d: number) => setSl(Math.max(0, Math.min(14, Math.round((sl + d) * 4) / 4)));
-  const pm = (ic: 'minus' | 'plus', l: string, d: number) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={l} onPress={() => step(d)} style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 14, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}><Icon name={ic} size={22} color={C.tintText} /></Pressable>
+  const pm = (ic: 'minus' | 'plus', l: string, d: number, go: (d: number) => void = step) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={l} onPress={() => go(d)} style={({ pressed }) => ({ width: 56, height: 56, borderRadius: 14, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}><Icon name={ic} size={22} color={C.tintText} /></Pressable>
   );
 
   return (
@@ -106,8 +110,10 @@ function CheckinForm({ day }: { day?: string }) {
       <H t="Energy" first={!(again || (editIdx != null && !other))} />
       <EnergyPick value={en} onPick={setEn} />
 
-      <H t="How do you feel?" hint="Pick any" />
-      <Chips>{words.map((w) => <Check key={w} label={w} on={fw.includes(w)} onPress={() => tog(fw, setFw, w)} />)}<OwnChip label="Your word" placeholder="e.g. Hopeful" onAdd={(w) => { if (!fw.includes(w)) setFw([...fw, w]); }} /></Chips>
+      {tr.mood ? <>
+        <H t="How do you feel?" hint="Pick any" />
+        <Chips>{words.map((w) => <Check key={w} label={w} on={fw.includes(w)} onPress={() => tog(fw, setFw, w)} />)}<OwnChip label="Your word" placeholder="e.g. Hopeful" onAdd={(w) => { if (!fw.includes(w)) setFw([...fw, w]); }} /></Chips>
+      </> : null}
 
       {askSleep ? (
         <Card style={{ marginTop: 24, padding: 18 }}>
@@ -146,6 +152,21 @@ function CheckinForm({ day }: { day?: string }) {
           </View>
         </Card>
       ) : null}
+
+      {tr.move ? <>
+        <H t="Did you move?" hint={again ? 'Since your last check-in' : 'Pick what you did'} />
+        <Chips>{MOVES.map(([k, l]) => <Check key={k} label={l} on={mv?.k === k} onPress={() => setMv(mv?.k === k ? null : { k, min: mv ? mv.min : 0 })} />)}</Chips>
+        {mv ? <><Txt v="small" style={{ marginBottom: 8 }}>For how long?</Txt><Chips>{MOVE_MIN.map((m) => <Check key={m} label={minLabel(m)} on={mv.min === m} onPress={() => setMv({ ...mv, min: mv.min === m ? 0 : m })} />)}</Chips></> : null}
+      </> : null}
+
+      {tr.water ? <>
+        <H t="Water" hint={other ? 'Glasses that day' : 'Glasses so far today'} />
+        <Card style={{ flexDirection: 'row', alignItems: 'center', padding: 18 }}>
+          {pm('minus', 'One glass less', -1, (d) => setWa(stepWater(wa, d)))}
+          <View accessible accessibilityLabel={glasses(wa ?? 0)} style={{ flex: 1, alignItems: 'center' }}><Txt v="big" style={{ fontFamily: F.body, letterSpacing: -0.5 }}>{String(wa ?? 0)}</Txt><Txt v="small">{wa === 1 ? 'glass' : 'glasses'}</Txt></View>
+          {pm('plus', 'One glass more', 1, (d) => setWa(stepWater(wa, d)))}
+        </Card>
+      </> : null}
 
       <H t="Anything going on?" hint="Pick any" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>{tags.map((w) => <Check wide key={w} label={w} on={tg.includes(w)} onPress={() => tog(tg, setTg, w)} />)}</View>

@@ -17,6 +17,8 @@ import { googleAvailable } from '../src/google';
 import { lastLine } from '../src/calendar';
 import type { DemoDay, Theme } from '../src/logic/types';
 import { BuddyRow } from '../src/ui/tips';
+import { TrackRows } from '../src/ui/track';
+import { trackOf } from '../src/logic/track';
 
 export default function Settings() {
   const s = useStore(), C = useColors();
@@ -60,6 +62,9 @@ export default function Settings() {
         <View style={{ flex: 1, alignItems: 'center' }}><Txt v="title">{fmtH(s.sleepGoal)}</Txt><Txt v="small">Your sleep goal</Txt></View>
         <Btn small kind="light" label="+" onPress={() => update((d) => { d.sleepGoal = stepSleepGoal(d.sleepGoal, 1); })} />
       </Card>
+
+      {sec('What you track')}
+      <TrackRows value={trackOf(s.track)} onChange={(t) => update((d) => { d.track = t; })} />
 
       {sec('Privacy')}
       {see('eye', 'Friends see', 'Only what you add to each moment.', true)}
