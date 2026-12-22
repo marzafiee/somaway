@@ -8,8 +8,8 @@ import { EnergyRow, Avatar } from '../ui/parts';
 import { Battery, Icon } from '../ui/icons';
 import { Hero, Soon } from '../ui/body';
 import { wkRange, weekIsos, wdOf, wkOf } from '../logic/dates';
-import { isFirstWeek, todayIso } from '../logic/forecast';
-import { bodyMon, bodyOf, ciDays, commonTags, lwk, noticed, SOON, story, tiles, UNLOCK, words, type LRow, type Note } from '../logic/body';
+import { todayIso } from '../logic/forecast';
+import { bodyEarly, bodyMon, bodyOf, bodyOpen, ciDays, commonTags, lwk, noticed, SOON, story, tiles, UNLOCK, words, type LRow, type Note } from '../logic/body';
 import { demoState } from '../logic/state';
 import { nvNote, nvSet } from '../store';
 import { TourSpot } from '../ui/tour';
@@ -142,8 +142,8 @@ function Noticed({ s }: { s: State }) {
 
 export default function Body({ s, onMenu }: { s: State; onMenu: () => void }) {
   const ti = todayIso(s), n = ciDays(s), mon = bodyMon(s);
-  const early = isFirstWeek(s) || (!s.demo && n < UNLOCK.noticed);
-  const open = (k: keyof typeof UNLOCK) => s.demo || n >= UNLOCK[k];
+  const early = bodyEarly(s);
+  const open = (k: keyof typeof UNLOCK) => bodyOpen(s, k);
   const thisMon = wkOf(ti), showNow = mon !== thisMon;
   const nowRows = weekIsos(thisMon).map((iso) => { const b = iso <= ti ? bodyOf(s, iso) : null; return { d: wdOf(iso), iso, fut: iso > ti, en: b && b.en != null ? b.en : null, n: b && b.ent ? b.ent.length : 0 }; });
   const X = SAMPLE;

@@ -17,6 +17,7 @@ import { TourSpot } from '../ui/tour';
 import { askContacts, contactsAccess, invited, loadPeople, type Access, type Person } from '../contacts';
 import { inviteMessage } from '../logic/invite';
 import { unameOf } from '../logic/profile';
+import { checkOnFriend } from '../logic/budNotes';
 import { InviteSheet } from '../ui/invite';
 
 /** Friends: add people first, then your friends and groups (tap to chat), then the moments feed last.
@@ -35,8 +36,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
   /** The invite sheet. From the Add friends sheet, that sheet closes first. */
   const invite = () => { setTo(null); if (add) { setAdd(false); setTimeout(() => setInvOn(true), 300); } else setInvOn(true); };
   const chat = (k: string, extra = '') => router.push(`/chat?k=${k}${extra}` as never);
-  const low = moments.find((f) => f.en === 0 || f.en === 1);
-  const checkOn = low && !(s.chats[low.u] || []).some((m) => m.me && !m.react) ? low : null;
+  const checkOn = checkOnFriend(s);
   const known = new Set([...s.friends, ...s.sent, ...s.freq].map((f) => f.u));
   const has = s.friends.length > 0;
   const dir = s.demo ? DIR : [];

@@ -12,9 +12,10 @@ import { Buddy, NAP, napXml, tourPose } from './buddy';
 import { setBodySeen, setTourAsked, setTourDone, useStore } from '../store';
 import { addDays, weekIsos } from '../logic/dates';
 import { focusMon, hours, stormDay } from '../logic/forecast';
+import { budNotes, nextNote, type TabK } from '../logic/budNotes';
 import type { State, Weather } from '../logic/types';
 
-export type TabK = 'today' | 'week' | 'body' | 'friends';
+export type { TabK };
 type Rect = { x: number; y: number; w: number; h: number };
 
 /* ---------- tour state, shared by every screen ---------- */
@@ -74,7 +75,6 @@ const STEPS: Step[] = [
 ];
 export const TOUR_N = STEPS.length;
 const TABI: Record<string, number> = { today: 0, week: 1, plus: 2, body: 3, friends: 4 };
-const TIP: Record<TabK, string> = { today: 'Tap a battery to check in. One tap is enough.', week: 'Tap a Stormy day to see why, then plan it.', body: 'Patterns unlock as your check-ins add up.', friends: 'Friends only see what you send them.' };
 
 /** Where a tab sits in the bar: 5 equal columns (the + is the middle one) inside 6px of padding */
 function tabX(barX: number, barW: number, i: number) { const cw = (barW - 12) / 5; return { cx: barX + 6 + cw * (i + 0.5), cw }; }
@@ -202,17 +202,20 @@ function Tour({ s, i, bar, H, W }: { s: State; i: number; bar: Rect | null; H: n
 /** Goes first inside Home's tab bar. Draws the napping buddy and runs the tour. */
 export function HomeBuddy({ tab, setTab }: { tab: TabK; setTab: (t: TabK) => void }) {
   const s = useStore(), C = useColors(), win = useWindowDimensions(), i = useTour();
-  const [bar, setBar] = useState<Rect | null>(null), [w, setW] = useState(win.width), [tip, setTip] = useState(false), [ask, setAsk] = useState(false);
+  const [bar, setBar] = useState<Rect | null>(null), [w, setW] = useState(win.width), [tip, setTip] = useState<string | null>(null), [ask, setAsk] = useState(false);
   const hop = useRef(new Animated.Value(0)).current, lastTab = useRef<string | null>(null);
+  /** The note each tab showed last, so the next tap shows a different one */
+  const said = useRef<Partial<Record<TabK, string>>>({});
   // the tour picks the tab for each step; Try it pages can ask for a tab too
   useEffect(() => { if (i != null) setTab(STEPS[i].tab); }, [i]);
   useEffect(() => { if (pend) { setTab(pend); pend = null; } });
   useEffect(() => { if (tab === 'body') setBodySeen(); }, [tab]);
   useEffect(() => {
     if (lastTab.current && lastTab.current !== tab) { hop.setValue(-14); Animated.timing(hop, { toValue: 0, duration: 450, useNativeDriver: true }).start(); }
-    lastTab.current = tab; setTip(false);
+    lastTab.current = tab; setTip(null);
   }, [tab]);
-  useEffect(() => { if (!tip) return; const t = setTimeout(() => setTip(false), 5000); return () => clearTimeout(t); }, [tip]);
+  // longer notes stay up a little longer
+  useEffect(() => { if (!tip) return; const t = setTimeout(() => setTip(null), Math.max(5000, tip.length * 80)); return () => clearTimeout(t); }, [tip]);
   // after setup, ask once if she wants the tour
   const askNow = s.onboarded && !s.demo && !s.tourAsked && !s.tourDone && tab === 'today' && i == null;
   useEffect(() => { if (!askNow) return; const t = setTimeout(() => setAsk(true), 500); return () => clearTimeout(t); }, [askNow]);
@@ -224,6 +227,7 @@ export function HomeBuddy({ tab, setTab }: { tab: TabK; setTab: (t: TabK) => voi
   const bw = 230, tx = Math.max(12, Math.min(w - 12 - bw, cx - bw / 2));
   const fade = C.tab.startsWith('#') && C.tab.length === 7 ? C.tab + '00' : 'transparent';
   const later = () => { setAsk(false); setTourAsked(); };
+  const talk = () => { const t = nextNote(budNotes(s, tab), said.current[tab]); said.current[tab] = t; setTip(t); };
   return (
     <View pointerEvents="box-none" onLayout={(e: { nativeEvent: { layout: { width: number } } }) => setW(e.nativeEvent.layout.width)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
       <TourSpot id="bar" />
@@ -233,14 +237,14 @@ export function HomeBuddy({ tab, setTab }: { tab: TabK; setTab: (t: TabK) => voi
         </View>
         {tip ? (
           <View pointerEvents="box-none" style={{ position: 'absolute', left: tx, width: bw, bottom: '100%', marginBottom: 46, alignItems: 'center' }}>
-            <Pressable accessibilityRole="text" accessibilityLabel={TIP[tab]} accessibilityLiveRegion="polite" onPress={() => setTip(false)} style={{ backgroundColor: '#162540', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}>
-              <Txt v="body" color="#FFFFFF" style={{ fontSize: 13, lineHeight: 17.5, textAlign: 'center', fontFamily: F.body }}>{TIP[tab]}</Txt>
+            <Pressable accessibilityRole="text" accessibilityLabel={tip} accessibilityLiveRegion="polite" onPress={() => setTip(null)} style={{ backgroundColor: '#162540', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 12, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 9, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}>
+              <Txt v="body" color="#FFFFFF" style={{ fontSize: 13, lineHeight: 17.5, textAlign: 'center', fontFamily: F.body }}>{tip}</Txt>
             </Pressable>
           </View>
         ) : null}
         <Animated.View style={{ position: 'absolute', left: cx - NAP.BX, top: -(NAP.cy + 27 * NAP.s) + 1, width: NAP.W, height: NAP.H, transform: [{ translateY: hop }] }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Cloud buddy. Tap for a tip about this screen" onPress={() => setTip(!tip)} style={{ width: NAP.W, height: NAP.H }}>
-            <Buddy xml={napXml(tip, zLeft)} width={NAP.W} height={NAP.H} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Cloud buddy. Tap for a tip about this screen" accessibilityHint="Each tap shows a different tip" onPress={talk} style={{ width: NAP.W, height: NAP.H }}>
+            <Buddy xml={napXml(tip != null, zLeft)} width={NAP.W} height={NAP.H} />
           </Pressable>
         </Animated.View>
       </> : null}
