@@ -23,9 +23,10 @@ export const errorMsg = (e: unknown) => (e instanceof ServerError ? serverMsg(e.
 
 let ses: ServerSession | null = null, loading: Promise<void> | null = null, refreshing: Promise<void> | null = null;
 const subs = new Set<() => void>();
-function setSession(s: ServerSession | null) {
+/** Keeps your session, or forgets it (null). Done once storage has it too. */
+function setSession(s: ServerSession | null): Promise<void> {
   ses = s; subs.forEach((f) => f());
-  (s ? AsyncStorage.setItem(KEY, JSON.stringify(s)) : AsyncStorage.removeItem(KEY)).catch(() => {});
+  return (s ? AsyncStorage.setItem(KEY, JSON.stringify(s)) : AsyncStorage.removeItem(KEY)).catch(() => {});
 }
 /** Your session from the last time the app ran, read once */
 function load(): Promise<void> {
@@ -56,14 +57,15 @@ async function call<T = unknown>(path: string, o: { method?: string; body?: unkn
   return j as T;
 }
 
-/** Your access token, refreshed first when it is about to run out. A refresh the server turns down signs you out. */
+/** Your access token, refreshed first when it is about to run out. A refresh the server turns down signs you out.
+ *  A refresh that finishes after you signed out or deleted your account changes nothing. */
 async function token(): Promise<string> {
   await load();
   const old = ses;
   if (old && needsRefresh(old, Date.now())) {
     refreshing = refreshing || call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: old.refresh }, auth: false })
-      .then((r) => setSession(toSession(r, Date.now())))
-      .catch((e) => { if (e instanceof ServerError && e.status >= 400 && e.status < 500) setSession(null); else throw e; })
+      .then((r) => { if (ses === old) return setSession(toSession(r, Date.now())); })
+      .catch((e) => { if (!(e instanceof ServerError && e.status >= 400 && e.status < 500)) throw e; if (ses === old) return setSession(null); })
       .finally(() => { refreshing = null; });
     await refreshing;
   }
@@ -141,7 +143,8 @@ async function deleteAccount(): Promise<string> {
   if (!CFG || !ses) return '';
   try { await call('/rest/v1/rpc/delete_my_account', { method: 'POST', body: {} }); }
   catch (e) { return e instanceof ServerError && e.status === 401 ? 'Your sign-in to find friends ran out. Sign in again in Friends, then delete.' : errorMsg(e); }
-  setSession(null);
+  // The account is gone, so sign out here before this phone is wiped: no tokens left for a refresh to try
+  await setSession(null);
   return '';
 }
 onDeleteData(deleteAccount);
@@ -150,6 +153,6 @@ onDeleteData(deleteAccount);
 onSignOut(async () => {
   await load();
   const s = ses;
-  setSession(null);
+  await setSession(null);
   if (s && CFG) await fetch(`${CFG.url}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: CFG.key, Authorization: `Bearer ${s.access}` } }).catch(() => {});
 });

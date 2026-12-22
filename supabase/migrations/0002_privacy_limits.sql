@@ -21,12 +21,14 @@ create policy "You see yourself, your friends and who asked you" on public.profi
 drop policy "You ask as yourself" on public.friendships;
 revoke insert on public.friendships from authenticated;
 
--- Every request sent in the last 24 hours, to count the daily limit. The app can't read it.
+-- Every request sent in the last 24 hours, to count the daily limit. Row Level Security is on with no policies,
+-- and anon and authenticated have no privileges, so only the security definer functions below can read or change it.
 create table public.friend_request_log (
   requester uuid not null references auth.users (id) on delete cascade,
   sent_at timestamptz not null default now()
 );
 create index friend_request_log_idx on public.friend_request_log (requester, sent_at);
+create index friend_request_log_sent_idx on public.friend_request_log (sent_at);
 alter table public.friend_request_log enable row level security;
 revoke all on public.friend_request_log from anon, authenticated;
 
@@ -73,7 +75,8 @@ begin
   exception when unique_violation then
     return null;
   end;
-  delete from public.friend_request_log where requester = me and sent_at < now() - interval '24 hours';
+  -- Everyone's rows older than 24 hours go each time one is added, so the table never holds more than a day
+  delete from public.friend_request_log where sent_at < now() - interval '24 hours';
   insert into public.friend_request_log (requester) values (me);
   return them;
 end;

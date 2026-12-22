@@ -94,7 +94,11 @@ You need the two test users from step 39. Open **SQL Editor > New query** for ea
         and not has_function_privilege('anon', 'public.ask_friend(text)', 'execute')
         and not has_function_privilege('anon', 'public.delete_my_account()', 'execute') as signed_out_runs_nothing,
       (select bool_and(prosecdef and array_to_string(proconfig, ',') like 'search_path=%')
-         from pg_proc where proname in ('search_profiles', 'ask_friend', 'delete_my_account')) as functions_locked_down;
+         from pg_proc where proname in ('search_profiles', 'ask_friend', 'delete_my_account')) as functions_locked_down,
+      (select relrowsecurity from pg_class where oid = 'public.friend_request_log'::regclass)
+        and not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'friend_request_log')
+        and not has_table_privilege('anon', 'public.friend_request_log', 'select,insert,update,delete,truncate,references,trigger')
+        and not has_table_privilege('authenticated', 'public.friend_request_log', 'select,insert,update,delete,truncate,references,trigger') as request_log_locked;
     ```
 
 41. Next to **Run**, open the role menu (it says **postgres**). Pick **authenticated**, then pick your first test user.
@@ -102,18 +106,19 @@ You need the two test users from step 39. Open **SQL Editor > New query** for ea
 43. Run `select * from public.search_profiles('ab');`. You should get no rows, because search needs 3 characters.
 44. Run `select * from public.search_profiles('abc');`, with `abc` swapped for the first 3 letters of the second user's username. You should get that user, with only `username` and `display_name`.
 45. Run `insert into public.friendships (requester, addressee) values (auth.uid(), auth.uid());`. You should get "permission denied for table friendships".
-46. Switch the role back to **postgres**. Run this with the first user's email. It pretends they sent 30 requests today:
+46. Run `select * from public.friend_request_log;`. You should get "permission denied for table friend_request_log".
+47. Switch the role back to **postgres**. Run this with the first user's email. It pretends they sent 30 requests today:
 
     ```sql
     insert into public.friend_request_log (requester)
     select id from auth.users, generate_series(1, 30) where email = 'first.tester@gmail.com';
     ```
 
-47. Switch to the first test user. Run `select public.ask_friend('their_username');` with the second user's username. You should get "30 friend requests in the last 24 hours".
-48. Switch to **postgres** and clean up, with the first user's email:
+48. Switch to the first test user. Run `select public.ask_friend('their_username');` with the second user's username. You should get "30 friend requests in the last 24 hours".
+49. Switch to **postgres** and clean up, with the first user's email:
     `delete from public.friend_request_log where requester = (select id from auth.users where email = 'first.tester@gmail.com');`
-49. Switch to the second test user. Run `select public.delete_my_account();`.
-50. Switch to **postgres**. Run `select count(*) from auth.users where email = 'second.tester@gmail.com';` with their email. You should see `0`. Their profile, friendships and requests are gone too. They can sign in again in the app to start over.
+50. Switch to the second test user. Run `select public.delete_my_account();`.
+51. Switch to **postgres**. Run `select count(*) from auth.users where email = 'second.tester@gmail.com';` with their email. You should see `0`. Their profile, friendships and requests are gone too. They can sign in again in the app to start over.
 
 ## Good to know
 
