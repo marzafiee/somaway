@@ -23,13 +23,12 @@ export function toSession(r: unknown, nowMs: number): ServerSession | null {
 /** Refresh a minute early, so a request never leaves with a token that runs out on the way */
 export function needsRefresh(s: ServerSession, nowMs: number) { return s.exp - 60 <= nowMs / 1000; }
 
-/** What to search for, from what you typed: lowercase, no @, username characters only. '' when under 2 characters. */
+/** What to search for, from what you typed: lowercase, no @, username characters only.
+ *  '' when under 3 characters, because the server won't search for less (supabase/migrations/0002). */
 export function searchTerm(q: string) {
   const t = (q || '').trim().replace(/^@/, '').toLowerCase().replace(/[^a-z0-9._]/g, '');
-  return t.length > 1 ? t.slice(0, 24) : '';
+  return t.length > 2 ? t.slice(0, 24) : '';
 }
-/** The filter for usernames that start with t. In LIKE, _ matches any character, so it is escaped. */
-export function startsWith(t: string) { return `like.${t.replace(/_/g, '\\_')}*`; }
 
 /** What the server keeps about you. null when you have no username yet. */
 export function myProfile(s: Pick<State, 'name' | 'lastName' | 'username'>): { username: string; display_name: string } | null {
@@ -39,8 +38,8 @@ export function myProfile(s: Pick<State, 'name' | 'lastName' | 'username'>): { u
   return { username, display_name: (n || username).slice(0, 60) };
 }
 
-/** A profile row, with only the public fields */
-export interface Profile { id: string; username: string; display_name: string }
+/** A profile row, with only the public fields. Search leaves out id. */
+export interface Profile { id?: string; username: string; display_name: string }
 /** Someone on the server, as the Friends tab shows people. sid is their account id. */
 export function toFriend(p: Profile): Friend { return { n: p.display_name || p.username, u: p.username, sid: p.id }; }
 
@@ -51,16 +50,16 @@ type Lists = Pick<State, 'friends' | 'freq' | 'sent'>;
  *  Accepted: a friend. Pending: a request you sent or got. A request from the server that is gone
  *  (declined or cancelled) leaves. Friends and anything added on this phone only stay. */
 export function mergeLinks(d: Lists, rows: Link[], me: string): void {
-  const live = new Set<string>();
+  const ids = new Set<string>();
   for (const r of rows) {
     const out = r.requester === me, p = out ? r.b : r.a;
-    if (!p) continue;
+    ids.add(out ? r.addressee : r.requester);
+    if (!p) continue; // The server hides who you asked until they say yes. This phone still has them in sent.
     const f = toFriend(p), drop = (l: Friend[]) => l.filter((x) => x.u !== f.u);
-    live.add(f.u);
     if (r.status === 'accepted') { d.sent = drop(d.sent); d.freq = drop(d.freq); put(d.friends, f); }
     else if (!d.friends.some((x) => x.u === f.u)) put(out ? d.sent : d.freq, f);
   }
-  const keep = (l: Friend[]) => l.filter((x) => !x.sid || live.has(x.u));
+  const keep = (l: Friend[]) => l.filter((x) => !x.sid || ids.has(x.sid));
   d.sent = keep(d.sent); d.freq = keep(d.freq);
 }
 /** Adds f to the list, or gives the one already there its account id */
@@ -73,6 +72,9 @@ function put(l: Friend[], f: Friend) {
 export function serverMsg(status: number, code = ''): string {
   if (status === 0) return "Couldn't reach SomaWay's server. Check your connection and try again.";
   if (code === '23505') return 'That username is taken. Pick another one in Profile, then try again.';
+  if (code === 'SW001') return 'You have 20 friend requests waiting for an answer. You can ask more people once some of them reply.';
+  if (code === 'SW002') return "You've sent 30 friend requests today. You can send more tomorrow.";
+  if (code === 'SW003') return 'No one has that username anymore.';
   if (status === 401) return 'Sign in again to find friends.';
   return "Something went wrong on SomaWay's server. Try again.";
 }

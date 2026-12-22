@@ -17,7 +17,6 @@ import { TourSpot } from '../ui/tour';
 import { askContacts, contactsAccess, invited, loadPeople, type Access, type Person } from '../contacts';
 import { inviteMessage } from '../logic/invite';
 import { unameOf } from '../logic/profile';
-import { checkOnFriend } from '../logic/budNotes';
 import { InviteSheet } from '../ui/invite';
 import { googleAvailable, googleSignIn, saveGoogle } from '../google';
 import { acceptFriend, askFriend, declineFriend, errorMsg, findPeople, serverOn, serverSignIn, syncFriends, useServer } from '../server';
@@ -42,7 +41,8 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
   /** The invite sheet. From the Add friends sheet, that sheet closes first. */
   const invite = () => { setTo(null); if (add) { setAdd(false); setTimeout(() => setInvOn(true), 300); } else setInvOn(true); };
   const chat = (k: string, extra = '') => router.push(`/chat?k=${k}${extra}` as never);
-  const checkOn = checkOnFriend(s);
+  const low = moments.find((f) => f.en === 0 || f.en === 1);
+  const checkOn = low && !(s.chats[low.u] || []).some((m) => m.me && !m.react) ? low : null;
   const known = new Set([...s.friends, ...s.sent, ...s.freq].map((f) => f.u));
   const has = s.friends.length > 0;
   const dir = s.demo ? DIR : [];
@@ -72,9 +72,10 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
   };
   // With the server, each step goes there first. If it fails, nothing changes on the phone.
   const ask = async (p: Friend) => {
-    if (live && p.sid) { try { await askFriend(p); } catch (e) { toast(errorMsg(e)); return; } }
+    let sid = p.sid;
+    if (live) { try { sid = (await askFriend(p)) || sid; } catch (e) { toast(errorMsg(e)); return; } }
     if (getState().freq.some((x) => x.u === p.u)) { toast(`${first(p.n)} already asked you. Say yes under Friend requests.`); return; }
-    sendFriendReq(p); toast(`Request sent to ${first(p.n)}`);
+    sendFriendReq({ ...p, sid }); toast(`Request sent to ${first(p.n)}`);
   };
   const accept = async (f: Friend) => {
     if (live && f.sid) { try { await acceptFriend(f); } catch (e) { toast(errorMsg(e)); return; } }
@@ -228,7 +229,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
           <Row key={p.u} sq={<Initials text={initials(p.n)} />} title={p.n} sub={`@${p.u}`} chev={false}
             right={known.has(p.u) ? <Txt v="small">Requested</Txt> : <Btn small label="Add" onPress={() => ask(p)} />} />
         ))}
-        {q.trim().length > 1 && !found.length ? <Txt v="small" style={{ marginBottom: 12 }}>No one with that username yet. Invite them instead.</Txt> : null}
+        {q.trim().length > 1 && !found.length ? <Txt v="small" style={{ marginBottom: 12 }}>{live && !searchTerm(q) ? 'Type at least 3 letters of their username.' : 'No one with that username yet. Invite them instead.'}</Txt> : null}
         <Row icon="userplus" title="Invite from your phone" sub={meSub} onPress={invite} />
       </Sheet>
 

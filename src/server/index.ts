@@ -7,8 +7,8 @@ import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { getState, update } from '../store';
-import { onSignOut } from '../session';
-import { mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, startsWith, toFriend, toSession, type Link, type Profile, type ServerSession } from '../logic/server';
+import { onDeleteData, onSignOut } from '../session';
+import { mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, toFriend, toSession, type Link, type Profile, type ServerSession } from '../logic/server';
 import type { Friend } from '../logic/types';
 
 const ids = (Constants.expoConfig?.extra?.supabase || {}) as { url?: string; anonKey?: string };
@@ -95,11 +95,11 @@ async function saveProfile(): Promise<void> {
   update((d) => { if (!d.username) d.username = p.username; });
 }
 
-/** People whose username starts with what you typed, not counting you */
+/** People whose username starts with what you typed (3 or more characters), not counting you. At most 10. */
 export async function findPeople(q: string): Promise<Friend[]> {
-  const t = searchTerm(q), me = ses?.id;
-  if (!t || !me || !live()) return [];
-  const rows = await call<Profile[]>(`/rest/v1/profiles?select=id,username,display_name&username=${encodeURIComponent(startsWith(t))}&id=neq.${me}&order=username&limit=10`);
+  const t = searchTerm(q);
+  if (!t || !live()) return [];
+  const rows = await call<Profile[]>('/rest/v1/rpc/search_profiles', { method: 'POST', body: { q: t } });
   return rows.map(toFriend);
 }
 
@@ -113,13 +113,13 @@ export async function syncFriends(): Promise<void> {
   update((d) => { if (!d.demo) mergeLinks(d, rows, me); });
 }
 
-/** Asks f to be friends (f.sid is their account id). If you already asked each other, the sync shows where it stands. */
-export async function askFriend(f: Friend): Promise<void> {
-  const me = ses?.id;
-  if (!me || !f.sid || !live()) return;
-  try { await call('/rest/v1/friendships', { method: 'POST', body: { requester: me, addressee: f.sid }, prefer: 'return=minimal' }); }
-  catch (e) { if (!(e instanceof ServerError && e.code === '23505')) throw e; }
+/** Asks f to be friends, by username. The server checks the request limits.
+ *  Their account id, or '' when you already asked each other (the sync then shows where it stands). */
+export async function askFriend(f: Friend): Promise<string> {
+  if (!live()) return '';
+  const id = await call<string | null>('/rest/v1/rpc/ask_friend', { method: 'POST', body: { target: f.u } });
   await syncFriends().catch(() => {});
+  return id || '';
 }
 /** Says yes to f's request */
 export async function acceptFriend(f: Friend): Promise<void> {
@@ -134,7 +134,19 @@ export async function declineFriend(f: Friend): Promise<void> {
   await call(`/rest/v1/friendships?requester=eq.${f.sid}&addressee=eq.${me}`, { method: 'DELETE', prefer: 'return=minimal' });
 }
 
-// Log out and Delete my data also sign you out of the server on this phone. Your profile stays on the server.
+/** Delete all my data: deletes your account on the server, with your profile, friendships and requests.
+ *  Runs even in the demo, as the account is real. '' when it worked or there is no account here, or what to tell you. */
+async function deleteAccount(): Promise<string> {
+  await load();
+  if (!CFG || !ses) return '';
+  try { await call('/rest/v1/rpc/delete_my_account', { method: 'POST', body: {} }); }
+  catch (e) { return e instanceof ServerError && e.status === 401 ? 'Your sign-in to find friends ran out. Sign in again in Friends, then delete.' : errorMsg(e); }
+  setSession(null);
+  return '';
+}
+onDeleteData(deleteAccount);
+
+// Log out, and Delete my data once the account is gone, also sign you out of the server on this phone.
 onSignOut(async () => {
   await load();
   const s = ses;

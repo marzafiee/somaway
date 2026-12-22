@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, startsWith, toSession, type Link } from '../server';
+import { mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, toFriend, toSession, type Link } from '../server';
 import type { Friend } from '../types';
 
 const ama = { id: 'id-ama', username: 'ama.k', display_name: 'Ama Kwarteng' };
@@ -36,15 +36,23 @@ describe('toSession and needsRefresh', () => {
   });
 });
 
-describe('searchTerm and startsWith', () => {
+describe('searchTerm', () => {
   it('cleans what you typed', () => {
     expect(searchTerm(' @Ama.K ')).toBe('ama.k');
-    expect(searchTerm('a')).toBe('');
     expect(searchTerm('a%*,')).toBe('');
     expect(searchTerm('ko fi')).toBe('kofi');
   });
-  it('escapes _ so it only matches itself', () => {
-    expect(startsWith('kofi_a')).toBe('like.kofi\\_a*');
+  it('needs 3 username characters, like the server', () => {
+    expect(searchTerm('am')).toBe('');
+    expect(searchTerm('@a_')).toBe('');
+    expect(searchTerm('ama')).toBe('ama');
+  });
+});
+
+describe('toFriend', () => {
+  it('reads a search result, which has no account id', () => {
+    expect(toFriend({ username: 'ama.k', display_name: 'Ama Kwarteng' })).toEqual({ n: 'Ama Kwarteng', u: 'ama.k' });
+    expect(toFriend({ username: 'kofi_a', display_name: '' })).toEqual({ n: 'kofi_a', u: 'kofi_a' });
   });
 });
 
@@ -88,6 +96,13 @@ describe('mergeLinks', () => {
     expect(d.freq).toEqual([]);
     expect(d.friends).toEqual([{ n: 'Yaw', u: 'yaw.d', sid: 'id-yaw' }]);
   });
+  it('keeps a request you sent while the server hides who you asked, and drops it once they decline', () => {
+    const d = lists({ sent: [{ n: 'Kofi Asante', u: 'kofi_a', sid: 'id-kofi' }] });
+    mergeLinks(d, [{ requester: ME, addressee: kofi.id, status: 'pending', a: null, b: null }], ME);
+    expect(d.sent).toEqual([{ n: 'Kofi Asante', u: 'kofi_a', sid: 'id-kofi' }]);
+    mergeLinks(d, [], ME);
+    expect(d.sent).toEqual([]);
+  });
 });
 
 describe('serverMsg', () => {
@@ -96,5 +111,10 @@ describe('serverMsg', () => {
     expect(serverMsg(409, '23505')).toMatch(/username is taken/);
     expect(serverMsg(401)).toMatch(/Sign in again/);
     expect(serverMsg(500)).toMatch(/Try again/);
+  });
+  it('explains the friend request limits calmly', () => {
+    expect(serverMsg(400, 'SW001')).toMatch(/20 friend requests waiting/);
+    expect(serverMsg(400, 'SW002')).toMatch(/send more tomorrow/);
+    expect(serverMsg(400, 'SW003')).toMatch(/No one has that username/);
   });
 });
