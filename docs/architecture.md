@@ -77,7 +77,7 @@ All in `src/logic/forecast.ts`, tested in `src/logic/__tests__/forecast.test.ts`
 ## Privacy
 
 - No analytics. Sleep, energy, check-ins, plans, words and tags stay in AsyncStorage on the phone.
-- The friends server (`src/server/`, `supabase/migrations/`) only gets a username, the name friends see, a friend code and friend requests. Signing in there uses Google, so Supabase also keeps the email. Row Level Security lets people see only public profile fields and their own friendships.
+- The friends server (`src/server/`, `supabase/migrations/`) only gets a username, the name friends see, a friend code and friend requests. Signing in there uses Google, so Supabase also keeps the email. Row Level Security lets people see only their own profile, their friends' profiles, the profiles of people who asked them, and their own friendships. Search, friend requests (with limits) and deleting your account go through database functions (`0002_privacy_limits.sql`).
 - Supervisor messages (`buildMsg()` in `ask.ts`) name the day, the shift and, only if the student chooses, what is due. A test checks that no message mentions sleep, energy or feelings.
 - Chats and moments still stay on the phone. In the demo, friend replies are scripted on the phone.
 
