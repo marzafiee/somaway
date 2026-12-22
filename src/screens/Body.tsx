@@ -182,7 +182,6 @@ export default function Body({ s, onMenu }: { s: State; onMenu: () => void }) {
     <View>
       {head}
       <TCard style={{ marginTop: 16 }}><Txt v="kicker">Last week</Txt><Txt v="title" style={{ marginTop: 8 }}>{st.t}</Txt><Txt v="lead" style={{ marginTop: 4 }}>{st.s}</Txt><TourSpot id="b-story" /></TCard>
-      <Row style={{ marginTop: 12, marginBottom: 0 }} sq={<Sq icon="copy" />} title="Make a summary for a counsellor" sub="Your sleep, energy and words over 2 or 4 weeks. You choose what goes in." onPress={() => router.push('/summary')} />
       {thisWeek}
       <View style={{ marginTop: 12 }}><Tiles s={s} /></View>
       <Sec title="In your words"><Words s={s} /></Sec>
@@ -192,6 +191,7 @@ export default function Body({ s, onMenu }: { s: State; onMenu: () => void }) {
       {common.length ? <Sec title="Most common"><Tags s={s} /></Sec> : null}
       {learn}
       {foot}
+      <Row style={{ marginTop: 12, marginBottom: 0 }} sq={<Sq icon="copy" />} title="Make a summary for a counsellor" sub="Your sleep, energy and words over 2 or 4 weeks. You choose what goes in." onPress={() => router.push('/summary')} />
     </View>
   );
 }
