@@ -349,7 +349,7 @@ export function SignUpStage({ login, onBack, onToggle, onDone, onGoogle, busy }:
 /* ---------- privacy ---------- */
 const PV: [string, string][] = [
   ['You choose who sees what', 'Supervisors only see messages you send. Friends only see the moments you share.'],
-  ['We keep it private', 'Things about you (your sleep, energy, check-ins and plans) stay on your phone unless you choose to share them with people you pick. Friends features, like finding friends and sharing moments, go through our online server. We never sell your data or use it for ads. You can delete everything on this phone in Settings.'],
+  ['We keep it private', 'Things about you (your sleep, energy, check-ins and plans) stay on your phone unless you choose to share them with people you pick. Friends features, like finding friends and sharing moments, go through our online server. We never sell your data or use it for ads. You can delete everything in Settings, on this phone and on our server.'],
   ['Just a guide', "The forecast helps you plan. It isn't medical advice. If you're struggling, talk to someone you trust or a campus counsellor."],
 ];
 export function PrivacyStage({ onBack, onAgree }: { onBack: () => void; onAgree: () => void }) {
