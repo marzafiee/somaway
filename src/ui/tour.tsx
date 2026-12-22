@@ -215,7 +215,7 @@ export function HomeBuddy({ tab, setTab }: { tab: TabK; setTab: (t: TabK) => voi
     lastTab.current = tab; setTip(null);
   }, [tab]);
   // longer notes stay up a little longer
-  useEffect(() => { if (!tip) return; const t = setTimeout(() => setTip(null), Math.max(5000, tip.length * 60)); return () => clearTimeout(t); }, [tip]);
+  useEffect(() => { if (!tip) return; const t = setTimeout(() => setTip(null), Math.max(5000, tip.length * 80)); return () => clearTimeout(t); }, [tip]);
   // after setup, ask once if she wants the tour
   const askNow = s.onboarded && !s.demo && !s.tourAsked && !s.tourDone && tab === 'today' && i == null;
   useEffect(() => { if (!askNow) return; const t = setTimeout(() => setAsk(true), 500); return () => clearTimeout(t); }, [askNow]);
