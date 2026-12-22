@@ -65,7 +65,8 @@ export interface Req {
 
 export interface Moment { id: number; at: string; iso: string; to: string; caption: string; en: number | null; photo?: string }
 export interface Group { id: string; name: string; members: string[] }
-export interface Friend { n: string; u: string; en?: number; t?: string; cap?: string; pic?: string }
+/** A friend. sid is their account id on SomaWay's server, when they came from there. */
+export interface Friend { n: string; u: string; en?: number; t?: string; cap?: string; pic?: string; sid?: string }
 /** One chat message. `mom` is the friend (username) whose moment it replies or reacts to. */
 export interface Msg { id: number; me?: boolean; from?: string; text?: string; react?: string; mom?: string; at: string }
 

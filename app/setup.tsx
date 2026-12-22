@@ -86,7 +86,7 @@ export default function Setup() {
   let body: React.ReactNode, foot: React.ReactNode;
   if (step === 'about') {
     body = <>
-      {head('About you', 'We use this to write your messages. It stays on your phone.')}
+      {head('About you', 'We use this to write your messages. It stays on your phone, apart from your name if you sign in to find friends.')}
       <Field label="Your first name" value={name} onChange={setName} placeholder="e.g. Efua" />
       {wps.map((w, i) => card(<>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32, marginBottom: 8 }}>
