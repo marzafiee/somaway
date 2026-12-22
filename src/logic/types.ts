@@ -35,7 +35,11 @@ export interface Sup {
 
 export interface Classes { days: Day[]; start: string; end: string }
 
-export interface Entry { t: string; en: number; tg: string[]; fw: string[]; note: string }
+/** Movement on a check-in. min 0: she didn't say how long. 60 means 60 minutes or more. */
+export type MoveKind = 'walk' | 'workout' | 'sport' | 'dance' | 'other';
+export interface Move { k: MoveKind; min: number }
+/** mv: how she moved. null: asked, picked nothing. Missing: not asked (tracking off, or a one tap check-in). wa: glasses of water that day so far. */
+export interface Entry { t: string; en: number; tg: string[]; fw: string[]; note: string; mv?: Move | null; wa?: number }
 export interface BodyDay { sl: number | null; en: number | null; tg: string[]; fw: string[]; ent?: Entry[]; note?: string }
 
 export interface FcAdj { from: Weather; to: Weather; src?: string; dir: Dir; manual?: boolean }
@@ -134,7 +138,12 @@ export interface State {
   gcal: Gcal | null;                 // the Google Calendar import. null: not connected
   // Learn reminders (#18)
   learnRem: Record<string, LearnRem>; // Learn article id -> the reminder she set from it
+  // Choose what you track
+  track: Track;                      // what she logs when she checks in, besides sleep and energy
 }
+
+/** What she chose to keep an eye on. Sleep and energy are always on because the forecast uses them. */
+export interface Track { mood: boolean; move: boolean; water: boolean }
 
 /** A one-time reminder from a Learn article: the day it goes off and the time she picked */
 export interface LearnRem { iso: string; time: string }
