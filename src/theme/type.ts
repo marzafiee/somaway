@@ -2,11 +2,13 @@
 // makes iOS and Android cut off the tops of capitals and the tails of g, j, p and y.
 import type { TextStyle } from 'react-native';
 
-/** Ascent plus descent as a share of the font size, from each font's hhea table. */
-const BOX: [family: string, ratio: number][] = [
-  ['Fraunces', (1956 + 510) / 2000],
-  ['Rubik', (935 + 250) / 1000],
-];
+/** Ascent and descent from each font's hhea table, in font units. Both platforms size a line from these. */
+export const FONT_METRICS = {
+  Fraunces: { upm: 2000, ascent: 1956, descent: 510 },
+  Rubik: { upm: 1000, ascent: 935, descent: 250 },
+} as const;
+/** Ascent plus descent as a share of the font size. */
+const BOX = Object.entries(FONT_METRICS).map(([family, m]) => [family, (m.ascent + m.descent) / m.upm] as const);
 /** For system fonts and anything else we have not measured. */
 const FALLBACK_BOX = 1.25;
 
