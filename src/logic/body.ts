@@ -1,6 +1,7 @@
 // The Body tab and the Sunday review: what your check-ins say about last week.
 import { addDays, andJ, DAYS, dNum, FULL, fmtH, wdOf, weekIsos, wkOf, type Day } from './dates';
 import { BETTER, fcBase, focusMon, hours, isFirstWeek, reviewMon, shiftOn, clsH, base, todayIso, WORSE } from './forecast';
+import { dayMove, trackOf } from './track';
 import type { BodyDay, Dir, Entry, FcSug, State, Weather } from './types';
 
 export const BL = ['Empty', 'Low', 'Half', 'Good', 'Full'];
@@ -10,7 +11,7 @@ export const WHY_H = ['Shift right after class', 'Short sleep', 'Skipped a meal'
 export const WHY_L = ['Slept well', 'Ate properly', 'A proper break', 'Friends', 'Light shift', 'Quiet time'];
 export const HELP = ['Slept in', 'Ate properly', 'Time outside', 'Moved my body', 'Friends', 'Quiet time'];
 /** How many days of check-ins each Body section needs */
-export const UNLOCK = { avg: 3, chart: 3, words: 4, tags: 5, noticed: 7, energy: 7 };
+export const UNLOCK = { avg: 3, chart: 3, words: 4, tags: 5, noticed: 7, energy: 7, move: 6 };
 /** The three steps on the Body hero, and what each one opens */
 export const STEPS = [
   { n: 3, l: 'Averages', what: 'your averages and the sleep chart' },
@@ -28,6 +29,7 @@ export function heroLine(n: number) {
 export const SOON: Record<keyof typeof UNLOCK, [string, string]> = {
   avg: ['Your averages', 'to show your averages'], words: ['In your words', 'to show the words you use most'], chart: ['Sleep vs busy hours', 'to draw this chart'],
   tags: ['Most common tags', 'to show your most common tags'], noticed: ['What we noticed', 'to spot patterns'], energy: ['Energy by day', 'to show your energy by day'],
+  move: ['Moving and energy', "to compare your energy on days you moved and days you didn't"],
 };
 export function soonLine(k: keyof typeof UNLOCK, n: number) {
   const left = Math.max(1, UNLOCK[k] - n);
@@ -83,7 +85,7 @@ export function tiles(s: State) {
   ];
 }
 
-export interface Note { k: 'goal' | 'sleep' | 'head' | 'bounce'; ic: string; src: string; t: string; s: string }
+export interface Note { k: 'goal' | 'sleep' | 'head' | 'bounce' | 'move'; ic: string; src: string; t: string; s: string }
 export function noticed(s: State): Note[] {
   const L = lwk(s), sh = L.filter((x) => x.sh && x.sl != null), ot = L.filter((x) => !x.sh && x.sl != null), out: Note[] = [];
   const S7 = 'From your sleep logs · last 7 days', sl = L.filter((x) => !x.fut && x.sl != null), g = s.sleepGoal;
@@ -113,7 +115,28 @@ export function noticed(s: State): Note[] {
       out.push({ k: 'bounce', ic: 'sun', src: 'From your energy check-ins', t: lt ? 'Your energy bounced back after a lighter day.' : 'Your energy bounced back.', s: `${BL[L[mi].en as number]} on ${L[mi].d}, ${BL[up.en as number]} by ${up.d}.` });
     }
   }
+  const me = moveEnergy(s);
+  if (me.ready) {
+    const a = avg(me.on), b = avg(me.off), A = BL[Math.round(a)], B = BL[Math.round(b)];
+    out.push({ k: 'move', ic: 'route', src: 'From your check-ins · last 14 days', t: a - b >= 0.5 ? 'Your energy was higher on days you moved.' : b - a >= 0.5 ? 'Your energy was lower on days you moved.' : 'Your energy was about the same on days you moved.',
+      s: `${A} on average on the ${me.on.length} days you moved. ${B} on the ${me.off.length} days you didn't.` });
+  }
   return out;
+}
+/** Energy on days she moved and didn't, last 14 days. n: days with both known. Ready at UNLOCK.move days, two with movement and two without. */
+export function moveEnergy(s: State) {
+  const ti = todayIso(s), on: number[] = [], off: number[] = [];
+  for (let i = 0; i < 14; i++) {
+    const b = bodyOf(s, addDays(ti, -i)), m = dayMove(b).moved;
+    if (b && b.en != null && m != null) (m ? on : off).push(b.en);
+  }
+  const n = on.length + off.length;
+  return { n, on, off, ready: trackOf(s.track).move && n >= UNLOCK.move && on.length >= 2 && off.length >= 2 };
+}
+/** The line under movement on the Body tab while the pattern waits. null when it's ready or movement is off. */
+export function moveSoon(s: State) {
+  const me = moveEnergy(s);
+  return !trackOf(s.track).move || me.ready ? null : me.n < UNLOCK.move ? soonLine('move', me.n) : "We'll compare your energy once you have a few days with movement and a few without.";
 }
 /** Headaches last week that came on or after a long day (feeds the day's Why list) */
 export function headacheCount(s: State) { return noticed(s).some((n) => n.k === 'head' && n.t.includes('long days')) ? lwk(s).filter((x) => x.tg.includes('Headache')).length : 0; }
