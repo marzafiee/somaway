@@ -1,0 +1,109 @@
+// The Week tab's views (list, week grid, 3 days, month) and its filter. Pure, so the rules can be tested without React Native.
+import { addDays, dayDiff, dNum, durM, fmtR, HOL, mon3, tkey } from './dates';
+import { counts, dayLine, fmtRange, hasClass, itemH, itemsOn, itemTime, itemWord, TYPE_LABEL, wkLabel, WEEK_AHEAD, WEEK_BACK } from './forecast';
+import type { Item, State } from './types';
+
+/* ---------- views ---------- */
+export type CalView = 'list' | 'week' | 'days3' | 'month';
+/** The Change view menu, top to bottom. Another view is one more row here. */
+export const VIEWS: { k: CalView; label: string; icon: string }[] = [
+  { k: 'list', label: 'List', icon: 'list' },
+  { k: 'week', label: 'Week grid', icon: 'wk' },
+  { k: 'days3', label: '3 days', icon: 'days3' },
+  { k: 'month', label: 'Month', icon: 'cal' },
+];
+
+/* ---------- the filter, shared by every view ---------- */
+export type Cat = 'school' | 'shift' | 'activity' | 'other';
+export type CalFilter = 'all' | Cat;
+export const CATS: [CalFilter, string][] = [['all', 'All'], ['school', 'School'], ['shift', 'Shifts'], ['activity', 'Activities'], ['other', 'Other']];
+/** Deadlines count as school, rest blocks as other */
+export const catOf = (i: Item): Cat => (i.type === 'deadline' ? 'school' : i.type === 'rest' ? 'other' : i.type);
+export const inFilter = (f: CalFilter, i: Item) => f === 'all' || catOf(i) === f;
+export const catLabel = (f: CalFilter) => CATS.find(([k]) => k === f)?.[1] || 'All';
+
+const NONE: Record<Cat, string> = { school: 'No school', shift: 'No shifts', activity: 'No activities', other: 'No other plans' };
+/** A day's line in the list. With a filter on it only names what matches, and classes count as school. */
+export function dayLineIn(s: State, iso: string, f: CalFilter) {
+  if (f === 'all') return dayLine(s, iso);
+  const t = itemsOn(s, iso).filter((i) => i.type !== 'rest' && counts(s, i, iso) && inFilter(f, i)).map(itemWord);
+  if (f === 'school' && hasClass(s, iso)) t.unshift('Classes');
+  if (!t.length) t.push(NONE[f]);
+  if (HOL[iso]) t.unshift(HOL[iso]);
+  return t.join(' · ');
+}
+
+/* ---------- week grid and 3 days ---------- */
+/** A block on the hour grid. a and b are minutes after midnight. Classes have no id and open the day. */
+export interface Block { key: string; id?: number; title: string; type: string; cat: Cat; time: string; a: number; b: number }
+export interface Placed extends Block { col: number; cols: number }
+/** Holidays, items with no time and deadlines go in a strip above the hours */
+export interface AllDay { key: string; id?: number; title: string; type: string; cat: Cat | 'hol'; time: string; done?: boolean }
+/** The shortest a block is drawn, so a 15 minute item can still be read */
+export const MIN_M = 30;
+
+/** What a day shows on the grid. A time with no end gets the usual length for its kind (like the busy hours), and stops at midnight. */
+export function dayGrid(s: State, iso: string, f: CalFilter): { allDay: AllDay[]; timed: Placed[] } {
+  const allDay: AllDay[] = [], timed: Block[] = [], c = s.classes;
+  if (HOL[iso]) allDay.push({ key: 'hol', title: HOL[iso], type: 'Holiday', cat: 'hol', time: 'All day' });
+  if (c && hasClass(s, iso) && (f === 'all' || f === 'school')) {
+    const a = tkey(c.start), m = durM(c.start, c.end), cls = { key: 'classes', title: 'Classes', type: 'Classes', cat: 'school' as const };
+    if (a != null && m) timed.push({ ...cls, time: fmtR(c.start, c.end), a, b: Math.min(1440, a + m) });
+    else allDay.push({ ...cls, time: 'All day' });
+  }
+  itemsOn(s, iso).filter((i) => inFilter(f, i)).forEach((i) => {
+    const a = i.type === 'deadline' ? null : tkey(i.start), it = { key: 'i' + i.id, id: i.id, title: i.title, type: TYPE_LABEL[i.type], cat: catOf(i) };
+    if (a == null) allDay.push({ ...it, time: itemTime(i), done: !!i.done });
+    else timed.push({ ...it, time: fmtRange(i), a, b: Math.min(1440, a + (durM(i.start, i.end) || Math.round(itemH(i) * 60) || 60)) });
+  });
+  return { allDay, timed: layout(timed) };
+}
+
+/** Blocks that overlap go side by side. Each group of overlapping blocks shares its columns. Touching blocks don't overlap. */
+export function layout(bs: Block[]): Placed[] {
+  const out: Placed[] = [];
+  let grp: Placed[] = [], ends: number[] = [], until = -1;
+  const close = () => { grp.forEach((p) => { p.cols = ends.length; }); out.push(...grp); grp = []; ends = []; };
+  [...bs].sort((x, y) => x.a - y.a || y.b - x.b).forEach((b) => {
+    const e = Math.max(b.b, b.a + MIN_M);
+    if (b.a >= until) close();
+    let col = ends.findIndex((x) => x <= b.a);
+    if (col < 0) col = ends.push(e) - 1; else ends[col] = e;
+    grp.push({ ...b, col, cols: 1 });
+    until = Math.max(until, e);
+  });
+  close();
+  return out;
+}
+
+/** The hours on the grid: 7 AM to 10 PM, stretched to fit anything earlier or later */
+export function hourRange(days: { timed: Block[] }[]): [number, number] {
+  let lo = 7, hi = 22;
+  days.forEach((d) => d.timed.forEach((b) => { lo = Math.min(lo, Math.floor(b.a / 60)); hi = Math.max(hi, Math.ceil(Math.max(b.b, b.a + MIN_M) / 60)); }));
+  return [lo, Math.min(24, hi)];
+}
+/** "7 AM", "12 PM" */
+export const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
+
+/** "23–25 Nov", or "30 Nov–2 Dec" */
+function span(a: string, b: string) { return mon3(a) === mon3(b) ? `${dNum(a)}–${dNum(b)} ${mon3(b)}` : `${dNum(a)} ${mon3(a)}–${dNum(b)} ${mon3(b)}`; }
+/** The 3 days view starts today, moves 3 days at a time and reaches as far as the week arrows do */
+export function threeDays(ti: string, fm: string, off: number) {
+  const start = addDays(ti, off * 3), days = [0, 1, 2].map((n) => addDays(start, n));
+  return {
+    days, title: span(days[0], days[2]), sub: off ? wkLabel(Math.floor(dayDiff(fm, start) / 7)) : 'From today',
+    back: addDays(start, -3) >= addDays(fm, -7 * WEEK_BACK), ahead: addDays(start, 5) <= addDays(fm, 7 * WEEK_AHEAD + 6),
+  };
+}
+
+/* ---------- saved on this device ---------- */
+export interface WeekPrefs { view: CalView; filter: CalFilter }
+/** Its own key, apart from your data, so it needs no data version change */
+export const PREFS_KEY = 'somaway:week-view';
+export const PREFS0: WeekPrefs = { view: 'list', filter: 'all' };
+/** The saved view and filter. Anything missing or unknown falls back to the list with everything. */
+export function readPrefs(raw: string | null): WeekPrefs {
+  let o: { view?: unknown; filter?: unknown } = {};
+  try { o = JSON.parse(raw || '{}') || {}; } catch { /* keep the defaults */ }
+  return { view: VIEWS.find((v) => v.k === o.view)?.k || 'list', filter: CATS.find(([k]) => k === o.filter)?.[0] || 'all' };
+}

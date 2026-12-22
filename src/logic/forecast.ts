@@ -85,11 +85,13 @@ export function itemTime(i: Item) {
   if (i.type === 'deadline') return i.due ? fmtT(i.due) : 'Any time';
   return i.start ? (i.end ? `${fmtT(i.start)}` : fmtT(i.start)) : 'All day';
 }
+/** How an item reads in a day's line: "Shift 12:00–4:30 PM", "Statistics quiz 6:00 PM" */
+export function itemWord(i: Item) { return i.type === 'shift' ? `Shift ${fmtRange(i)}` : i.type === 'deadline' ? (i.due ? `${i.title} ${fmtT(i.due)}` : i.title) : `${i.title}${i.start ? ' ' + fmtT(i.start) : ''}`; }
 /** Short summary for a week row */
 export function dayLine(s: State, iso: string) {
   const hl = HOL[iso];
   const its = itemsOn(s, iso).filter((i) => i.type !== 'rest' && counts(s, i, iso));
-  const t = its.map((i) => i.type === 'shift' ? `Shift ${fmtRange(i)}` : i.type === 'deadline' ? (i.due ? `${i.title} ${fmtT(i.due)}` : i.title) : `${i.title}${i.start ? ' ' + fmtT(i.start) : ''}`);
+  const t = its.map(itemWord);
   if (hl) t.unshift(hl);
   if (t.length) return t.join(' · ');
   return hasClass(s, iso) ? 'Classes only' : 'Free';
