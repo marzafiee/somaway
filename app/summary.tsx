@@ -1,10 +1,11 @@
 // "Make a summary for a counsellor": she picks what goes in, sees it first, and shares it herself. Nothing is sent for her.
 import React, { useState } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { F, useColors } from '../src/theme';
 import { Btn, Header, Screen, Txt, Underlined, toast } from '../src/ui/kit';
 import { CheckRow, Paper } from '../src/ui/body';
 import { summary, summaryText, SUM_ROWS, SUM_START, type SumKey } from '../src/logic/summary';
+import { shareSheet } from '../src/share';
 import { useStore } from '../src/store';
 
 type Step = 'pick' | 'preview' | 'show';
@@ -16,8 +17,9 @@ export default function MakeSummary() {
   // TODO(pdf): v7 shares a PDF. That needs expo-print, which isn't installed, so for now the share sheet gets plain text.
   const share = async () => {
     try {
-      const r = await Share.share({ message: summaryText(m), title: m.title });
-      if (r.action === Share.sharedAction) toast('Summary shared');
+      const r = await shareSheet({ message: summaryText(m), title: m.title });
+      if (r === 'shared') toast('Summary shared');
+      if (r === 'copied') toast('Summary copied. Paste it into a message or email.');
     } catch { toast("Couldn't open sharing. You can show it on your phone instead."); }
   };
   if (step === 'show') {
