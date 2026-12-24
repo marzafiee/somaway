@@ -15,6 +15,9 @@ import { TourSpot } from '../ui/tour';
 import { PICS } from '../logic/pics';
 import type { Req, State, Weather } from '../logic/types';
 
+/** The date above the greeting. true: it shows. false: it hides, and the demo still shows "Demo" there. */
+const TODAY_DATE = true;
+
 function bumpWhy(s: State, iso: string) {
   const m = sleepMin(s), en = energyNow(s), sl = m != null && m < 360, lo = en != null && en <= 1, h = fmtH(hours(s, iso));
   return `${fcBase(s, iso) === 'Clear' ? 'Only ' + h + ' busy' : h + ' busy'}, but ${sl ? `you slept ${fmtSl(m as number)}` : ''}${sl && lo ? ' and ' : ''}${lo ? `your energy is ${BL[en as number].toLowerCase()}` : ''}.`;
@@ -158,13 +161,15 @@ export default function Today({ s, onMenu }: { s: State; onMenu: () => void }) {
   }, [q.ci]);
   const bump = bodyBump(s, ti), n = upNext(s), sd = stormDay(s);
   const last = s.moments[s.moments.length - 1];
+  // the line above the greeting: the date, and "Demo" in the demo
+  const kick = [TODAY_DATE ? dLong(ti) : '', s.demo ? 'Demo' : ''].filter(Boolean).join(' · ');
 
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
         <View style={{ flex: 1 }}>
-          <Txt v="kicker">{dLong(ti)}{s.demo ? ' · Demo' : ''}</Txt>
-          <Txt v="h1" style={{ marginTop: 4 }}>{partOfDay(nowKey(s))}{s.name ? `, ${s.name}` : ''}</Txt>
+          {kick ? <Txt v="kicker">{kick}</Txt> : null}
+          <Txt v="h1" style={{ marginTop: kick ? 4 : 0 }}>{partOfDay(nowKey(s))}{s.name ? `, ${s.name}` : ''}</Txt>
         </View>
         <Avatar name={s.name} size={44} onPress={onMenu} />
         <TourSpot id="t-head" />
