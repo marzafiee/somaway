@@ -28,12 +28,15 @@ export function fitLine(style: TextStyle): TextStyle {
 
 /** A text style at k times its size. The line height and letter spacing change with the font size. */
 export function scaled(style: TextStyle, k: number): TextStyle {
-  if (k === 1 || style.fontSize == null) return style;
+  const { fontSize, lineHeight, letterSpacing } = style;
+  if (k === 1 || fontSize == null) return style;
   const by = (n: number) => Math.round(n * k * 100) / 100;
-  const out: TextStyle = { ...style, fontSize: by(style.fontSize) };
-  if (style.lineHeight != null) out.lineHeight = by(style.lineHeight);
-  if (style.letterSpacing != null) out.letterSpacing = by(style.letterSpacing);
-  return out;
+  return {
+    ...style,
+    fontSize: by(fontSize),
+    ...(lineHeight != null ? { lineHeight: by(lineHeight) } : null),
+    ...(letterSpacing != null ? { letterSpacing: by(letterSpacing) } : null),
+  };
 }
 
 /** Underline drawn as a border under the text box, so it clears descenders. */
