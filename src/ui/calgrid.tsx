@@ -1,26 +1,22 @@
 // The Week tab's Filter and Change view buttons, and the hour grid behind Week grid and 3 days.
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { F, useColors, type Colors } from '../theme';
 import { Card, Txt } from './kit';
 import { Icon } from './icons';
-import { dayGrid, hourLabel, hourRange, MIN_M, PREFS0, PREFS_KEY, readPrefs, VIEWS, type CalFilter, type CalView, type Cat, type WeekPrefs } from '../logic/calview';
+import { dayGrid, hourLabel, hourRange, MIN_M, PREFS0, VIEWS, type CalFilter, type CalView, type Cat, type WeekPrefs } from '../logic/calview';
 import { dLong, dNum, wdOf } from '../logic/dates';
 import { fc, todayIso } from '../logic/forecast';
 import type { State } from '../logic/types';
+import { loadWeekView, saveWeekView, weekViewNow } from '../weekView';
 
 /* ---------- the saved view and filter ---------- */
-let saved: WeekPrefs | null = null;
-/** The view and filter, kept on this device under their own key. Read once per app start. */
+/** The view and filter, kept on this device under their own key (src/weekView.ts) */
 export function useWeekPrefs(): [WeekPrefs, (p: Partial<WeekPrefs>) => void] {
-  const [p, setP] = useState<WeekPrefs>(saved || PREFS0);
-  useEffect(() => {
-    if (saved) return;
-    AsyncStorage.getItem(PREFS_KEY).then((raw) => { saved = saved || readPrefs(raw); setP(saved); }).catch(() => {});
-  }, []);
-  const set = (n: Partial<WeekPrefs>) => { const v = { ...p, ...n }; saved = v; setP(v); AsyncStorage.setItem(PREFS_KEY, JSON.stringify(v)).catch(() => {}); };
+  const [p, setP] = useState<WeekPrefs>(weekViewNow() || PREFS0);
+  useEffect(() => { if (!weekViewNow()) loadWeekView().then(setP).catch(() => {}); }, []);
+  const set = (n: Partial<WeekPrefs>) => { const v = { ...p, ...n }; setP(v); saveWeekView(v); };
   return [p, set];
 }
 
