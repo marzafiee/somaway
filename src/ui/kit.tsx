@@ -187,12 +187,13 @@ export function Sec({ title, children, style, opt, right }: { title?: string; ch
 }
 
 /* ---------- inputs ---------- */
-export function Chip({ label, on, onPress, small, icon, disabled, a11y }: { label: string; on?: boolean; onPress?: () => void; small?: boolean; icon?: string; disabled?: boolean; a11y?: string }) {
+/** tall: 44pt high, for chips you tap often */
+export function Chip({ label, on, onPress, small, icon, disabled, a11y, tall }: { label: string; on?: boolean; onPress?: () => void; small?: boolean; icon?: string; disabled?: boolean; a11y?: string; tall?: boolean }) {
   const C = useColors();
   const fg = on ? C.onPrimary : disabled ? C.muted : C.text;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y || label} accessibilityState={{ selected: !!on, disabled }} disabled={disabled || !onPress} onPress={onPress}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: small ? 34 : 40, paddingHorizontal: small ? 12 : 15, borderRadius: 100, borderWidth: 1,
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: tall ? 44 : small ? 34 : 40, paddingHorizontal: small ? 12 : 15, borderRadius: 100, borderWidth: 1,
         borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primary : C.surface, marginRight: 7, marginBottom: 8, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 })}>
       {icon ? <Icon name={icon} size={14} color={fg} /> : null}
       <Text style={{ fontFamily: F.med, fontSize: small ? 13 : 14, color: fg }}>{label}</Text>

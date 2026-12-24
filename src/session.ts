@@ -7,6 +7,7 @@ import { forgetKeptWeek, logInLocal, logOutLocal, logOutPlan, resetAll } from '.
 import { cancelAllReminders } from './notify';
 import { finishesWithin, logOutCopy, SIGN_OUT_WAIT_MS } from './logic/session';
 import { toast } from './ui/kit';
+import { forgetWeekView } from './weekView';
 
 type Hook = () => unknown;
 const hooks = new Set<Hook>();
@@ -30,6 +31,7 @@ export async function signOut(): Promise<boolean> {
 export async function deleteMyData(): Promise<void> {
   await runHooks();
   await forgetKeptWeek();
+  await forgetWeekView();
   await resetAll();
   await cancelAllReminders();
 }
