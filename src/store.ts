@@ -12,7 +12,7 @@ import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast
 import { makeSug, rollUp } from './logic/body';
 import { pastToast, savedEn, withEnergy } from './logic/checkin';
 import { applySeries, oneOff, type SeriesSave } from './logic/series';
-import type { DemoDay, Dir, Entry, Friend, Item, Req, State, Sup } from './logic/types';
+import type { DemoDay, Dir, Entry, Friend, Item, Move, Req, State, Sup } from './logic/types';
 import { applySetup, EMPTY_SETUP, makeMain, removePlace, renamePlace, workplaces, type SetupDraft } from './logic/setup';
 import type { LearnRem, MyAv } from './logic/types';
 import { remNow } from './logic/reminders';
@@ -124,11 +124,11 @@ export async function logInLocal(): Promise<State | null> {
 export async function forgetKeptWeek(): Promise<void> { await AsyncStorage.removeItem(KEPT); }
 
 /* ---------- check-ins ---------- */
-export interface CheckinInput { iso: string; idx?: number; t: string; en: number; tg: string[]; fw: string[]; note: string; sl: number | null }
+export interface CheckinInput { iso: string; idx?: number; t: string; en: number; tg: string[]; fw: string[]; note: string; sl: number | null; mv?: Move | null; wa?: number }
 export function saveCheckin(c: CheckinInput) {
   update((d) => {
     const b = d.bodyLog[c.iso], ent: Entry[] = b ? (b.ent && b.ent.length ? b.ent : b.en != null ? [{ t: '', en: b.en, tg: b.tg || [], fw: b.fw || [], note: '' }] : []) : [];
-    const e: Entry = { t: c.t, en: c.en, tg: c.tg, fw: c.fw, note: c.note };
+    const e: Entry = { t: c.t, en: c.en, tg: c.tg, fw: c.fw, note: c.note, ...(c.mv !== undefined ? { mv: c.mv } : null), ...(c.wa != null ? { wa: c.wa } : null) };
     if (c.idx != null && ent[c.idx]) ent[c.idx] = e; else ent.push(e);
     d.bodyLog[c.iso] = rollUp(c.sl != null ? c.sl : b ? b.sl : null, ent);
     c.fw.forEach((w) => { if (!d.myWords.includes(w)) d.myWords.push(w); });
