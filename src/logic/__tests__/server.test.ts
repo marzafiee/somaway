@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { applyAsked, mergeLinks, myProfile, needsRefresh, searchAction, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Link } from '../server';
+import { addNote, applyAsked, cardAction, findMode, findNote, mergeLinks, myProfile, needsRefresh, searchAction, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Link } from '../server';
 import type { Friend } from '../types';
 
 const ama = { id: 'id-ama', username: 'ama.k', display_name: 'Ama Kwarteng' };
@@ -150,6 +150,57 @@ describe('searchAction', () => {
     expect(searchAction(d, 'kofi_a', false)).toBe('requested');
     expect(searchAction(d, 'ama.k', false)).toBeNull();
     expect(searchAction(d, 'esi.b', false)).toBeNull();
+  });
+});
+
+describe('findMode and findNote', () => {
+  const on = { server: true, signed: false, demo: false, google: true };
+  it('only searches for people once you are signed in', () => {
+    expect(findMode({ ...on, signed: true })).toBe('search');
+    expect(findNote('search')).toBe('');
+  });
+  it('offers sign-in instead of search when you are signed out and can sign in', () => {
+    expect(findMode(on)).toBe('signin');
+    expect(findNote('signin')).toBe('Sign in to search for friends by username.');
+  });
+  it('says finding friends is not available with no server, or with no Google sign-in (a web browser, Expo Go)', () => {
+    expect(findMode({ ...on, server: false })).toBe('off');
+    expect(findMode({ ...on, server: false, signed: true })).toBe('off');
+    expect(findMode({ ...on, google: false })).toBe('off');
+    expect(findNote('off')).toBe("Finding friends isn't available in this version.");
+  });
+  it('keeps the demo apart, even when you are signed in', () => {
+    expect(findMode({ ...on, demo: true })).toBe('demo');
+    expect(findMode({ ...on, demo: true, signed: true })).toBe('demo');
+    expect(findNote('demo')).toBe('');
+  });
+});
+
+describe('cardAction and addNote', () => {
+  const d = lists({ friends: [{ n: 'Yaw', u: 'yaw.d' }], sent: [{ n: 'Kofi Asante', u: 'kofi_a' }], freq: [{ n: 'Ama Kwarteng', u: 'ama.k', sid: 'id-ama' }] });
+  it('accepts a request or adds someone only with the server', () => {
+    expect(cardAction(d, 'ama.k', 'search')).toBe('accept');
+    expect(cardAction(d, 'esi.b', 'search')).toBe('add');
+    expect(addNote('search')).toBe('');
+  });
+  it('offers sign-in instead of Accept or Add when you are signed out', () => {
+    expect(cardAction(d, 'ama.k', 'signin')).toBe('signin');
+    expect(cardAction(d, 'esi.b', 'signin')).toBe('signin');
+    expect(addNote('signin')).toBe('Sign in to add friends.');
+  });
+  it('has no Accept or Add with no server or in the demo, so nothing makes a friend on this phone alone', () => {
+    for (const m of ['off', 'demo'] as const) {
+      expect(cardAction(d, 'ama.k', m)).toBeNull();
+      expect(cardAction(d, 'esi.b', m)).toBeNull();
+    }
+    expect(addNote('off')).toBe("Adding friends isn't available in this version.");
+    expect(addNote('demo')).toBe("You can't add friends in the demo.");
+  });
+  it('still shows friends and requests you sent the same way everywhere', () => {
+    for (const m of ['search', 'signin', 'off', 'demo'] as const) {
+      expect(cardAction(d, 'yaw.d', m)).toBe('friends');
+      expect(cardAction(d, 'kofi_a', m)).toBe('requested');
+    }
   });
 });
 

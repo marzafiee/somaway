@@ -1,6 +1,6 @@
 // Friends on SomaWay's online server (Supabase), part 1: your account and username search.
 // Off unless the build has EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see docs/supabase-setup.md).
-// Off, signed out or in the demo, the Friends tab stays on this phone, like before.
+// Off, signed out or in the demo, no one can be added as a friend. Add and Accept only work through the server.
 // It only sends your username, the name friends see and friend requests. Never sleep, energy, check-ins, plans, words or tags.
 // It calls Supabase's REST API with fetch, so it needs no new packages.
 import { useSyncExternalStore } from 'react';
@@ -8,7 +8,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { getState, update } from '../store';
 import { onDeleteData, onSignOut } from '../session';
-import { applyAsked, mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Asked, type Link, type Profile, type ServerSession } from '../logic/server';
+import { googleAvailable, googleSignIn, saveGoogle } from '../google';
+import { applyAsked, findMode, mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Asked, type FindMode, type Link, type Profile, type ServerSession } from '../logic/server';
 import type { Friend } from '../logic/types';
 
 const ids = (Constants.expoConfig?.extra?.supabase || {}) as { url?: string; anonKey?: string };
@@ -39,6 +40,10 @@ const live = () => !!CFG && !!ses && !getState().demo;
 /** Are you signed in to the server? Always false when this build has none. */
 export function useServer(): boolean {
   return useSyncExternalStore((f) => { subs.add(f); load(); return () => { subs.delete(f); }; }, () => !!CFG && !!ses);
+}
+/** How you can find and add friends right now: search, demo, signin or off (see findMode) */
+export function useFindMode(demo: boolean): FindMode {
+  return findMode({ server: !!CFG, signed: useServer(), demo, google: googleAvailable() });
 }
 
 /** One call to Supabase. Sends your session unless auth is false. */
@@ -86,6 +91,16 @@ export async function serverSignIn(idToken: string): Promise<string> {
     await syncFriends().catch(() => {});
     return '';
   } catch (e) { return errorMsg(e); }
+}
+
+/** Signs in with Google, then to the server, so friends can find you by username.
+ *  What to tell you, or '' when you closed Google's sheet. */
+export async function signInForFriends(): Promise<string> {
+  const g = await googleSignIn();
+  if (!g.user) return g.msg;
+  saveGoogle(g.user);
+  if (!g.idToken) return "Couldn't sign in with Google. Try again.";
+  return (await serverSignIn(g.idToken)) || 'Signed in. Friends can find you by your username now.';
 }
 
 /** Saves your username and the name friends see: changes your profile, or adds it the first time */

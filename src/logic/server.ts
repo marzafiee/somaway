@@ -95,6 +95,33 @@ export function searchAction(d: Lists, u: string, live: boolean): SearchAction {
   return live ? 'add' : null;
 }
 
+/** How you can find and add friends right now. search: signed in to the server. demo: the demo's sample people, to look at only.
+ *  signin: this build has the server and Google, so you can sign in. off: no way to reach the server (no Supabase settings,
+ *  or no Google sign-in, as in a web browser or Expo Go). */
+export type FindMode = 'search' | 'demo' | 'signin' | 'off';
+export function findMode(o: { server: boolean; signed: boolean; demo: boolean; google: boolean }): FindMode {
+  if (o.demo) return 'demo';
+  if (!o.server) return 'off';
+  if (o.signed) return 'search';
+  return o.google ? 'signin' : 'off';
+}
+/** The line in Add friends when search isn't there. '' when it is. */
+export function findNote(m: FindMode): string {
+  if (m === 'signin') return 'Sign in to search for friends by username.';
+  return m === 'off' ? "Finding friends isn't available in this version." : '';
+}
+/** What a friend request or a scanned code offers for u: like searchAction, plus signin when you could sign in to answer or add */
+export function cardAction(d: Lists, u: string, m: FindMode): SearchAction | 'signin' {
+  const a = searchAction(d, u, m === 'search');
+  return a === null && m === 'signin' ? 'signin' : a;
+}
+/** The line on a scanned code's card when it has no Add or Accept. '' when it does. */
+export function addNote(m: FindMode): string {
+  if (m === 'signin') return 'Sign in to add friends.';
+  if (m === 'demo') return "You can't add friends in the demo.";
+  return m === 'off' ? "Adding friends isn't available in this version." : '';
+}
+
 /** What to tell you when the server didn't work. status 0: it couldn't be reached. */
 export function serverMsg(status: number, code = ''): string {
   if (status === 0) return "Couldn't reach SomaWay's server. Check your connection and try again.";
