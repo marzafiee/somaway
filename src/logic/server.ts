@@ -68,6 +68,22 @@ function put(l: Friend[], f: Friend) {
   if (k < 0) l.push(f); else l[k] = { ...l[k], sid: f.sid };
 }
 
+/** What ask_friend did. accepted: they had already asked you, so Add said yes. pending: your request waits for them.
+ *  id is their account id. */
+export interface Asked { id: string; status: 'pending' | 'accepted' }
+/** ask_friend's reply. null when it isn't one. */
+export function toAsked(r: unknown): Asked | null {
+  const x = (r || {}) as { id?: unknown; status?: unknown };
+  return typeof x.id === 'string' && x.id && (x.status === 'pending' || x.status === 'accepted') ? { id: x.id, status: x.status } : null;
+}
+/** Shows what ask_friend did on this phone, before the sync (d changes in place).
+ *  accepted: they move from requests to friends. pending: they wait in sent, with their account id, unless you're friends. */
+export function applyAsked(d: Lists, f: Friend, a: Asked): void {
+  const g: Friend = { n: f.n, u: f.u, sid: a.id }, drop = (l: Friend[]) => l.filter((x) => x.u !== f.u);
+  if (a.status === 'accepted') { d.sent = drop(d.sent); d.freq = drop(d.freq); put(d.friends, g); }
+  else if (!d.friends.some((x) => x.u === f.u)) put(d.sent, g);
+}
+
 /** What to tell you when the server didn't work. status 0: it couldn't be reached. */
 export function serverMsg(status: number, code = ''): string {
   if (status === 0) return "Couldn't reach SomaWay's server. Check your connection and try again.";

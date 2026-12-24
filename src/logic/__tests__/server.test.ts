@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, toFriend, toSession, type Link } from '../server';
+import { applyAsked, mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Link } from '../server';
 import type { Friend } from '../types';
 
 const ama = { id: 'id-ama', username: 'ama.k', display_name: 'Ama Kwarteng' };
@@ -102,6 +102,38 @@ describe('mergeLinks', () => {
     expect(d.sent).toEqual([{ n: 'Kofi Asante', u: 'kofi_a', sid: 'id-kofi' }]);
     mergeLinks(d, [], ME);
     expect(d.sent).toEqual([]);
+  });
+});
+
+describe('toAsked and applyAsked', () => {
+  const amaF = { n: 'Ama Kwarteng', u: 'ama.k' }, kofiF = { n: 'Kofi Asante', u: 'kofi_a' };
+  it('reads what ask_friend did', () => {
+    expect(toAsked({ id: 'id-ama', status: 'accepted' })).toEqual({ id: 'id-ama', status: 'accepted' });
+    expect(toAsked({ id: 'id-kofi', status: 'pending' })).toEqual({ id: 'id-kofi', status: 'pending' });
+    expect(toAsked({ id: 'id-ama', status: 'maybe' })).toBeNull();
+    expect(toAsked({ status: 'pending' })).toBeNull();
+    expect(toAsked('id-ama')).toBeNull();
+    expect(toAsked(null)).toBeNull();
+  });
+  it('makes you friends when Add says yes to their request, even before the sync brings the request in', () => {
+    const d = lists({ freq: [{ n: 'Ama Kwarteng', u: 'ama.k', sid: 'id-ama' }] });
+    applyAsked(d, amaF, { id: 'id-ama', status: 'accepted' });
+    expect(d.freq).toEqual([]);
+    expect(d.sent).toEqual([]);
+    expect(d.friends).toEqual([{ n: 'Ama Kwarteng', u: 'ama.k', sid: 'id-ama' }]);
+    const e = lists();
+    applyAsked(e, amaF, { id: 'id-ama', status: 'accepted' });
+    expect(e.friends).toEqual([{ n: 'Ama Kwarteng', u: 'ama.k', sid: 'id-ama' }]);
+  });
+  it('keeps a new request in sent once, with their account id, and never for a friend', () => {
+    const d = lists();
+    applyAsked(d, kofiF, { id: 'id-kofi', status: 'pending' });
+    applyAsked(d, kofiF, { id: 'id-kofi', status: 'pending' });
+    expect(d.sent).toEqual([{ n: 'Kofi Asante', u: 'kofi_a', sid: 'id-kofi' }]);
+    const e = lists({ friends: [{ n: 'Kofi', u: 'kofi_a' }] });
+    applyAsked(e, kofiF, { id: 'id-kofi', status: 'pending' });
+    expect(e.sent).toEqual([]);
+    expect(e.friends).toEqual([{ n: 'Kofi', u: 'kofi_a' }]);
   });
 });
 

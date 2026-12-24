@@ -43,7 +43,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
   const chat = (k: string, extra = '') => router.push(`/chat?k=${k}${extra}` as never);
   const low = moments.find((f) => f.en === 0 || f.en === 1);
   const checkOn = low && !(s.chats[low.u] || []).some((m) => m.me && !m.react) ? low : null;
-  const known = new Set([...s.friends, ...s.sent, ...s.freq].map((f) => f.u));
+  const known = new Set([...s.friends, ...s.sent].map((f) => f.u));   // people who asked you keep Add, which says yes
   const has = s.friends.length > 0;
   const dir = s.demo ? DIR : [];
   const found = live ? (searchTerm(q) ? hits : []) : q.trim().length > 1 ? dir.filter((p) => (p.u + ' ' + p.n).toLowerCase().includes(q.trim().toLowerCase().replace(/^@/, ''))) : [];
@@ -71,11 +71,13 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
     if (m) toast(m); else if (g.user) toast('Signed in. Friends can find you by your username now.');
   };
   // With the server, each step goes there first. If it fails, nothing changes on the phone.
+  // Add on someone who already asked you says yes. On the server, that never counts toward the request limits.
   const ask = async (p: Friend) => {
-    let sid = p.sid;
-    if (live) { try { sid = (await askFriend(p)) || sid; } catch (e) { toast(errorMsg(e)); return; } }
-    if (getState().freq.some((x) => x.u === p.u)) { toast(`${first(p.n)} already asked you. Say yes under Friend requests.`); return; }
-    sendFriendReq({ ...p, sid }); toast(`Request sent to ${first(p.n)}`);
+    let yes = false;
+    if (live) { try { yes = (await askFriend(p)) === 'accepted'; } catch (e) { toast(errorMsg(e)); return; } }
+    else if (getState().freq.some((x) => x.u === p.u)) { acceptFriendReq({ n: first(p.n), u: p.u }); yes = true; }
+    else sendFriendReq(p);
+    toast(yes ? `You and ${first(p.n)} are friends` : `Request sent to ${first(p.n)}`);
   };
   const accept = async (f: Friend) => {
     if (live && f.sid) { try { await acceptFriend(f); } catch (e) { toast(errorMsg(e)); return; } }

@@ -8,7 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { getState, update } from '../store';
 import { onDeleteData, onSignOut } from '../session';
-import { mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, toFriend, toSession, type Link, type Profile, type ServerSession } from '../logic/server';
+import { applyAsked, mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Asked, type Link, type Profile, type ServerSession } from '../logic/server';
 import type { Friend } from '../logic/types';
 
 const ids = (Constants.expoConfig?.extra?.supabase || {}) as { url?: string; anonKey?: string };
@@ -115,13 +115,16 @@ export async function syncFriends(): Promise<void> {
   update((d) => { if (!d.demo) mergeLinks(d, rows, me); });
 }
 
-/** Asks f to be friends, by username. The server checks the request limits.
- *  Their account id, or '' when you already asked each other (the sync then shows where it stands). */
-export async function askFriend(f: Friend): Promise<string> {
-  if (!live()) return '';
-  const id = await call<string | null>('/rest/v1/rpc/ask_friend', { method: 'POST', body: { target: f.u } });
+/** Asks f to be friends, by username. If f already asked you, this says yes instead, which never counts toward the limits.
+ *  'accepted' when you're friends now, 'pending' when your request waits for them. The server checks the limits. */
+export async function askFriend(f: Friend): Promise<Asked['status']> {
+  await load();
+  if (!live()) throw new ServerError(401);
+  const a = toAsked(await call('/rest/v1/rpc/ask_friend', { method: 'POST', body: { target: f.u } }));
+  if (!a) throw new ServerError(-1);
+  update((d) => { if (!d.demo) applyAsked(d, f, a); });
   await syncFriends().catch(() => {});
-  return id || '';
+  return a.status;
 }
 /** Says yes to f's request */
 export async function acceptFriend(f: Friend): Promise<void> {
