@@ -67,7 +67,7 @@ A peek at Efua's demo week in the Midnight theme.
   <tr>
     <td align="center" valign="top" width="25%"><img src="docs/readme/screens/ask.svg" width="170" alt="A request to swap a shift, with tips that help the supervisor say yes"><br><sub><b>Ask for help</b><br>SomaWay drafts a polite message</sub></td>
     <td align="center" valign="top" width="25%"><img src="docs/readme/screens/body.svg" width="170" alt="Body tab: last week ran low midweek, average sleep, low days and words from check-ins"><br><sub><b>Body</b><br>Sleep, energy and busy hours together</sub></td>
-    <td align="center" valign="top" width="25%"><img src="docs/readme/screens/friends.svg" width="170" alt="Friends tab: add friends, a friend request, friends, a nudge to check in and groups"><br><sub><b>Friends</b><br>Moments, not data</sub></td>
+    <td align="center" valign="top" width="25%"><img src="docs/readme/screens/friends.svg" width="170" alt="Friends tab: add friends, a friend request, friends, a nudge to check in and groups"><br><sub><b>Friends</b></sub></td>
     <td align="center" valign="top" width="25%"><img src="docs/readme/screens/dark.svg" width="170" alt="Today tab in dark mode"><br><sub><b>Dark mode</b><br>Every theme works in light and dark</sub></td>
   </tr>
 </table>

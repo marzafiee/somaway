@@ -121,7 +121,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
-        <View style={{ flex: 1 }}><Txt v="kicker">Moments, not data</Txt><Txt v="h1" style={{ marginTop: 4 }}>Friends</Txt></View>
+        <View style={{ flex: 1 }}><Txt v="h1">Friends</Txt></View>
         <Avatar name={s.name} size={44} onPress={onMenu} />
       </View>
 
