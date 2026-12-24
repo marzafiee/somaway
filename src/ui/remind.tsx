@@ -4,6 +4,7 @@ import { Row, Sq, Toggle, toast } from './kit';
 import { RemindHint, RemRow, SettingTimeChip } from './remtime';
 import { setRemind } from '../store';
 import { askPermission } from '../notify';
+import { REMS_OFF } from './notif';
 import type { State } from '../logic/types';
 
 type RK = keyof State['remind'];
@@ -14,7 +15,7 @@ const ROWS: Record<TK, { icon: string; title: string; sub?: string; lead: string
   pm: { icon: 'reset', title: 'Afternoon check-in', sub: 'Energy changed? A quick nudge to check in again.', lead: 'Every day at' },
 };
 
-/** Turn a reminder on or off. Turning one on asks the phone first; if you say no, it stays off. */
+/** Turn a reminder on or off. Turning one on asks the phone first; if you say no, it stays off. In a web browser it always stays off. */
 export async function toggleRemind(s: State, k: RK, on: boolean) {
   if (!on) {
     setRemind(k, false, s.notifOK);
@@ -24,7 +25,7 @@ export async function toggleRemind(s: State, k: RK, on: boolean) {
   }
   const ok = await askPermission();
   setRemind(k, true, ok);
-  if (!ok) { toast('Okay, reminders stay off'); return; }
+  if (!ok) { toast(REMS_OFF); return; }
   if (k === 'pm') toast(`We will ask about your energy at ${s.times.pm}`);
   if (k === 'fc') toast('We will let you know about forecast changes');
 }

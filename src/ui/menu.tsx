@@ -1,6 +1,6 @@
 // The v7 menu: a drawer from the right with your profile, your plans, people and the app.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { startTour } from './tour';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { F, PALETTES, useColors } from '../theme';
@@ -9,6 +9,7 @@ import { Icon } from './icons';
 import { AppIcon, MyAvatar } from './buddies';
 import { update } from '../store';
 import { askLogOut } from '../session';
+import { shareSheet } from '../share';
 import { fmtH, wkOf } from '../logic/dates';
 import { live, todayIso } from '../logic/forecast';
 import { fullName, unameOf } from '../logic/profile';
@@ -41,8 +42,8 @@ export function Menu({ s, open, onClose, go, onTab }: { s: State; open: boolean;
   const sendFb = async () => {
     const t = fbT.trim(); if (!t) return;
     try {
-      const r = await Share.share({ message: `SomaWay feedback: ${t}` });
-      if (r.action !== Share.dismissedAction) { setFb(false); setFbT(''); toast('Thanks for your feedback'); }
+      const r = await shareSheet({ message: `SomaWay feedback: ${t}` });
+      if (r !== 'closed') { setFb(false); setFbT(''); toast(r === 'copied' ? 'Feedback copied. Paste it in a message to the SomaLab team.' : 'Thanks for your feedback'); }
     } catch { toast("Couldn't open sharing. Try again in a moment."); }
   };
 

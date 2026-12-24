@@ -14,6 +14,8 @@ import { initials } from '../src/logic/ask';
 import { deleteSup, newSupId, saveSup, setAvatar, update, useStore } from '../src/store';
 import type { MyAv, State, Sup } from '../src/logic/types';
 import { WorkplacesSec } from '../src/ui/places';
+import { AVATAR_MAX } from '../src/logic/web';
+import { keepablePhoto } from '../src/photo';
 
 const PR: Record<string, [Sup['pr'], Sup['ob']]> = { she: ['she', 'her'], he: ['he', 'him'], they: ['they', 'them'] };
 
@@ -96,8 +98,10 @@ function PhotoSheet({ s, visible, onClose }: { s: State; visible: boolean; onClo
       if (cam) { const p = await ImagePicker.requestCameraPermissionsAsync(); if (!p.granted) { toast('Camera is off for SomaWay. You can pick a photo instead.'); return; } }
       const o: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, allowsEditing: true, aspect: [1, 1] };
       const r = cam ? await ImagePicker.launchCameraAsync({ ...o, cameraType: ImagePicker.CameraType.front }) : await ImagePicker.launchImageLibraryAsync(o);
-      const uri = !r.canceled && r.assets && r.assets[0] ? r.assets[0].uri : '';
-      if (!uri) return;
+      const picked = !r.canceled && r.assets && r.assets[0] ? r.assets[0].uri : '';
+      if (!picked) return;
+      const uri = await keepablePhoto(picked, AVATAR_MAX); // a web browser keeps a small copy
+      if (!uri) { toast('We could not open that photo. Try another one.'); return; }
       // TODO(menu-v7): copy the photo into the app's own storage (needs expo-file-system, not installed) so the phone can't clear it
       setAvatar({ k: 'photo', uri }); onClose(); toast('Photo updated');
     } catch { toast('We could not open that photo. Try another one.'); }

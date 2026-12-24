@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AppState, Linking, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
+import { AppState, Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { F, useColors } from '../src/theme';
 import { Btn, Card, Chip, Chips, Field, GradBox, Header, Row, Screen, Sheet, Sq, TCard, Toggle, Txt, Underlined, toast } from '../src/ui/kit';
@@ -9,6 +9,7 @@ import { dMid, FULL, wdOf } from '../src/logic/dates';
 import { fc, shiftOn, todayIso } from '../src/logic/forecast';
 import { ASK_LABEL, askDay, buildMsg, dueLine, initials, noticeDays, nth, recentAsks, waNumber } from '../src/logic/ask';
 import { newSupId, saveReq, saveSup, stamp, useStore } from '../src/store';
+import { shareSheet } from '../src/share';
 import type { AskKind, Req } from '../src/logic/types';
 
 export default function Ask() {
@@ -42,7 +43,7 @@ export default function Ask() {
     try {
       setApp(how);
       if (how === 'wa') { const n = waNumber(sup?.phone); setOpened(true); await Linking.openURL(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`); }
-      else { const r = await Share.share({ message: msg }); if (r.action === Share.sharedAction) setDid(true); else if (r.action === Share.dismissedAction) setDid(true); }
+      else { const r = await shareSheet({ message: msg }); if (r === 'copied') toast('Message copied. Paste it in any app to send it.'); setDid(true); }
     } catch { setOpened(false); toast("Couldn't open it. Try the share option."); }
   };
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));

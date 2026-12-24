@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { F, useColors } from '../src/theme';
 import { Btn, Card, Chips, Field, Header, OwnChip, PickRow, Row, Screen, TimeSheet, Txt, Underlined, toast } from '../src/ui/kit';
@@ -13,6 +13,7 @@ import { bodyOf, entsOf, FW, TAGS } from '../src/logic/body';
 import { dayName, NAPS, RESTED, withNap } from '../src/logic/checkin';
 import { dayWater, glasses, minLabel, MOVE_MIN, MOVES, stepWater, tagList, trackOf, tracked } from '../src/logic/track';
 import { deleteCheckin, getState, saveCheckin, setNapRested, useStore } from '../src/store';
+import { confirm } from '../src/confirm';
 
 /** A heading like "How do you feel? Pick any" */
 function H({ t, hint, first }: { t: string; hint?: string; first?: boolean }) {
@@ -89,7 +90,7 @@ function CheckinForm({ day }: { day?: string }) {
     toast(other ? `Saved for ${dayName(ti, iso)}` : w1 !== w0 ? `Saved. Today went from ${w0} to ${w1}` : editIdx != null ? 'Changes saved' : again ? `Check-in added for ${t}` : 'Check-in saved');
     close();
   };
-  const del = () => Alert.alert('Delete this check-in?', 'This cannot be undone.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => { deleteCheckin(iso, editIdx as number); toast('Check-in deleted'); close(); } }]);
+  const del = () => confirm('Delete this check-in?', 'This cannot be undone.', 'Delete', () => { deleteCheckin(iso, editIdx as number); toast('Check-in deleted'); close(); });
   const title = other ? `How was ${dayName(ti, iso)}?` : again ? "How's your body now?" : "How's your body doing?";
   const step = (d: number) => setSl(Math.max(0, Math.min(14, Math.round((sl + d) * 4) / 4)));
   const pm = (ic: 'minus' | 'plus', l: string, d: number, go: (d: number) => void = step) => (

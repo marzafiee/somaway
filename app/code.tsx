@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
@@ -8,10 +8,14 @@ import { FriendCode } from '../src/ui/code';
 import { usePal } from '../src/ui/buddies';
 import { addLink } from '../src/logic/code';
 import { fullName, unameOf } from '../src/logic/profile';
+import { usernameText } from '../src/logic/web';
+import { shareSheet } from '../src/share';
 import { useStore } from '../src/store';
 
 /** The card keeps the same colours in light and dark mode, so the saved picture always scans */
 const INK = '#132139', MUTED = '#5B6577';
+/** A web browser can't make a picture of the code, so it shares the username instead */
+const WEB = Platform.OS === 'web';
 
 /** My code: your friend code to show a friend, or to save and share as a picture */
 export default function MyCode() {
@@ -26,6 +30,12 @@ export default function MyCode() {
       await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle: 'Share your SomaWay code' });
     } catch { toast("We couldn't make a picture of your code. Try again."); }
     setBusy(false);
+  };
+  const shareName = async () => {
+    try {
+      const r = await shareSheet({ message: usernameText(u) });
+      if (r === 'copied') toast('Copied. Paste it in a message to a friend.');
+    } catch { toast(`Couldn't open sharing. Tell your friend your username, @${u}.`); }
   };
   return (
     <Screen>
@@ -44,8 +54,9 @@ export default function MyCode() {
         </View>
         <Txt v="lead" style={{ textAlign: 'center', marginTop: 14 }}>Friends scan it in SomaWay to add you. It only holds your username.</Txt>
         {s.username ? null : <Note icon="info">We picked @{u} for you. You can change it in Profile before you share your code.</Note>}
-        <Btn icon="scan" label="Scan a friend's code" style={{ marginTop: 18 }} onPress={() => router.push('/scan')} />
-        <Btn kind="ghost" icon="send" label={busy ? 'Getting your picture ready' : 'Save or share my code'} disabled={busy} style={{ marginTop: 10 }} onPress={save} />
+        <Btn icon="scan" label={WEB ? 'Add a friend by username' : "Scan a friend's code"} style={{ marginTop: 18 }} onPress={() => router.push('/scan')} />
+        {WEB ? <Btn kind="ghost" icon="send" label="Share my username" style={{ marginTop: 10 }} onPress={shareName} />
+          : <Btn kind="ghost" icon="send" label={busy ? 'Getting your picture ready' : 'Save or share my code'} disabled={busy} style={{ marginTop: 10 }} onPress={save} />}
         <Sec title="Can't scan?">
           <Txt v="body">Tell them your username, @{u}. On the scan screen, they can tap Add by username instead.</Txt>
         </Sec>
