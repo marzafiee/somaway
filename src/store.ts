@@ -308,8 +308,7 @@ export function reactTo(u: string, e: string): boolean {
   });
   return added;
 }
-/** Sends a friend request. sid, their account id on the friends server, stays with it, so the sync can tell when it's gone. */
-export function sendFriendReq(f: Friend) { update((d) => { if (!d.sent.some((x) => x.u === f.u) && !d.friends.some((x) => x.u === f.u)) d.sent.push(f.sid ? { n: f.n, u: f.u, sid: f.sid } : { n: f.n, u: f.u }); }); }
+export function sendFriendReq(f: Friend) { update((d) => { if (!d.sent.some((x) => x.u === f.u) && !d.friends.some((x) => x.u === f.u)) d.sent.push({ n: f.n, u: f.u }); }); }
 /** Says yes to their friend request: they move from requests to friends */
 export function acceptFriendReq(f: Friend) { update((d) => { d.freq = d.freq.filter((x) => x.u !== f.u); if (!d.friends.some((x) => x.u === f.u)) d.friends.push({ n: f.n, u: f.u }); }); }
 
