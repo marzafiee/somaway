@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { DV, migrate } from '../migrate';
 import { loggedOut, weekToRestore } from '../session';
 import { defaults } from '../state';
-import type { Item } from '../types';
+import type { Item, Track } from '../types';
 
 const old: Item[] = [
   { id: 1, type: 'shift', title: 'Ashesi Shop', date: '2026-11-25', start: '12:00 PM', end: '4:30 PM', rem: '1h' },
@@ -32,6 +32,10 @@ describe('bringing saved data up to date', () => {
   it('copes with no items', () => {
     expect(migrate({ v: 1 }).v).toBe(DV);
     expect(migrate({ v: 1, items: [] }).items).toEqual([]);
+  });
+  it('adds what you track: mood on like before, movement and water off', () => {
+    const mine: Track = { mood: false, move: true, water: false }, v1 = migrate({ v: 1, items: old } as { v: number; items: Item[]; track?: Track });
+    expect([migrate({ v: 2, items: [] }), v1.track, migrate({ v: 2, track: mine }).track]).toEqual([{ v: DV, items: [], track: { mood: true, move: false, water: false } }, { mood: true, move: false, water: false }, mine]);
   });
   it('brings a week kept at log out by an older build up to date when you log back in', () => {
     // logInLocal() runs the kept week through migrate() before weekToRestore()
