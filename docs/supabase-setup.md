@@ -1,7 +1,8 @@
 # Friends server setup (Supabase)
 
 Finding friends by username goes through a small online server on [Supabase](https://supabase.com).
-Without it, the app works as before: the Friends tab stays on the phone and the demo friends stay in the demo.
+Adding and accepting friends only happens there too. Without it, nobody can add friends in the app.
+Invites, My code and the demo still work.
 
 The server only keeps what friends features need: your email (from Google, to sign you in), your username,
 the name friends see, a friend code and your friend requests. Sleep, energy, check-ins, plans, words and tags never go there.
@@ -135,6 +136,6 @@ You need the two test users from step 39. Open **SQL Editor > New query** for ea
 
 ## Troubleshooting
 
-- **No "Find friends on SomaWay" row**: the build has no Supabase URL or key, Google isn't set up for this build, you're in Expo Go, or you're in the demo week.
+- **No "Find friends on SomaWay" row**: the build has no Supabase URL or key, Google isn't set up for this build, you're in Expo Go or a web browser, or you're in the demo week. Outside the demo, **Add friends** then says "Finding friends isn't available in this version."
 - **"Something went wrong on SomaWay's server"** right after picking your Google account: check step 29 (every client ID, web first) and step 31.
 - **"That username is taken"**: someone already has it. Pick another username in Profile and try again.
