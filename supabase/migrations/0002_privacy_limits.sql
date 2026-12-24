@@ -2,7 +2,7 @@
 -- Run it once in the Supabase SQL editor, after 0001 (docs/supabase-setup.md, part D).
 -- 1. Delete all my data also deletes your account on the server: profile, friendships, requests and sign-in.
 -- 2. Nobody can browse usernames. Search needs 3 characters and shows at most 10 people.
--- 3. Friend requests have limits: 20 waiting for an answer, and 30 new ones in 24 hours.
+-- 3. Friend requests have limits: 20 waiting for an answer, and 30 new ones in 24 hours. Saying yes never counts.
 
 -- Profiles: you see your own, your friends', and the people who asked you (so you know who is asking).
 -- Everyone else is only reachable through search_profiles() below.
@@ -49,36 +49,46 @@ as $$
   limit 10;
 $$;
 
--- Ask someone to be friends, by username. Returns their account id, or null when you already asked each other.
+-- Ask someone to be friends, by username. If they already asked you, this says yes instead.
+-- Saying yes is never a new request, so it works at the limits and adds nothing to the log.
+-- Returns {"id": their account id, "status": "accepted" or "pending"}.
 -- Errors the app turns into calm messages: SW001 (20 waiting), SW002 (30 in 24 hours), SW003 (no such username).
 create function public.ask_friend(target text)
-returns uuid
+returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
   me uuid := auth.uid();
   them uuid;
+  st text;
 begin
   if me is null then raise exception 'Sign in first' using errcode = '42501'; end if;
   select p.id into them from public.profiles p where p.username = lower(btrim(target));
   if them is null or them = me then raise exception 'No one has that username' using errcode = 'SW003'; end if;
-  -- One request at a time per person, so two quick taps can't both slip under a limit
+  -- One request at a time per person, so two quick taps can't both slip under a limit.
+  -- And one at a time per pair, so two people asking each other at once end up friends.
   perform pg_advisory_xact_lock(hashtextextended(me::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended(least(me, them)::text || greatest(me, them)::text, 0));
+  -- They already asked you: say yes
+  update public.friendships set status = 'accepted'
+    where requester = them and addressee = me and status = 'pending';
+  if found then return jsonb_build_object('id', them, 'status', 'accepted'); end if;
+  -- You already asked them, or you're friends: nothing new
+  select f.status into st from public.friendships f
+    where (f.requester = me and f.addressee = them) or (f.requester = them and f.addressee = me);
+  if st is not null then return jsonb_build_object('id', them, 'status', st); end if;
+  -- A new request: check the limits
   if (select count(*) from public.friendships where requester = me and status = 'pending') >= 20 then
     raise exception '20 friend requests are waiting for an answer' using errcode = 'SW001';
   end if;
   if (select count(*) from public.friend_request_log where requester = me and sent_at > now() - interval '24 hours') >= 30 then
     raise exception '30 friend requests in the last 24 hours' using errcode = 'SW002';
   end if;
-  begin
-    insert into public.friendships (requester, addressee) values (me, them);
-  exception when unique_violation then
-    return null;
-  end;
+  insert into public.friendships (requester, addressee) values (me, them);
   -- Everyone's rows older than 24 hours go each time one is added, so the table never holds more than a day
   delete from public.friend_request_log where sent_at < now() - interval '24 hours';
   insert into public.friend_request_log (requester) values (me);
-  return them;
+  return jsonb_build_object('id', them, 'status', 'pending');
 end;
 $$;
 

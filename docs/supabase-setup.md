@@ -6,7 +6,7 @@ Without it, the app works as before: the Friends tab stays on the phone and the 
 The server only keeps what friends features need: your email (from Google, to sign you in), your username,
 the name friends see, a friend code and your friend requests. Sleep, energy, check-ins, plans, words and tags never go there.
 
-About 35 minutes. Each step is one action. You need the Google client IDs from [google-setup.md](google-setup.md).
+About 45 minutes. Each step is one action. You need the Google client IDs from [google-setup.md](google-setup.md).
 
 ## A. Make the project (5 minutes)
 
@@ -81,7 +81,7 @@ Never put the **secret** key (`sb_secret_...`) or the database password in the a
 38. In Supabase, open **Table Editor > profiles**. Your username should be there.
 39. On a second phone (or a second Google test user), do the same, then search for the first username.
 
-## G. Check the privacy rules (10 minutes)
+## G. Check the privacy rules (15 minutes)
 
 You need the two test users from step 39. Open **SQL Editor > New query** for each check, paste it, then tap **Run**.
 
@@ -107,25 +107,31 @@ You need the two test users from step 39. Open **SQL Editor > New query** for ea
 44. Run `select * from public.search_profiles('abc');`, with `abc` swapped for the first 3 letters of the second user's username. You should get that user, with only `username` and `display_name`.
 45. Run `insert into public.friendships (requester, addressee) values (auth.uid(), auth.uid());`. You should get "permission denied for table friendships".
 46. Run `select * from public.friend_request_log;`. You should get "permission denied for table friend_request_log".
-47. Switch the role back to **postgres**. Run this with the first user's email. It pretends they sent 30 requests today:
+47. Switch the role back to **postgres**. Run this with both users' emails. It clears any requests between them, then pretends the first user sent 30 requests today:
 
     ```sql
+    with two as (select id from auth.users where email in ('first.tester@gmail.com', 'second.tester@gmail.com'))
+    delete from public.friendships where requester in (select id from two) and addressee in (select id from two);
     insert into public.friend_request_log (requester)
     select id from auth.users, generate_series(1, 30) where email = 'first.tester@gmail.com';
     ```
 
 48. Switch to the first test user. Run `select public.ask_friend('their_username');` with the second user's username. You should get "30 friend requests in the last 24 hours".
-49. Switch to **postgres** and clean up, with the first user's email:
+49. Switch to the second test user. Run `select public.ask_friend('first_username');` with the first user's username. You should get `"status": "pending"`.
+50. Switch to the first test user and run step 48 again. This time you should get `"status": "accepted"`. Saying yes works even at the limit.
+51. Switch to **postgres**. Run this with the first user's email. You should still see `30`, because saying yes adds nothing to the count:
+    `select count(*) from public.friend_request_log where requester = (select id from auth.users where email = 'first.tester@gmail.com');`
+52. Still as **postgres**, clean up, with the first user's email:
     `delete from public.friend_request_log where requester = (select id from auth.users where email = 'first.tester@gmail.com');`
-50. Switch to the second test user. Run `select public.delete_my_account();`.
-51. Switch to **postgres**. Run `select count(*) from auth.users where email = 'second.tester@gmail.com';` with their email. You should see `0`. Their profile, friendships and requests are gone too. They can sign in again in the app to start over.
+53. Switch to the second test user. Run `select public.delete_my_account();`.
+54. Switch to **postgres**. Run `select count(*) from auth.users where email = 'second.tester@gmail.com';` with their email. You should see `0`. Their profile, friendships and requests are gone too. They can sign in again in the app to start over.
 
 ## Good to know
 
 - **Free projects pause after 1 week with no activity.** While paused, search says it can't reach the server, and the rest of the app keeps working. To wake it, open the project on supabase.com and tap **Restore project**.
 - **Delete all my data** in the app also deletes the account on the server: profile, friendships, requests and sign-in. If the server can't be reached, the app keeps everything on the phone and offers **Try again** or **Delete from this phone only**. **Log out** signs out of the server on that phone. To remove someone yourself, delete them in **Authentication > Users**.
 - Nobody can browse usernames. Search needs 3 characters, matches the start of a username and shows at most 10 people. A profile is only visible to its owner, their friends and the people they asked.
-- Each person can have 20 friend requests waiting for an answer, and send 30 new ones in 24 hours.
+- Each person can have 20 friend requests waiting for an answer, and send 30 new ones in 24 hours. Saying yes never counts: **Add** on someone who already asked you says yes, even at a limit.
 
 ## Troubleshooting
 
