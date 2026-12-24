@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { fitLine, minLine } from '../type';
+import { FONT_METRICS, fitLine, minLine } from '../type';
 
 describe('line heights', () => {
   it('fits the whole glyph box of each app font', () => {
@@ -19,5 +19,39 @@ describe('line heights', () => {
     expect(fitLine(roomy)).toBe(roomy);
     const noLine = { fontFamily: 'Rubik_400Regular', fontSize: 15 };
     expect(fitLine(noLine)).toBe(noLine);
+  });
+});
+
+/* Serif headings on Android. React Native sizes a line like CSS: the leading (line height minus ascent
+   and descent) is split in half above and below the text, and the text view ends at the last line's
+   descent. A line height below the font's box gives a negative leading, which eats into the descent
+   and cuts off the tails of p and y. */
+const FR = FONT_METRICS.Fraunces;
+/** How deep the tails of p and y go in Fraunces, in font units */
+const TAIL = 466;
+/** Pixels below the baseline where the text view ends. px is screen density times the system font scale. */
+function bottomPx(fontSize: number, lineHeight: number, px: number) {
+  const size = fontSize * px;
+  const ascent = Math.round((FR.ascent / FR.upm) * size), descent = Math.round((FR.descent / FR.upm) * size);
+  const leading = Math.round(lineHeight * px) - (ascent + descent);
+  return descent + Math.floor(leading / 2);
+}
+const tailPx = (fontSize: number, px: number) => Math.ceil((TAIL / FR.upm) * fontSize * px);
+
+describe('serif headings', () => {
+  it('cut off the tails at the v1.1.0 page title line height', () => {
+    expect(bottomPx(36, 37, 3)).toBeLessThan(tailPx(36, 3));
+    expect(bottomPx(50, 52, 3)).toBeLessThan(tailPx(50, 3));
+  });
+
+  it('keep the tails of p and y at every heading size, screen density and font scale', () => {
+    for (let size = 20; size <= 60; size++) {
+      for (const density of [1.5, 2, 2.625, 3, 3.5]) {
+        for (const scale of [1, 1.15, 1.3, 2]) {
+          const px = density * scale;
+          expect(bottomPx(size, minLine(size, 'Fraunces_500Medium'), px)).toBeGreaterThanOrEqual(tailPx(size, px));
+        }
+      }
+    }
   });
 });

@@ -2,9 +2,10 @@
 import { addDays, andJ, cap, dLabel, dObj, FULL, fmtSl, fmtT, MON3, wdOf, type Day } from './dates';
 import { clsH, hours, itemsOn, counts, todayIso } from './forecast';
 import { BL, bodyOf, entsOf, FW, fwOf } from './body';
+import { dayMove, dayWater, glasses, trackOf } from './track';
 import type { State } from './types';
 
-export type SumKey = 'sleep' | 'energy' | 'words' | 'busy' | 'helped' | 'notes';
+export type SumKey = 'sleep' | 'energy' | 'words' | 'busy' | 'helped' | 'move' | 'water' | 'notes';
 /** What she can put in, with the line under each choice */
 export const SUM_ROWS: [SumKey, string, string][] = [
   ['sleep', 'Sleep against your goal', 'Hours each day and your goal'],
@@ -12,10 +13,17 @@ export const SUM_ROWS: [SumKey, string, string][] = [
   ['words', 'How you felt', 'Your own words, like Stressed or Calm'],
   ['busy', 'Busy days', 'Shifts, classes and deadlines'],
   ['helped', 'What helped', 'From your check-ins'],
+  ['move', 'Movement', 'Days you moved and for how long'],
+  ['water', 'Water', 'Glasses a day, from your check-ins'],
   ['notes', 'Your notes', 'Private unless you tick this'],
 ];
-/** Notes stay out until she ticks them */
-export const SUM_START: Record<SumKey, boolean> = { sleep: true, energy: true, words: true, busy: true, helped: true, notes: false };
+/** Notes, movement and water stay out until she ticks them */
+export const SUM_START: Record<SumKey, boolean> = { sleep: true, energy: true, words: true, busy: true, helped: true, move: false, water: false, notes: false };
+/** The choices to show: movement and water only when she tracks them or has logged some */
+export function sumRows(s: State) {
+  const t = trackOf(s.track), B = Object.values(s.bodyLog || {});
+  return SUM_ROWS.filter(([k]) => (k === 'move' ? t.move || B.some((b) => dayMove(b).moved) : k === 'water' ? t.water || B.some((b) => dayWater(b) != null) : true));
+}
 
 export interface SumBar { h: number | null; lo: boolean }
 export interface SumRow { k: SumKey; l: string; t: string; bars?: SumBar[] }
@@ -37,7 +45,7 @@ export function busyBits(s: State, iso: string) {
   return out;
 }
 
-export function summary(s: State, wk: 2 | 4, inc: Record<SumKey, boolean>): Summary {
+export function summary(s: State, wk: 2 | 4, inc: Partial<Record<SumKey, boolean>>): Summary {
   const D = sumDays(s, wk), B = D.map((iso) => ({ iso, d: wdOf(iso), b: bodyOf(s, iso) })), g = s.sleepGoal, rows: SumRow[] = [];
   if (inc.sleep) {
     const sl = B.filter((x) => x.b && x.b.sl != null), v = (x: (typeof B)[number]) => (x.b as { sl: number }).sl;
@@ -69,6 +77,14 @@ export function summary(s: State, wk: 2 | 4, inc: Record<SumKey, boolean>): Summ
       : `${dLabel(top)}: ${andJ(bits)}.${sl != null ? ` Slept ${fmtSl(Math.round(sl * 60))} before it.` : ''}` });
   }
   if (inc.helped) rows.push({ k: 'helped', l: 'What helped', t: s.helped && s.helped.length ? cap(andJ(s.helped.map(lc))) + '.' : 'Nothing added in this time.' });
+  if (inc.move) {
+    const M = B.map((x) => dayMove(x.b)).filter((m) => m.moved), min = M.reduce((a, m) => a + m.min, 0);
+    rows.push({ k: 'move', l: 'Movement', t: M.length ? `Moved on ${M.length} ${M.length === 1 ? 'day' : 'days'}${min ? `, ${min} min in all` : ''}.` : 'No movement logged in this time.' });
+  }
+  if (inc.water) {
+    const W = B.map((x) => dayWater(x.b)).filter((n): n is number => n != null), a = W.length ? Math.round(W.reduce((x, y) => x + y, 0) / W.length) : 0;
+    rows.push({ k: 'water', l: 'Water', t: W.length ? `About ${glasses(a)} a day, on ${W.length} ${W.length === 1 ? 'day' : 'days'} logged.` : 'No water logged in this time.' });
+  }
   if (inc.notes) {
     const N: string[] = [];
     B.forEach((x) => entsOf(x.b).forEach((e) => { if (e.note && e.note.trim()) N.push(`"${e.note.trim()}" (${dLabel(x.iso)})`); }));

@@ -3,7 +3,8 @@
 // Profile can use (rename, remove, make main). Pure, so it can be tested.
 import { andJ, DAYS, weekIsos, wdOf, wkOf, type Day } from './dates';
 import { rangeErr } from './time';
-import type { State, Sup } from './types';
+import { trackOf } from './track';
+import type { State, Sup, Track } from './types';
 
 export interface WpDraft { place: string; sup: string; role: string; days: Day[]; start: string; end: string }
 export interface ClsDraft { days: Day[]; start: string; end: string }
@@ -13,6 +14,7 @@ export interface SetupDraft {
   cls: ClsDraft | null;
   remind: { sun: boolean; mon: boolean; items: boolean };
   times: { sun: string; mon: string };
+  track?: Track;                      // what she wants to keep an eye on. Missing keeps what she had.
 }
 
 /** An empty workplace card. Times start empty so nothing is guessed for you. */
@@ -120,6 +122,7 @@ export function applySetup(d: State, x: SetupDraft, today: string) {
   d.classes = x.cls && x.cls.days.length ? { days: DAYS.filter((c) => x.cls!.days.includes(c)), start: x.cls.start, end: x.cls.end } : null;
   d.remind = { ...d.remind, sun: x.remind.sun, mon: x.remind.mon, items: x.remind.items, pm: false };
   d.times = { ...d.times, sun: x.times.sun, mon: x.times.mon };
+  if (x.track) d.track = trackOf(x.track);
 }
 
 /** Skip set up: nothing added, reminders off */

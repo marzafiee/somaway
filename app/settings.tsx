@@ -17,6 +17,8 @@ import { googleAvailable } from '../src/google';
 import { lastLine } from '../src/calendar';
 import type { DemoDay, Theme } from '../src/logic/types';
 import { BuddyRow } from '../src/ui/tips';
+import { TrackRows } from '../src/ui/track';
+import { trackOf } from '../src/logic/track';
 
 export default function Settings() {
   const s = useStore(), C = useColors();
@@ -61,10 +63,14 @@ export default function Settings() {
         <Btn small kind="light" label="+" onPress={() => update((d) => { d.sleepGoal = stepSleepGoal(d.sleepGoal, 1); })} />
       </Card>
 
+      {sec('What you track')}
+      <TrackRows value={trackOf(s.track)} onChange={(t) => update((d) => { d.track = t; })} />
+
       {sec('Privacy')}
       {see('eye', 'Friends see', 'Only what you add to each moment.', true)}
       {see('lock', 'Supervisors see', 'Only messages you send.')}
-      {see('home', 'Your data', 'Stays on this phone. No account, no server.')}
+      {see('home', 'About you', 'Your sleep, energy, check-ins and plans stay on this phone unless you choose to share them with people you pick.')}
+      {see('people', 'Friends features', 'Finding friends and sharing moments go through our online server.')}
       <Underlined size={13.5} role="link" align="center" style={{ marginTop: 6 }} onPress={() => router.push('/privacy')}>How we keep it private</Underlined>
 
       {sec('Demo')}

@@ -8,13 +8,15 @@ import { REM_TIMES, RemindHint, RemRow, TimeChip } from '../src/ui/remtime';
 import { DAYS, type Day } from '../src/logic/dates';
 import { EN_PRE, ST_PRE } from '../src/logic/time';
 import { checkAbout, checkClasses, checkShifts, hasPlace, wp0, type ClsDraft, type WpDraft } from '../src/logic/setup';
+import { TRACK0 } from '../src/logic/track';
+import { TrackRows } from '../src/ui/track';
 import { finishOnboarding, useStore } from '../src/store';
 import { askPermission } from '../src/notify';
 import { googleAvailable } from '../src/google';
 import { F, useColors } from '../src/theme';
 
 // Set up from the v7 prototype. The sleep set up can slot its steps into STEPS later.
-const STEPS = ['about', 'shifts', 'classes', 'remind'] as const;
+const STEPS = ['about', 'shifts', 'classes', 'track', 'remind'] as const;
 type Step = (typeof STEPS)[number];
 type RemKey = 'sun' | 'mon' | 'items';
 
@@ -26,6 +28,7 @@ export default function Setup() {
   const [cls, setCls] = useState<ClsDraft>({ days: [], start: '', end: '' });
   const [rem, setRem] = useState({ sun: false, mon: false, items: false });
   const [times, setTimes] = useState({ sun: '7:00 PM', mon: '7:30 AM' });
+  const [track, setTrack] = useState(TRACK0);
   const [ok, setOk] = useState(s.notifOK);
   const [pick, setPick] = useState<TimePick | null>(null);
 
@@ -34,7 +37,7 @@ export default function Setup() {
   const go = (x: Step) => { setPick(null); setStep(x); };
   const back = () => {
     if (step === 'about') return router.canGoBack() ? router.back() : router.replace('/welcome?s=hello');
-    go(step === 'remind' ? 'classes' : step === 'classes' && working ? 'shifts' : 'about');
+    go(step === 'remind' ? 'track' : step === 'track' ? 'classes' : step === 'classes' && working ? 'shifts' : 'about');
   };
 
   const about = () => {
@@ -45,8 +48,8 @@ export default function Setup() {
   };
   const shifts = () => { const e = checkShifts(wps); if (e) return toast(e); go('classes'); };
   const noShifts = () => { setWps(wps.map((w) => ({ ...w, days: [], start: '', end: '' }))); go('classes'); };
-  const classes = () => { const e = checkClasses(cls); if (e) return toast(e); go('remind'); };
-  const noClasses = () => { setCls({ days: [], start: '', end: '' }); go('remind'); };
+  const classes = () => { const e = checkClasses(cls); if (e) return toast(e); go('track'); };
+  const noClasses = () => { setCls({ days: [], start: '', end: '' }); go('track'); };
   const togRem = async (k: RemKey) => {
     if (rem[k]) return setRem({ ...rem, [k]: false });
     if (!ok) {
@@ -57,7 +60,7 @@ export default function Setup() {
     setRem({ ...rem, [k]: true });
   };
   const done = () => {
-    finishOnboarding({ name, wps, cls: cls.days.length ? cls : null, remind: rem, times }, ok);
+    finishOnboarding({ name, wps, cls: cls.days.length ? cls : null, remind: rem, times, track }, ok);
     router.replace('/home');
   };
 
@@ -86,7 +89,7 @@ export default function Setup() {
   let body: React.ReactNode, foot: React.ReactNode;
   if (step === 'about') {
     body = <>
-      {head('About you', 'We use this to write your messages. It stays on your phone.')}
+      {head('About you', 'We use this to write your messages. It stays on your phone, apart from your name if you sign in to find friends.')}
       <Field label="Your first name" value={name} onChange={setName} placeholder="e.g. Efua" />
       {wps.map((w, i) => card(<>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32, marginBottom: 8 }}>
@@ -134,6 +137,12 @@ export default function Setup() {
         onPress={() => router.push('/calendar')} style={{ marginTop: 16 }} /> : null}
     </>;
     foot = <><Btn label="Continue" arrow onPress={classes} />{quiet('Skip for now', noClasses)}</>;
+  } else if (step === 'track') {
+    body = <>
+      {head('What do you want to keep an eye on?', 'Pick what you log when you check in. You can change this any time in Settings.')}
+      <TrackRows value={track} onChange={setTrack} />
+    </>;
+    foot = <Btn label="Continue" arrow onPress={() => go('remind')} />;
   } else {
     const tg = (k: RemKey, title: string, sub: string) => <Row icon="clock" title={title} sub={sub} chev={false} onPress={() => togRem(k)} right={<Toggle value={rem[k]} onChange={() => togRem(k)} label={title} />} />;
     const timed = (k: 'sun' | 'mon', title: string, lead: string) => (
