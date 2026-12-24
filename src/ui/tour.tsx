@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Animated, Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colorsFor, F, PALETTES, useColors } from '../theme';
 import { Btn, Round, Row, Sheet, Txt, toast } from './kit';
 import { WxIcon } from './icons';
@@ -121,9 +122,10 @@ const Legend = () => (
 
 /** The menu, drawn under the tour so the last step can point at the extras */
 function FauxMenu({ s }: { s: State }) {
-  const C = useColors();
+  const C = useColors(), ins = useSafeAreaInsets();
+  // 34 on every iPhone, as before. A taller Android navigation bar gets the full height, so the rows stay above it.
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.sheet, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingTop: 8, paddingBottom: 34 }}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.sheet, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingTop: 8, paddingBottom: Math.max(34, ins.bottom) }}>
       <View style={{ alignItems: 'center', marginBottom: 12 }}><View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: C.border }} /></View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}><Txt v="h2" style={{ flex: 1 }}>SomaWay</Txt><Round icon="x" label="Close" size={36} onPress={() => {}} /></View>
       <Txt v="kicker" style={{ marginBottom: 8 }}>App</Txt>
