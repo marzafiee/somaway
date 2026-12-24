@@ -7,7 +7,7 @@ import { Card, Chip, Chips, Row, Sec, Sq, TCard, Txt, toast } from '../ui/kit';
 import { EnergyRow, Avatar } from '../ui/parts';
 import { Battery, Icon } from '../ui/icons';
 import { Hero, Soon } from '../ui/body';
-import { wkRange, weekIsos, wdOf, wkOf } from '../logic/dates';
+import { weekIsos, wdOf, wkOf } from '../logic/dates';
 import { todayIso } from '../logic/forecast';
 import { bodyEarly, bodyMon, bodyOf, bodyOpen, ciDays, commonTags, lwk, moveSoon, noticed, SOON, story, tiles, UNLOCK, words, type LRow, type Note } from '../logic/body';
 import { moveWeek, trackOf, waterWeek, type WeekSum } from '../logic/track';
@@ -176,7 +176,7 @@ export default function Body({ s, onMenu }: { s: State; onMenu: () => void }) {
   const thisWeek = showNow && nowRows.some((x) => x.en != null) ? <View style={{ marginTop: 12 }}><Card style={{ padding: 14 }}><Txt v="kicker" style={{ marginBottom: 10 }}>This week so far</Txt><EnergyRow today={ti} rows={nowRows} /></Card></View> : null;
   const head = (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
-      <View style={{ flex: 1 }}><Txt v="kicker">{early ? 'Your sleep and energy' : `Last week · ${wkRange(mon)}`}</Txt><Txt v="h1" style={{ marginTop: 4 }}>Body</Txt></View>
+      <View style={{ flex: 1 }}><Txt v="h1">Body</Txt></View>
       <Avatar name={s.name} size={44} onPress={onMenu} />
     </View>
   );

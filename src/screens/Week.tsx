@@ -6,7 +6,7 @@ import { useColors, type Colors } from '../theme';
 import { Btn, Card, Chip, Chips, GradBox, Round, Sheet, TCard, Txt, Underlined } from '../ui/kit';
 import { Avatar } from '../ui/parts';
 import { Battery, Icon, WxIcon } from '../ui/icons';
-import { addDays, dLabel, dLong, dNum, DAYS, fmtDur, fmtH, HOL, MONS, mon3, wdOf, weekIsos, wkOf, dObj, isoD, wkRange } from '../logic/dates';
+import { addDays, dLong, dNum, DAYS, fmtDur, fmtH, HOL, MONS, mon3, wdOf, weekIsos, wkOf, dObj, isoD, wkRange } from '../logic/dates';
 import { fc, focusMon, heroKicker, hours, isFirstWeek, itemsOn, LEGEND, todayIso, weekNote, weekSummary, wkLabel, itemTime, TYPE_LABEL, WEEK_AHEAD, WEEK_BACK } from '../logic/forecast';
 import { lastReq, rowLines } from '../logic/ask';
 import { BL, bodyOf } from '../logic/body';
@@ -160,7 +160,7 @@ export default function Week({ s, onMenu }: { s: State; onMenu?: () => void }) {
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 8 }}>
-        <View style={{ flex: 1 }}><Txt v="kicker">{mv ? 'Calendar' : dLabel(ti)}</Txt><Txt v="h1" style={{ marginTop: 4 }}>{mv ? 'Your month' : 'Your week'}</Txt></View>
+        <View style={{ flex: 1 }}><Txt v="h1">{mv ? 'Your month' : 'Your week'}</Txt></View>
         {mv || off < 0 ? null : <Btn small kind="ghost" style={{ backgroundColor: C.surface }} label="Edit week" onPress={() => router.push(off ? `/plan?step=2&mon=${mon}` : '/plan?step=2')} />}
         {onMenu ? <Avatar name={s.name} size={44} onPress={onMenu} /> : null}
       </View>
