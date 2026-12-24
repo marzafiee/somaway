@@ -11,7 +11,6 @@ import { acceptFriendReq, reactTo, update } from '../store';
 import { initials } from '../logic/ask';
 import { andJ } from '../logic/dates';
 import { PICS } from '../logic/pics';
-import { DIR } from '../logic/demo';
 import type { Friend, State } from '../logic/types';
 import { TourSpot } from '../ui/tour';
 import { askContacts, contactsAccess, invited, loadPeople, type Access, type Person } from '../contacts';
@@ -19,20 +18,21 @@ import { inviteMessage } from '../logic/invite';
 import { unameOf } from '../logic/profile';
 import { InviteSheet } from '../ui/invite';
 import { acceptFriend, askFriend, declineFriend, errorMsg, findPeople, signInForFriends, syncFriends, useFindMode } from '../server';
-import { cardAction, findNote, searchAction, searchTerm } from '../logic/server';
+import { findNote, requestButtons, searchAction, searchTerm } from '../logic/server';
 
 /** Friends: add people first, then your friends and groups (tap to chat), then the moments feed last.
  *  With no friends yet, the tab only shows ways to find people: people you may know from your contacts, and an invite.
  *  Groups and moments wait for the first friend. Search, Add and Accept only work once you sign in to SomaWay's server
- *  (src/server). Signed out, Add friends offers that sign-in instead. With no server, it says finding friends isn't available.
- *  The demo can search its sample people, with no Add or Accept. The rest stays on this phone like before. */
+ *  (src/server). Signed out, Add friends offers that sign-in instead. With no server, it says finding friends isn't available,
+ *  and in the demo that you can't add friends. Friend requests only have buttons with the server, or Sign in to accept.
+ *  The rest stays on this phone like before. */
 export default function Friends({ s, onMenu }: { s: State; onMenu: () => void }) {
   const C = useColors();
   const [grp, setGrp] = useState(false), [gName, setGName] = useState(''), [gMem, setGMem] = useState<string[]>([]);
   const [add, setAdd] = useState(false), [q, setQ] = useState('');
   const [acc, setAcc] = useState<Access>('none'), [ppl, setPpl] = useState<Person[]>([]), [more, setMore] = useState(5), [inv, setInv] = useState<string[]>([...invited]);
   const [invOn, setInvOn] = useState(false), [to, setTo] = useState<Person | null>(null);
-  const mode = useFindMode(s.demo), live = mode === 'search', canSearch = live || mode === 'demo', note = findNote(mode);
+  const mode = useFindMode(s.demo), live = mode === 'search', note = findNote(mode);
   const [hits, setHits] = useState<Friend[]>([]), [busy, setBusy] = useState(false);
   const last = s.moments[s.moments.length - 1];
   const moments = s.friends.filter((f) => f.cap);
@@ -44,8 +44,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
   const low = moments.find((f) => f.en === 0 || f.en === 1);
   const checkOn = low && !(s.chats[low.u] || []).some((m) => m.me && !m.react) ? low : null;
   const has = s.friends.length > 0;
-  const dir = s.demo ? DIR : [];
-  const found = live ? (searchTerm(q) ? hits : []) : q.trim().length > 1 ? dir.filter((p) => (p.u + ' ' + p.n).toLowerCase().includes(q.trim().toLowerCase().replace(/^@/, ''))) : [];
+  const found = live && searchTerm(q) ? hits : [];
   useEffect(() => {
     if (has) return;
     let on = true;
@@ -79,7 +78,8 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
     acceptFriendReq({ n: first(f.n), u: f.u }); toast(`You and ${first(f.n)} are friends`);
   };
   const decline = async (f: Friend) => {
-    if (live && f.sid) { try { await declineFriend(f); } catch (e) { toast(errorMsg(e)); return; } }
+    if (!live) return;
+    if (f.sid) { try { await declineFriend(f); } catch (e) { toast(errorMsg(e)); return; } }
     update((d) => { d.freq = d.freq.filter((x) => x.u !== f.u); });
   };
   /** Right of a search result: Friends, Requested, or an Accept or Add button (buttons only with the server) */
@@ -90,11 +90,16 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
     if (a === 'friends' || a === 'requested') return <Txt v="small">{a === 'friends' ? 'Friends' : 'Requested'}</Txt>;
     return undefined;
   };
-  /** A friend request's button: Accept with the server, or sign in first when you can */
-  const reqBtn = (f: Friend) => {
-    const a = cardAction(s, f.u, mode);
-    if (a === 'accept') return <Btn small label="Accept" onPress={() => accept(f)} />;
-    return a === 'signin' ? <Btn small label={busy ? 'Signing in' : 'Sign in to accept'} onPress={join} /> : null;
+  /** A friend request's buttons: Accept and Decline with the server, Sign in to accept when you can, or none */
+  const reqBtns = (f: Friend) => {
+    const b = requestButtons(s, f.u, mode);
+    return b.length ? (
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+        {b.map((k) => k === 'accept' ? <Btn key={k} small label="Accept" onPress={() => accept(f)} />
+          : k === 'decline' ? <Btn key={k} small kind="ghost" label="Decline" onPress={() => decline(f)} />
+          : <Btn key={k} small label={busy ? 'Signing in' : 'Sign in to accept'} onPress={join} />)}
+      </View>
+    ) : null;
   };
   const showP = acc === 'ask' || acc === 'off' || (acc === 'on' && ppl.length > 0);
   const allow = async () => { const a = await askContacts(); setAcc(a); if (a === 'on') setPpl(await loadPeople()); };
@@ -108,10 +113,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
                 <Initials text={initials(f.n)} />
                 <View style={{ flex: 1 }}><Txt v="med">{f.n}</Txt><Txt v="small">@{f.u} wants to be friends</Txt></View>
               </View>
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                {reqBtn(f)}
-                <Btn small kind="ghost" label="Decline" onPress={() => decline(f)} />
-              </View>
+              {reqBtns(f)}
             </View>
           ))}
         </Sec>
@@ -235,13 +237,13 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
       <Sheet visible={add} onClose={() => setAdd(false)} title="Add friends" sub="Friends only see the moments you send them.">
         {note ? <Txt v="small" style={{ marginBottom: 12 }}>{note}</Txt> : null}
         {mode === 'signin' ? <Row icon="people" title={busy ? 'Signing in with Google' : 'Find friends on SomaWay'} sub="Sign in with Google so friends can find you by username. Your sleep, energy and plans stay on your phone." chev={false} onPress={join} /> : null}
-        {canSearch ? (<>
+        {live ? (<>
           <Field value={q} onChange={setQ} placeholder="Search by username" prefix="@" />
           {q.trim().length > 1 ? null : <Row icon="scan" title="Scan their code" sub="Point your camera at their SomaWay code" onPress={() => { setAdd(false); setTimeout(() => router.push('/scan'), 300); }} />}
           {found.map((p) => (
             <Row key={p.u} sq={<Initials text={initials(p.n)} />} title={p.n} sub={`@${p.u}`} chev={false} right={hitRight(p)} />
           ))}
-          {q.trim().length > 1 && !found.length ? <Txt v="small" style={{ marginBottom: 12 }}>{live && !searchTerm(q) ? 'Type at least 3 letters of their username.' : 'No one with that username yet. Invite them instead.'}</Txt> : null}
+          {q.trim().length > 1 && !found.length ? <Txt v="small" style={{ marginBottom: 12 }}>{!searchTerm(q) ? 'Type at least 3 letters of their username.' : 'No one with that username yet. Invite them instead.'}</Txt> : null}
         </>) : null}
         <Row icon="userplus" title="Invite from your phone" sub={meSub} onPress={invite} />
       </Sheet>

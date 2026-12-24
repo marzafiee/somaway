@@ -95,7 +95,7 @@ export function searchAction(d: Lists, u: string, live: boolean): SearchAction {
   return live ? 'add' : null;
 }
 
-/** How you can find and add friends right now. search: signed in to the server. demo: the demo's sample people, to look at only.
+/** How you can find and add friends right now. search: signed in to the server. demo: the demo week, where you can't add friends.
  *  signin: this build has the server and Google, so you can sign in. off: no way to reach the server (no Supabase settings,
  *  or no Google sign-in, as in a web browser or Expo Go). */
 export type FindMode = 'search' | 'demo' | 'signin' | 'off';
@@ -105,9 +105,11 @@ export function findMode(o: { server: boolean; signed: boolean; demo: boolean; g
   if (o.signed) return 'search';
   return o.google ? 'signin' : 'off';
 }
-/** The line in Add friends when search isn't there. '' when it is. */
+const IN_DEMO = "You can't add friends in the demo.";
+/** The line in Add friends when search isn't there. '' when it is. Search only shows when you're signed in. */
 export function findNote(m: FindMode): string {
   if (m === 'signin') return 'Sign in to search for friends by username.';
+  if (m === 'demo') return IN_DEMO;
   return m === 'off' ? "Finding friends isn't available in this version." : '';
 }
 /** What a friend request or a scanned code offers for u: like searchAction, plus signin when you could sign in to answer or add */
@@ -115,10 +117,15 @@ export function cardAction(d: Lists, u: string, m: FindMode): SearchAction | 'si
   const a = searchAction(d, u, m === 'search');
   return a === null && m === 'signin' ? 'signin' : a;
 }
+/** The buttons on a friend request. Accept and Decline only with the server. Signed out: Sign in to accept. Otherwise none. */
+export function requestButtons(d: Lists, u: string, m: FindMode): ('accept' | 'decline' | 'signin')[] {
+  const a = cardAction(d, u, m);
+  return a === 'accept' ? ['accept', 'decline'] : a === 'signin' ? ['signin'] : [];
+}
 /** The line on a scanned code's card when it has no Add or Accept. '' when it does. */
 export function addNote(m: FindMode): string {
   if (m === 'signin') return 'Sign in to add friends.';
-  if (m === 'demo') return "You can't add friends in the demo.";
+  if (m === 'demo') return IN_DEMO;
   return m === 'off' ? "Adding friends isn't available in this version." : '';
 }
 

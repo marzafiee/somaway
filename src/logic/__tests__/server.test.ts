@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { addNote, applyAsked, cardAction, findMode, findNote, mergeLinks, myProfile, needsRefresh, searchAction, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Link } from '../server';
+import { addNote, applyAsked, cardAction, findMode, findNote, mergeLinks, myProfile, needsRefresh, requestButtons, searchAction, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Link } from '../server';
 import type { Friend } from '../types';
 
 const ama = { id: 'id-ama', username: 'ama.k', display_name: 'Ama Kwarteng' };
@@ -172,7 +172,10 @@ describe('findMode and findNote', () => {
   it('keeps the demo apart, even when you are signed in', () => {
     expect(findMode({ ...on, demo: true })).toBe('demo');
     expect(findMode({ ...on, demo: true, signed: true })).toBe('demo');
-    expect(findNote('demo')).toBe('');
+  });
+  it('has no search in the demo, and says so with the same line as a scanned code', () => {
+    expect(findNote('demo')).toBe("You can't add friends in the demo.");
+    expect(findNote('demo')).toBe(addNote('demo'));
   });
 });
 
@@ -201,6 +204,23 @@ describe('cardAction and addNote', () => {
       expect(cardAction(d, 'yaw.d', m)).toBe('friends');
       expect(cardAction(d, 'kofi_a', m)).toBe('requested');
     }
+  });
+});
+
+describe('requestButtons', () => {
+  const d = lists({ friends: [{ n: 'Yaw', u: 'yaw.d' }], freq: [{ n: 'Ama Kwarteng', u: 'ama.k', sid: 'id-ama' }] });
+  it('shows Accept and Decline only when you are signed in', () => {
+    expect(requestButtons(d, 'ama.k', 'search')).toEqual(['accept', 'decline']);
+  });
+  it('shows only Sign in to accept when you are signed out', () => {
+    expect(requestButtons(d, 'ama.k', 'signin')).toEqual(['signin']);
+  });
+  it('shows no buttons with no server or in the demo', () => {
+    expect(requestButtons(d, 'ama.k', 'off')).toEqual([]);
+    expect(requestButtons(d, 'ama.k', 'demo')).toEqual([]);
+  });
+  it('shows no buttons for someone who is already a friend', () => {
+    expect(requestButtons(d, 'yaw.d', 'search')).toEqual([]);
   });
 });
 
