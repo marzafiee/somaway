@@ -9,7 +9,8 @@ import { Battery, Icon } from '../ui/icons';
 import { Hero, Soon } from '../ui/body';
 import { wkRange, weekIsos, wdOf, wkOf } from '../logic/dates';
 import { todayIso } from '../logic/forecast';
-import { bodyEarly, bodyMon, bodyOf, bodyOpen, ciDays, commonTags, lwk, noticed, SOON, story, tiles, UNLOCK, words, type LRow, type Note } from '../logic/body';
+import { bodyEarly, bodyMon, bodyOf, bodyOpen, ciDays, commonTags, lwk, moveSoon, noticed, SOON, story, tiles, UNLOCK, words, type LRow, type Note } from '../logic/body';
+import { moveWeek, trackOf, waterWeek, type WeekSum } from '../logic/track';
 import { demoState } from '../logic/state';
 import { nvNote, nvSet } from '../store';
 import { TourSpot } from '../ui/tour';
@@ -129,6 +130,26 @@ function NoteCard({ s, n, ghost }: { s: State; n: Note; ghost?: boolean }) {
     </Card>
   );
 }
+/** Movement and water this week, each only when she tracks it */
+function WeekCard({ w, empty, foot }: { w: WeekSum | null; empty: string; foot?: string | null }) {
+  const C = useColors();
+  return (
+    <Card>
+      {w ? <>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}><Txt v="big">{w.big}</Txt><Txt v="body" color={C.muted} style={{ flex: 1, marginBottom: 6 }}>{w.line}</Txt></View>
+        <View style={{ flexDirection: 'row', marginTop: 12 }}>{w.cells.map((c) => <View key={c.d} style={{ flex: 1, alignItems: 'center', gap: 2 }}><Txt v="small">{c.d}</Txt><Txt v="med" style={{ fontSize: 14 }}>{c.t}</Txt></View>)}</View>
+      </> : <Txt v="lead" style={{ marginTop: 0 }}>{empty}</Txt>}
+      {foot ? <Txt v="small" style={{ marginTop: 12 }}>{foot}</Txt> : null}
+    </Card>
+  );
+}
+function Habits({ s }: { s: State }) {
+  const t = trackOf(s.track), rows = lwk(s, wkOf(todayIso(s)));
+  return <>
+    {t.move ? <Sec title="Movement this week"><WeekCard w={moveWeek(rows)} empty="Nothing logged yet this week. Pick what you did when you check in." foot={moveSoon(s)} /></Sec> : null}
+    {t.water ? <Sec title="Water this week"><WeekCard w={waterWeek(rows)} empty="Nothing logged yet this week. Count your glasses when you check in." /></Sec> : null}
+  </>;
+}
 function Noticed({ s }: { s: State }) {
   const N = noticed(s);
   if (!N.length) return null;
@@ -141,7 +162,7 @@ function Noticed({ s }: { s: State }) {
 }
 
 export default function Body({ s, onMenu }: { s: State; onMenu: () => void }) {
-  const ti = todayIso(s), n = ciDays(s), mon = bodyMon(s);
+  const ti = todayIso(s), n = ciDays(s), mon = bodyMon(s), mood = trackOf(s.track).mood;
   const early = bodyEarly(s);
   const open = (k: keyof typeof UNLOCK) => bodyOpen(s, k);
   const thisMon = wkOf(ti), showNow = mon !== thisMon;
@@ -167,9 +188,10 @@ export default function Body({ s, onMenu }: { s: State; onMenu: () => void }) {
         <Hero s={s} n={n} />
         {thisWeek}
         {part('avg', <Tiles s={s} />, () => <Tiles s={X()} />)}
-        {part('words', <Words s={s} />, () => <Words s={X()} />)}
+        {mood ? part('words', <Words s={s} />, () => <Words s={X()} />) : null}
         {part('chart', <SleepChart s={s} />, () => <SleepChart s={X()} ghost />, false)}
         {part('tags', <Tags s={s} />, () => <Tags s={X()} />)}
+        <Habits s={s} />
         {open('noticed') ? <Noticed s={s} /> : <Sec title={SOON.noticed[0]}><Soon k="noticed" n={n} sample={nx ? <NoteCard s={X()} n={nx} ghost /> : undefined} /></Sec>}
         {part('energy', <EnergyCard s={s} />, () => <EnergyGhost s={X()} />, false)}
         {learn}
@@ -184,9 +206,10 @@ export default function Body({ s, onMenu }: { s: State; onMenu: () => void }) {
       <TCard style={{ marginTop: 16 }}><Txt v="kicker">Last week</Txt><Txt v="title" style={{ marginTop: 8 }}>{st.t}</Txt><Txt v="lead" style={{ marginTop: 4 }}>{st.s}</Txt><TourSpot id="b-story" /></TCard>
       {thisWeek}
       <View style={{ marginTop: 12 }}><Tiles s={s} /></View>
-      <Sec title="In your words"><Words s={s} /></Sec>
+      {mood ? <Sec title="In your words"><Words s={s} /></Sec> : null}
       <View style={{ marginTop: 12 }}><SleepChart s={s} /></View>
       <View style={{ marginTop: 12 }}><EnergyCard s={s} /></View>
+      <Habits s={s} />
       <Noticed s={s} />
       {common.length ? <Sec title="Most common"><Tags s={s} /></Sec> : null}
       {learn}
