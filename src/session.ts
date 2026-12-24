@@ -1,6 +1,7 @@
 // Your session on this phone: log out, log back in and delete your data.
 // Your week lives on this phone, so logging out keeps it here and logging in brings it back.
 // signOut() is the one place a session ends. Google (#16) and the friends server (src/server) add their own sign out with onSignOut().
+import { Alert, Platform } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { confirm } from './confirm';
 import { forgetKeptWeek, logInLocal, logOutLocal, logOutPlan, resetAll } from './store';
