@@ -47,15 +47,16 @@ export function googleError(e: unknown): string {
   return "Couldn't sign in with Google. Try again.";
 }
 
-/** Shows the Google sign-in sheet. user is null when it didn't work, with msg saying why ('' when you cancelled). */
-export async function googleSignIn(): Promise<{ user: GoogleUser | null; msg: string }> {
+/** Shows the Google sign-in sheet. user is null when it didn't work, with msg saying why ('' when you cancelled).
+ *  idToken proves the sign-in to SomaWay's friends server (src/server). It stays in memory and is never saved. */
+export async function googleSignIn(): Promise<{ user: GoogleUser | null; msg: string; idToken?: string }> {
   const m = googleLib();
   if (!m) return { user: null, msg: "Google sign-in isn't available in this version of the app." };
   try {
     await m.GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
     const r = await m.GoogleSignin.signIn();
     if (!m.isSuccessResponse(r)) return { user: null, msg: '' };
-    return { user: toUser(r.data), msg: '' };
+    return { user: toUser(r.data), msg: '', idToken: r.data.idToken || undefined };
   } catch (e) { return { user: null, msg: googleError(e) }; }
 }
 

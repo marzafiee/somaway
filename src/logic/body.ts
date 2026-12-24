@@ -49,6 +49,10 @@ export function fwOf(b: BodyDay | null) { return !b ? [] : b.fw && b.fw.length ?
 export function entsOf(b: BodyDay | null): Entry[] { if (!b) return []; return b.ent && b.ent.length ? b.ent : b.en != null ? [{ t: '', en: b.en, tg: b.tg || [], fw: b.fw || [], note: b.note || '' }] : []; }
 /** Days with at least one check-in */
 export function ciDays(s: State) { return Object.keys(s.bodyLog).filter((k) => s.bodyLog[k] && s.bodyLog[k].en != null).length; }
+/** The Body tab's first-week layout: in your first week, or until 7 days of check-ins. The demo skips it. */
+export function bodyEarly(s: State) { return isFirstWeek(s) || (!s.demo && ciDays(s) < UNLOCK.noticed); }
+/** A Body section shows once it has enough days of check-ins. The demo shows them all. */
+export function bodyOpen(s: State, k: keyof typeof UNLOCK) { return s.demo || ciDays(s) >= UNLOCK[k]; }
 export function avg(a: (number | null | undefined)[]) { const v = a.filter((x): x is number => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0; }
 /** Sleep for a day in hours: the night plus any naps. Your goal counts naps, so Body does too. null when the night isn't logged. */
 export function daySleep(sl: number | null | undefined, napM: number | null | undefined) { return sl == null ? null : sl + (napM || 0) / 60; }

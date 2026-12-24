@@ -12,8 +12,8 @@ const LOCK = (ink: string, spark: string) => `<svg viewBox="0 0 120 100" fill="n
 
 const PARTS: [string, string][] = [
   ['You choose who sees what', 'Supervisors only see messages you send. Friends only see the moments you share.'],
-  ['We keep it private', "Your shifts, sleep and energy stay on this phone. We never sell them or use them for ads. You can delete everything in Settings. When you scan a friend's code, the camera is only on while you scan, and nothing is saved."],
-  ['Signing in with Google', 'Google shares your name, email and profile photo with SomaWay. They stay on this phone with the rest of your week. SomaWay never sees your Google password.'],
+  ['We keep it private', "Things about you (your sleep, energy, check-ins and plans) stay on your phone unless you choose to share them with people you pick. Friends features, like finding friends and sharing moments, go through our online server. We never sell your data or use it for ads. You can delete everything on this phone in Settings. When you scan a friend's code, the camera is only on while you scan, and nothing is saved."],
+  ['Signing in with Google', 'Google shares your name, email and profile photo with SomaWay. They stay on this phone with the rest of your week. If you sign in to find friends, our server also keeps your email to sign you in, plus your username and the name friends see. SomaWay never sees your Google password.'],
   ['Google Calendar', "If you connect it, SomaWay reads the calendars you pick: their names and colours, and each event's name, day and times. It never reads descriptions, places or guests, and never changes your Google Calendar. The copies stay on this phone."],
   ['Just a guide', "The forecast helps you plan. It isn't medical advice. If you're struggling, talk to someone you trust or a campus counsellor."],
 ];
