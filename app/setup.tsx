@@ -11,7 +11,8 @@ import { checkAbout, checkClasses, checkShifts, hasPlace, wp0, type ClsDraft, ty
 import { TRACK0 } from '../src/logic/track';
 import { TrackRows } from '../src/ui/track';
 import { finishOnboarding, useStore } from '../src/store';
-import { askPermission } from '../src/notify';
+import { askPermission, CAN_RING } from '../src/notify';
+import { REMS_OFF, RingsNote } from '../src/ui/notif';
 import { googleAvailable } from '../src/google';
 import { F, useColors } from '../src/theme';
 
@@ -54,7 +55,7 @@ export default function Setup() {
     if (rem[k]) return setRem({ ...rem, [k]: false });
     if (!ok) {
       const yes = await askPermission();
-      if (!yes) return toast('Okay, reminders stay off');
+      if (!yes) return toast(REMS_OFF);
       setOk(true);
     }
     setRem({ ...rem, [k]: true });
@@ -151,11 +152,12 @@ export default function Setup() {
     );
     body = <>
       {head('Reminders', 'A nudge to plan on Sunday evening, to check in each morning, and before things are due. You can change these any time.')}
+      <RingsNote />
       <RemindHint s={s} always />
       {timed('sun', 'Sunday planning', 'Sundays at')}
       {timed('mon', 'Daily check-in', 'Every day at')}
       {tg('items', 'Deadlines and plans', 'A nudge before each one')}
-      <Txt v="small" style={{ marginHorizontal: 4 }}>{"We'll ask your phone for permission first."}</Txt>
+      {CAN_RING ? <Txt v="small" style={{ marginHorizontal: 4 }}>{"We'll ask your phone for permission first."}</Txt> : null}
     </>;
     foot = <Btn label="Done" arrow onPress={done} />;
   }

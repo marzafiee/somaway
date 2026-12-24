@@ -1,8 +1,8 @@
 // Your session on this phone: log out, log back in and delete your data.
 // Your week lives on this phone, so logging out keeps it here and logging in brings it back.
 // signOut() is the one place a session ends. Google (#16) and the friends server (src/server) add their own sign out with onSignOut().
-import { Alert, Platform } from 'react-native';
 import { router, type Href } from 'expo-router';
+import { confirm } from './confirm';
 import { forgetKeptWeek, logInLocal, logOutLocal, logOutPlan, resetAll } from './store';
 import { cancelAllReminders } from './notify';
 import { finishesWithin, logOutCopy, SIGN_OUT_WAIT_MS } from './logic/session';
@@ -42,12 +42,6 @@ export async function logBackIn(): Promise<string | null> { const w = await logI
 export function resetTo(href: Href): void {
   if (router.canDismiss()) router.dismissAll();
   router.replace(href);
-}
-
-/** Ask first. Phones show their own dialog, and the web preview uses the browser's. */
-function confirm(title: string, msg: string, ok: string, run: () => void): void {
-  if (Platform.OS === 'web') { if ((globalThis as { confirm?: (m: string) => boolean }).confirm?.(`${title}\n\n${msg}`)) run(); return; }
-  Alert.alert(title, msg, [{ text: 'Cancel', style: 'cancel' }, { text: ok, style: 'destructive', onPress: run }]);
 }
 
 const LOG_OUT_FAILED = "Couldn't log out. Try again.";

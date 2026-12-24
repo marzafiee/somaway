@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Linking, View, useWindowDimensions } from 'react-native';
+import { AppState, Linking, Platform, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
@@ -8,8 +8,26 @@ import { Btn, Field, Header, Round, Screen, Sheet, Txt, toast } from '../src/ui/
 import { cleanUname } from '../src/logic/profile';
 import { unameFromLink } from '../src/logic/code';
 
-/** Scan a friend's code to open their add-friend card, or type their username instead */
+/** Scan a friend's code to open their add-friend card, or type their username instead. A web browser only has the username. */
 export default function Scan() {
+  return Platform.OS === 'web' ? <ByName /> : <ScanCamera />;
+}
+
+/** In a web browser: add a friend by username. Scanning codes needs the Android app. */
+function ByName() {
+  const [u, setU] = useState('');
+  return (
+    <Screen>
+      <Header title="Add a friend" />
+      <Txt v="title" style={{ marginTop: 12 }}>Add them by username</Txt>
+      <Txt v="lead" style={{ marginTop: 6, marginBottom: 16 }}>Scanning codes needs the Android app. Ask your friend for their username instead.</Txt>
+      <Field value={u} onChange={(t) => setU(cleanUname(t))} placeholder="Their username" prefix="@" maxLength={24} />
+      <Btn label="Find them" disabled={!u} onPress={() => router.replace(`/add/${u}` as never)} />
+    </Screen>
+  );
+}
+
+function ScanCamera() {
   const [perm, ask, check] = useCameraPermissions(), ins = useSafeAreaInsets(), { width } = useWindowDimensions();
   const [typing, setTyping] = useState(false), [u, setU] = useState('');
   const lock = useRef(false), bad = useRef('');

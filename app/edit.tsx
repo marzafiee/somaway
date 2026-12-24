@@ -10,6 +10,8 @@ import { todayIso, TYPE_LABEL } from '../src/logic/forecast';
 import { makeRemAt, remAt, remLabel, remsOf, REM_PRE } from '../src/logic/rems';
 import { nextOn, seriesOf, type Repeat } from '../src/logic/series';
 import { deleteItem, newSupId, saveItem, saveSeries, saveSup, useStore } from '../src/store';
+import { CAN_RING } from '../src/notify';
+import { RINGS_IN_APP } from '../src/ui/notif';
 import type { Item, ItemType, Rem } from '../src/logic/types';
 
 const HINT: Record<string, string> = { shift: 'Shifts count the most toward your forecast.', deadline: 'Counts toward your forecast until you tick it off.', activity: 'Counts toward your forecast, a little less than a shift.', other: 'Counts a little toward your forecast.', rest: 'Rest makes a day a little lighter.' };
@@ -94,7 +96,8 @@ export default function Edit() {
     opts: [['day', 'On the day'], ['before', 'The day before']], soon: !s.demo && dates.includes(ti),
     onDone: (v, o) => { const r = makeRemAt(v, o === 'before'); setF((x) => (remsOf(x).includes(r) ? x : { ...x, rems: [...remsOf(x), r] })); },
   });
-  const remHint = rems.length && !s.notifOK ? "Notifications are off, so these won't go off yet. Turn them on in Settings."
+  const remHint = rems.length && !CAN_RING ? `${RINGS_IN_APP}. They still save with your plan.`
+    : rems.length && !s.notifOK ? "Notifications are off, so these won't go off yet. Turn them on in Settings."
     : rems.length && !s.remind.items ? 'Reminders for deadlines and plans are off. Turn them on in Settings.'
     : noTime && rems.some((r) => ['start', '10m', '30m', '1h'].includes(r)) ? `No ${type === 'deadline' ? 'due' : 'start'} time yet, so reminders before it go off at 7 AM.` : 'Pick as many as you like.';
   /** Opens the clock for a time. With `d`, for that day only. */
