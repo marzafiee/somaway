@@ -90,7 +90,7 @@ function BodyCard({ s }: { s: State }) {
       {body}
     </View>
   );
-  const big = (w: Weather, v: string) => <Txt v="med" color={C.wxInk[w]} style={{ fontSize: 17, lineHeight: 20 }}>{v}</Txt>;
+  const big = (w: Weather, v: string) => <Txt v="med" fit color={C.wxInk[w]} style={{ fontSize: 17, lineHeight: 20 }}>{v}</Txt>;
   const sub = (w: Weather, v: string) => (v ? <Txt v="small" color={mix(C.wxInk[w], C.wx[w], 0.2)} style={{ fontSize: 11.5, lineHeight: 14.5 }}>{v}</Txt> : null);
   return (
     <Card style={{ marginTop: 16 }}>
@@ -126,7 +126,7 @@ function BodyCard({ s }: { s: State }) {
             {E.map((e, i) => (
               <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Check-in at ${fmtT(e.t)}, energy ${BL[e.en]}. Edit`} onPress={() => router.push(`/checkin?iso=${ti}&idx=${i}`)}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 2, borderBottomWidth: 1, borderColor: C.border, opacity: pressed ? 0.7 : 1 })}>
-                <Txt v="small" style={{ width: 64 }}>{e.t ? fmtT(e.t) : '–'}</Txt>
+                <Txt v="small" fit style={{ width: 64 }}>{e.t ? fmtT(e.t) : '–'}</Txt>
                 <Battery n={e.en} size={22} color={C.text} />
                 <Txt v="med" style={{ fontSize: 14 }}>{BL[e.en]}</Txt>
                 <Txt v="small" style={{ flex: 1, fontSize: 12 }} numberOfLines={1}>{[...e.fw, ...e.tg].length ? [...e.fw, ...e.tg].join(', ') : e.note}</Txt>
