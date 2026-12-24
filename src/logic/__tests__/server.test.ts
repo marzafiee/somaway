@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { applyAsked, mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Link } from '../server';
+import { applyAsked, mergeLinks, myProfile, needsRefresh, searchAction, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Link } from '../server';
 import type { Friend } from '../types';
 
 const ama = { id: 'id-ama', username: 'ama.k', display_name: 'Ama Kwarteng' };
@@ -134,6 +134,22 @@ describe('toAsked and applyAsked', () => {
     applyAsked(e, kofiF, { id: 'id-kofi', status: 'pending' });
     expect(e.sent).toEqual([]);
     expect(e.friends).toEqual([{ n: 'Kofi', u: 'kofi_a' }]);
+  });
+});
+
+describe('searchAction', () => {
+  const d = lists({ friends: [{ n: 'Yaw', u: 'yaw.d' }], sent: [{ n: 'Kofi Asante', u: 'kofi_a' }], freq: [{ n: 'Ama Kwarteng', u: 'ama.k', sid: 'id-ama' }] });
+  it('shows where you stand with each person: Friends, Requested, Accept or Add', () => {
+    expect(searchAction(d, 'yaw.d', true)).toBe('friends');
+    expect(searchAction(d, 'kofi_a', true)).toBe('requested');
+    expect(searchAction(d, 'ama.k', true)).toBe('accept');
+    expect(searchAction(d, 'esi.b', true)).toBe('add');
+  });
+  it('shows no Accept or Add without the server, so nothing becomes a friend or a request on this phone alone', () => {
+    expect(searchAction(d, 'yaw.d', false)).toBe('friends');
+    expect(searchAction(d, 'kofi_a', false)).toBe('requested');
+    expect(searchAction(d, 'ama.k', false)).toBeNull();
+    expect(searchAction(d, 'esi.b', false)).toBeNull();
   });
 });
 

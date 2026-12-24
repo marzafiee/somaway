@@ -131,7 +131,7 @@ You need the two test users from step 39. Open **SQL Editor > New query** for ea
 - **Free projects pause after 1 week with no activity.** While paused, search says it can't reach the server, and the rest of the app keeps working. To wake it, open the project on supabase.com and tap **Restore project**.
 - **Delete all my data** in the app also deletes the account on the server: profile, friendships, requests and sign-in. If the server can't be reached, the app keeps everything on the phone and offers **Try again** or **Delete from this phone only**. **Log out** signs out of the server on that phone. To remove someone yourself, delete them in **Authentication > Users**.
 - Nobody can browse usernames. Search needs 3 characters, matches the start of a username and shows at most 10 people. A profile is only visible to its owner, their friends and the people they asked.
-- Each person can have 20 friend requests waiting for an answer, and send 30 new ones in 24 hours. Saying yes never counts: **Add** on someone who already asked you says yes, even at a limit.
+- Each person can have 20 friend requests waiting for an answer, and send 30 new ones in 24 hours. Saying yes never counts, so **Accept** works even at a limit.
 
 ## Troubleshooting
 

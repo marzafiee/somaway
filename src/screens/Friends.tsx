@@ -7,7 +7,7 @@ import { Avatar, Initials } from '../ui/parts';
 import { Battery, Icon } from '../ui/icons';
 import { AvStack, Badge, FriendPic, Reactions, first } from '../ui/friends';
 import { BL } from '../logic/body';
-import { acceptFriendReq, getState, reactTo, sendFriendReq, update } from '../store';
+import { acceptFriendReq, reactTo, update } from '../store';
 import { initials } from '../logic/ask';
 import { andJ } from '../logic/dates';
 import { PICS } from '../logic/pics';
@@ -20,12 +20,13 @@ import { unameOf } from '../logic/profile';
 import { InviteSheet } from '../ui/invite';
 import { googleAvailable, googleSignIn, saveGoogle } from '../google';
 import { acceptFriend, askFriend, declineFriend, errorMsg, findPeople, serverOn, serverSignIn, syncFriends, useServer } from '../server';
-import { searchTerm } from '../logic/server';
+import { searchAction, searchTerm } from '../logic/server';
 
 /** Friends: add people first, then your friends and groups (tap to chat), then the moments feed last.
  *  With no friends yet, the tab only shows ways to find people: people you may know from your contacts, and an invite.
  *  Groups and moments wait for the first friend. Once you sign in to SomaWay's server (src/server), search finds people there
- *  and friend requests go through it. With no server, signed out or in the demo, it all stays on this phone like before. */
+ *  and friend requests go through it. Search only adds or accepts people through the server, so with no server, signed out
+ *  or in the demo, search results have no Add or Accept. The rest stays on this phone like before. */
 export default function Friends({ s, onMenu }: { s: State; onMenu: () => void }) {
   const C = useColors();
   const [grp, setGrp] = useState(false), [gName, setGName] = useState(''), [gMem, setGMem] = useState<string[]>([]);
@@ -43,7 +44,6 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
   const chat = (k: string, extra = '') => router.push(`/chat?k=${k}${extra}` as never);
   const low = moments.find((f) => f.en === 0 || f.en === 1);
   const checkOn = low && !(s.chats[low.u] || []).some((m) => m.me && !m.react) ? low : null;
-  const known = new Set([...s.friends, ...s.sent].map((f) => f.u));   // people who asked you keep Add, which says yes
   const has = s.friends.length > 0;
   const dir = s.demo ? DIR : [];
   const found = live ? (searchTerm(q) ? hits : []) : q.trim().length > 1 ? dir.filter((p) => (p.u + ' ' + p.n).toLowerCase().includes(q.trim().toLowerCase().replace(/^@/, ''))) : [];
@@ -71,13 +71,10 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
     if (m) toast(m); else if (g.user) toast('Signed in. Friends can find you by your username now.');
   };
   // With the server, each step goes there first. If it fails, nothing changes on the phone.
-  // Add on someone who already asked you says yes. On the server, that never counts toward the request limits.
+  // Add only shows with the server. If they asked you in the meantime, the server says yes instead, which never counts toward the limits.
   const ask = async (p: Friend) => {
-    let yes = false;
-    if (live) { try { yes = (await askFriend(p)) === 'accepted'; } catch (e) { toast(errorMsg(e)); return; } }
-    else if (getState().freq.some((x) => x.u === p.u)) { acceptFriendReq({ n: first(p.n), u: p.u }); yes = true; }
-    else sendFriendReq(p);
-    toast(yes ? `You and ${first(p.n)} are friends` : `Request sent to ${first(p.n)}`);
+    try { toast((await askFriend(p)) === 'accepted' ? `You and ${first(p.n)} are friends` : `Request sent to ${first(p.n)}`); }
+    catch (e) { toast(errorMsg(e)); }
   };
   const accept = async (f: Friend) => {
     if (live && f.sid) { try { await acceptFriend(f); } catch (e) { toast(errorMsg(e)); return; } }
@@ -86,6 +83,14 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
   const decline = async (f: Friend) => {
     if (live && f.sid) { try { await declineFriend(f); } catch (e) { toast(errorMsg(e)); return; } }
     update((d) => { d.freq = d.freq.filter((x) => x.u !== f.u); });
+  };
+  /** Right of a search result: Friends, Requested, or an Accept or Add button (buttons only with the server) */
+  const hitRight = (p: Friend) => {
+    const a = searchAction(s, p.u, live), f = s.freq.find((x) => x.u === p.u);
+    if (a === 'add') return <Btn small label="Add" onPress={() => ask(p)} />;
+    if (a === 'accept' && f) return <Btn small label="Accept" onPress={() => accept(f)} />;
+    if (a === 'friends' || a === 'requested') return <Txt v="small">{a === 'friends' ? 'Friends' : 'Requested'}</Txt>;
+    return undefined;
   };
   const showP = acc === 'ask' || acc === 'off' || (acc === 'on' && ppl.length > 0);
   const allow = async () => { const a = await askContacts(); setAcc(a); if (a === 'on') setPpl(await loadPeople()); };
@@ -228,8 +233,7 @@ export default function Friends({ s, onMenu }: { s: State; onMenu: () => void })
         <Field value={q} onChange={setQ} placeholder="Search by username" prefix="@" />
         {q.trim().length > 1 ? null : <Row icon="scan" title="Scan their code" sub="Point your camera at their SomaWay code" onPress={() => { setAdd(false); setTimeout(() => router.push('/scan'), 300); }} />}
         {found.map((p) => (
-          <Row key={p.u} sq={<Initials text={initials(p.n)} />} title={p.n} sub={`@${p.u}`} chev={false}
-            right={known.has(p.u) ? <Txt v="small">Requested</Txt> : <Btn small label="Add" onPress={() => ask(p)} />} />
+          <Row key={p.u} sq={<Initials text={initials(p.n)} />} title={p.n} sub={`@${p.u}`} chev={false} right={hitRight(p)} />
         ))}
         {q.trim().length > 1 && !found.length ? <Txt v="small" style={{ marginBottom: 12 }}>{live && !searchTerm(q) ? 'Type at least 3 letters of their username.' : 'No one with that username yet. Invite them instead.'}</Txt> : null}
         <Row icon="userplus" title="Invite from your phone" sub={meSub} onPress={invite} />

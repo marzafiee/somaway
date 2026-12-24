@@ -84,6 +84,17 @@ export function applyAsked(d: Lists, f: Friend, a: Asked): void {
   else if (!d.friends.some((x) => x.u === f.u)) put(d.sent, g);
 }
 
+/** What a search result shows for someone: the words Friends or Requested, or an Accept or Add button. null: nothing.
+ *  Buttons only show with the server (live), so search never makes a friend or a request on this phone alone. */
+export type SearchAction = 'friends' | 'requested' | 'accept' | 'add' | null;
+export function searchAction(d: Lists, u: string, live: boolean): SearchAction {
+  const on = (l: Friend[]) => l.some((x) => x.u === u);
+  if (on(d.friends)) return 'friends';
+  if (on(d.freq)) return live ? 'accept' : null;
+  if (on(d.sent)) return 'requested';
+  return live ? 'add' : null;
+}
+
 /** What to tell you when the server didn't work. status 0: it couldn't be reached. */
 export function serverMsg(status: number, code = ''): string {
   if (status === 0) return "Couldn't reach SomaWay's server. Check your connection and try again.";
