@@ -11,6 +11,11 @@ import type { LearnRem, State } from './logic/types';
 import { adoptLearnRems, getState, isHydrated } from './store';
 
 export type Perm = 'granted' | 'denied' | 'ask' | 'off';
+/**
+ * Can reminders go off here? Not in a web browser: it can't schedule notifications for later.
+ * There every function below does nothing and reports 'off', so the web never asks for a permission it can't use.
+ */
+export const CAN_RING = Platform.OS !== 'web';
 /** How a test or preview went: on its way, blocked by the phone, or this phone or preview can't show notifications */
 export type Sent = 'sent' | 'blocked' | 'off';
 
@@ -51,6 +56,7 @@ function opened(r: N.NotificationResponse, onOpen: (url: string) => void) {
 
 /** Call once at the root. Shows reminders while SomaWay is open and reports taps, including the one that opened the app. */
 export async function setupNotifications(onOpen: (url: string) => void): Promise<() => void> {
+  if (!CAN_RING) return () => {};
   try {
     N.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
     const last = N.getLastNotificationResponse();
@@ -63,6 +69,7 @@ export async function setupNotifications(onOpen: (url: string) => void): Promise
 /* ---------- permission ---------- */
 /** Ask the phone if SomaWay can send notifications. The phone asks once, then remembers. true when allowed. */
 export async function askPermission(): Promise<boolean> {
+  if (!CAN_RING) return false;
   try {
     await channel();
     const cur = await N.getPermissionsAsync();
@@ -74,6 +81,7 @@ export async function askPermission(): Promise<boolean> {
 
 /** Is SomaWay allowed to remind you? 'off' when this phone or preview can't show notifications at all. */
 export async function permStatus(): Promise<Perm> {
+  if (!CAN_RING) return 'off';
   try {
     const p = await N.getPermissionsAsync();
     if (p.granted) return 'granted';
@@ -171,7 +179,7 @@ const runs = serial(sync);
  * It always uses the latest state. The demo never touches the phone.
  */
 export async function reschedule(s: State): Promise<void> {
-  if (isHydrated() && !s.demo) await runs.run();
+  if (CAN_RING && isHydrated() && !s.demo) await runs.run();
 }
 
 const cancelAll = () => N.cancelAllScheduledNotificationsAsync().catch(() => {});
@@ -180,11 +188,13 @@ const cancelAll = () => N.cancelAllScheduledNotificationsAsync().catch(() => {})
  * It waits for a reschedule that is running and drops the one queued after it, so nothing comes back after the cancel.
  */
 export async function cancelAllReminders(): Promise<void> {
+  if (!CAN_RING) return;
   await runs.halt(cancelAll);
 }
 
 /* ---------- trying it ---------- */
 async function inFive(title: string, body: string, url: string): Promise<Sent> {
+  if (!CAN_RING) return 'off';
   if (!(await askPermission())) return (await permStatus()) === 'off' ? 'off' : 'blocked';
   try {
     await N.scheduleNotificationAsync({ identifier: ID.test, content: { title, body, sound: 'default', data: { url, kind: 'test' } }, trigger: { type: N.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, ...ch() } });
