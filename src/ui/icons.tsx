@@ -58,6 +58,7 @@ const P: Record<string, string> = {
   "meal": "<path d=\"M7 3v7M5 3v4.5a2 2 0 0 0 4 0V3M7 10v11M17 3c-2.2 1.8-2.6 6.5 0 8.2V21\"/>",
   "pulse": "<path d=\"M3 12h4l2.2-5 4.2 10 2.2-5H21\"/>",
   "leaf": "<path d=\"M5 19c0-8 5-13 14-14 0 9-5 14-13 14z\"/><path d=\"M5 19l7-7\"/>",
+  "drop": "<path d=\"M12 3.5S6 10 6 14.2a6 6 0 0 0 12 0C18 10 12 3.5 12 3.5z\"/>",
   "route": "<circle cx=\"6\" cy=\"18\" r=\"2.2\"/><circle cx=\"18\" cy=\"6\" r=\"2.2\"/><path d=\"M8.2 18h6.3a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7h6.3\"/>"
 };
 export type IconName = keyof typeof P | string;

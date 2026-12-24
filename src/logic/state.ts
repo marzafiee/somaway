@@ -3,6 +3,7 @@
 import { localIso } from './dates';
 import { demoPatch } from './demo';
 import { DV } from './migrate';
+import { TRACK0 } from './track';
 import type { DemoDay, State } from './types';
 
 export function defaults(): State {
@@ -24,6 +25,8 @@ export function defaults(): State {
     google: null, gcal: null,
     // Learn reminders (#18)
     learnRem: {},
+    // Choose what you track
+    track: { ...TRACK0 },
   };
 }
 
