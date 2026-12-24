@@ -1,14 +1,15 @@
 // Friends on SomaWay's online server (Supabase), part 1: your account and username search.
 // Off unless the build has EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see docs/supabase-setup.md).
-// Off, signed out or in the demo, the Friends tab stays on this phone, like before.
+// Off, signed out or in the demo, no one can be added as a friend. Add and Accept only work through the server.
 // It only sends your username, the name friends see and friend requests. Never sleep, energy, check-ins, plans, words or tags.
 // It calls Supabase's REST API with fetch, so it needs no new packages.
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { getState, update } from '../store';
-import { onSignOut } from '../session';
-import { mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, startsWith, toFriend, toSession, type Link, type Profile, type ServerSession } from '../logic/server';
+import { onDeleteData, onSignOut } from '../session';
+import { googleAvailable, googleSignIn, saveGoogle } from '../google';
+import { applyAsked, findMode, mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Asked, type FindMode, type Link, type Profile, type ServerSession } from '../logic/server';
 import type { Friend } from '../logic/types';
 
 const ids = (Constants.expoConfig?.extra?.supabase || {}) as { url?: string; anonKey?: string };
@@ -23,9 +24,10 @@ export const errorMsg = (e: unknown) => (e instanceof ServerError ? serverMsg(e.
 
 let ses: ServerSession | null = null, loading: Promise<void> | null = null, refreshing: Promise<void> | null = null;
 const subs = new Set<() => void>();
-function setSession(s: ServerSession | null) {
+/** Keeps your session, or forgets it (null). Done once storage has it too. */
+function setSession(s: ServerSession | null): Promise<void> {
   ses = s; subs.forEach((f) => f());
-  (s ? AsyncStorage.setItem(KEY, JSON.stringify(s)) : AsyncStorage.removeItem(KEY)).catch(() => {});
+  return (s ? AsyncStorage.setItem(KEY, JSON.stringify(s)) : AsyncStorage.removeItem(KEY)).catch(() => {});
 }
 /** Your session from the last time the app ran, read once */
 function load(): Promise<void> {
@@ -38,6 +40,10 @@ const live = () => !!CFG && !!ses && !getState().demo;
 /** Are you signed in to the server? Always false when this build has none. */
 export function useServer(): boolean {
   return useSyncExternalStore((f) => { subs.add(f); load(); return () => { subs.delete(f); }; }, () => !!CFG && !!ses);
+}
+/** How you can find and add friends right now: search, demo, signin or off (see findMode) */
+export function useFindMode(demo: boolean): FindMode {
+  return findMode({ server: !!CFG, signed: useServer(), demo, google: googleAvailable() });
 }
 
 /** One call to Supabase. Sends your session unless auth is false. */
@@ -56,14 +62,15 @@ async function call<T = unknown>(path: string, o: { method?: string; body?: unkn
   return j as T;
 }
 
-/** Your access token, refreshed first when it is about to run out. A refresh the server turns down signs you out. */
+/** Your access token, refreshed first when it is about to run out. A refresh the server turns down signs you out.
+ *  A refresh that finishes after you signed out or deleted your account changes nothing. */
 async function token(): Promise<string> {
   await load();
   const old = ses;
   if (old && needsRefresh(old, Date.now())) {
     refreshing = refreshing || call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: old.refresh }, auth: false })
-      .then((r) => setSession(toSession(r, Date.now())))
-      .catch((e) => { if (e instanceof ServerError && e.status >= 400 && e.status < 500) setSession(null); else throw e; })
+      .then((r) => { if (ses === old) return setSession(toSession(r, Date.now())); })
+      .catch((e) => { if (!(e instanceof ServerError && e.status >= 400 && e.status < 500)) throw e; if (ses === old) return setSession(null); })
       .finally(() => { refreshing = null; });
     await refreshing;
   }
@@ -86,6 +93,16 @@ export async function serverSignIn(idToken: string): Promise<string> {
   } catch (e) { return errorMsg(e); }
 }
 
+/** Signs in with Google, then to the server, so friends can find you by username.
+ *  What to tell you, or '' when you closed Google's sheet. */
+export async function signInForFriends(): Promise<string> {
+  const g = await googleSignIn();
+  if (!g.user) return g.msg;
+  saveGoogle(g.user);
+  if (!g.idToken) return "Couldn't sign in with Google. Try again.";
+  return (await serverSignIn(g.idToken)) || 'Signed in. Friends can find you by your username now.';
+}
+
 /** Saves your username and the name friends see: changes your profile, or adds it the first time */
 async function saveProfile(): Promise<void> {
   const p = myProfile(getState()), id = ses?.id;
@@ -95,11 +112,11 @@ async function saveProfile(): Promise<void> {
   update((d) => { if (!d.username) d.username = p.username; });
 }
 
-/** People whose username starts with what you typed, not counting you */
+/** People whose username starts with what you typed (3 or more characters), not counting you. At most 10. */
 export async function findPeople(q: string): Promise<Friend[]> {
-  const t = searchTerm(q), me = ses?.id;
-  if (!t || !me || !live()) return [];
-  const rows = await call<Profile[]>(`/rest/v1/profiles?select=id,username,display_name&username=${encodeURIComponent(startsWith(t))}&id=neq.${me}&order=username&limit=10`);
+  const t = searchTerm(q);
+  if (!t || !live()) return [];
+  const rows = await call<Profile[]>('/rest/v1/rpc/search_profiles', { method: 'POST', body: { q: t } });
   return rows.map(toFriend);
 }
 
@@ -113,13 +130,16 @@ export async function syncFriends(): Promise<void> {
   update((d) => { if (!d.demo) mergeLinks(d, rows, me); });
 }
 
-/** Asks f to be friends (f.sid is their account id). If you already asked each other, the sync shows where it stands. */
-export async function askFriend(f: Friend): Promise<void> {
-  const me = ses?.id;
-  if (!me || !f.sid || !live()) return;
-  try { await call('/rest/v1/friendships', { method: 'POST', body: { requester: me, addressee: f.sid }, prefer: 'return=minimal' }); }
-  catch (e) { if (!(e instanceof ServerError && e.code === '23505')) throw e; }
+/** Asks f to be friends, by username. If f already asked you, this says yes instead, which never counts toward the limits.
+ *  'accepted' when you're friends now, 'pending' when your request waits for them. The server checks the limits. */
+export async function askFriend(f: Friend): Promise<Asked['status']> {
+  await load();
+  if (!live()) throw new ServerError(401);
+  const a = toAsked(await call('/rest/v1/rpc/ask_friend', { method: 'POST', body: { target: f.u } }));
+  if (!a) throw new ServerError(-1);
+  update((d) => { if (!d.demo) applyAsked(d, f, a); });
   await syncFriends().catch(() => {});
+  return a.status;
 }
 /** Says yes to f's request */
 export async function acceptFriend(f: Friend): Promise<void> {
@@ -134,10 +154,23 @@ export async function declineFriend(f: Friend): Promise<void> {
   await call(`/rest/v1/friendships?requester=eq.${f.sid}&addressee=eq.${me}`, { method: 'DELETE', prefer: 'return=minimal' });
 }
 
-// Log out and Delete my data also sign you out of the server on this phone. Your profile stays on the server.
+/** Delete all my data: deletes your account on the server, with your profile, friendships and requests.
+ *  Runs even in the demo, as the account is real. '' when it worked or there is no account here, or what to tell you. */
+async function deleteAccount(): Promise<string> {
+  await load();
+  if (!CFG || !ses) return '';
+  try { await call('/rest/v1/rpc/delete_my_account', { method: 'POST', body: {} }); }
+  catch (e) { return e instanceof ServerError && e.status === 401 ? 'Your sign-in to find friends ran out. Sign in again in Friends, then delete.' : errorMsg(e); }
+  // The account is gone, so sign out here before this phone is wiped: no tokens left for a refresh to try
+  await setSession(null);
+  return '';
+}
+onDeleteData(deleteAccount);
+
+// Log out, and Delete my data once the account is gone, also sign you out of the server on this phone.
 onSignOut(async () => {
   await load();
   const s = ses;
-  setSession(null);
+  await setSession(null);
   if (s && CFG) await fetch(`${CFG.url}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: CFG.key, Authorization: `Bearer ${s.access}` } }).catch(() => {});
 });

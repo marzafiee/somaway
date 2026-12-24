@@ -1,6 +1,7 @@
 // Your session on this phone: log out, log back in and delete your data.
 // Your week lives on this phone, so logging out keeps it here and logging in brings it back.
 // signOut() is the one place a session ends. Google (#16) and the friends server (src/server) add their own sign out with onSignOut().
+import { Alert, Platform } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { confirm } from './confirm';
 import { forgetKeptWeek, logInLocal, logOutLocal, logOutPlan, resetAll } from './store';
@@ -13,6 +14,12 @@ type Hook = () => unknown;
 const hooks = new Set<Hook>();
 /** Run something when a session ends, before your week is put away (for example, signing out of Google) */
 export function onSignOut(f: Hook): () => void { hooks.add(f); return () => { hooks.delete(f); }; }
+
+type Remote = () => Promise<string>;
+const remotes = new Set<Remote>();
+/** Delete what a server keeps about you, before Delete my data clears this phone (for example, the friends server).
+ *  f gives '' when it worked or there was nothing to delete, or what to tell you. */
+export function onDeleteData(f: Remote): () => void { remotes.add(f); return () => { remotes.delete(f); }; }
 
 /** Every hook runs side by side and gets SIGN_OUT_WAIT_MS, so a slow or offline one never blocks logging out */
 async function runHooks(): Promise<void> {
@@ -59,10 +66,23 @@ export async function askLogOut(): Promise<void> {
 }
 /** Delete all my data, from Settings */
 export function askDeleteData(): void {
-  confirm('Delete everything?', 'Your plans, check-ins and settings will be removed from this phone, and you will be logged out. This cannot be undone.', 'Delete', async () => {
-    try {
-      await deleteMyData();
-      resetTo('/welcome');
-    } catch { toast("Couldn't delete your data. Try again."); }
-  });
+  confirm('Delete everything?', 'Your plans, check-ins and settings will be removed from this phone, and you will be logged out. If you signed in to find friends, your account on our server is deleted too. This cannot be undone.', 'Delete', deleteEverywhere);
+}
+/** The server goes first. If that fails, nothing is deleted until it works or you choose this phone only. */
+async function deleteEverywhere(): Promise<void> {
+  const msg = (await Promise.all([...remotes].map((f) => f().catch(() => "Couldn't reach SomaWay's server.")))).find(Boolean);
+  if (!msg) { await wipe(); return; }
+  const title = "Couldn't delete your account on our server", body = `${msg}\n\nNothing has been deleted yet. Your data is still on this phone.`;
+  if (Platform.OS === 'web') { if ((globalThis as { confirm?: (m: string) => boolean }).confirm?.(`${title}\n\n${body}\n\nDelete from this phone only?`)) await wipe(); return; }
+  Alert.alert(title, body, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Try again', onPress: () => { void deleteEverywhere(); } },
+    { text: 'Delete from this phone only', style: 'destructive', onPress: () => { void wipe(); } },
+  ]);
+}
+async function wipe(): Promise<void> {
+  try {
+    await deleteMyData();
+    resetTo('/welcome');
+  } catch { toast("Couldn't delete your data. Try again."); }
 }

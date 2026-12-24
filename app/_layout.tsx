@@ -10,6 +10,7 @@ import { Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold } from '@expo-goog
 import { getState, hydrate, isHydrated, onChange, subscribe } from '../src/store';
 import { reschedule, setupNotifications } from '../src/notify';
 import { useGoogleSignOut } from '../src/google';
+import '../src/server'; // so Log out and Delete my data always reach the friends server, even before Friends opens
 import { useCalendarSync } from '../src/calendar';
 import { useColors } from '../src/theme';
 import { ToastHost } from '../src/ui/kit';
