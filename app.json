@@ -27,6 +27,12 @@
       ]
     },
     "web": {
+      "name": "SomaWay",
+      "shortName": "SomaWay",
+      "description": "Body weather for working students: your week as a forecast, so you can ask for help before a stormy day.",
+      "lang": "en",
+      "themeColor": "#EFF4FA",
+      "backgroundColor": "#EFF4FA",
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
       "output": "single"

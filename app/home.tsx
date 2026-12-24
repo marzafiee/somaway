@@ -25,7 +25,6 @@ export default function Home() {
   const s = useStore(), C = useColors(), ins = useSafeAreaInsets();
   const p = useLocalSearchParams<{ tab?: string; sug?: string }>();
   const [tab, setTab] = useState<Tab>((p.tab as Tab) || 'today');
-  const [view, setView] = useState<'week' | 'month'>('week');
   const [add, setAdd] = useState(false), [menu, setMenu] = useState(false), [sug, setSug] = useState(false);
   useEffect(() => { if (p.tab) setTab(p.tab as Tab); }, [p.tab]);
   const g = s.fcSug;
@@ -66,7 +65,7 @@ export default function Home() {
       </View>
     }>
       <View style={{ paddingBottom: 90 }}>
-        {tab === 'today' ? <Today s={s} onMenu={() => setMenu(true)} /> : tab === 'week' ? <Week s={s} view={view} setView={setView} onMenu={() => setMenu(true)} /> : tab === 'body' ? <Body s={s} onMenu={() => setMenu(true)} /> : <Friends s={s} onMenu={() => setMenu(true)} />}
+        {tab === 'today' ? <Today s={s} onMenu={() => setMenu(true)} /> : tab === 'week' ? <Week s={s} onMenu={() => setMenu(true)} /> : tab === 'body' ? <Body s={s} onMenu={() => setMenu(true)} /> : <Friends s={s} onMenu={() => setMenu(true)} />}
       </View>
 
       <Sheet visible={add} onClose={() => setAdd(false)} title="Add">

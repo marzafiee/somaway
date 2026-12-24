@@ -122,7 +122,7 @@ A peek at Efua's demo week in the Midnight theme.
 <summary><b>Week</b></summary>
 <br>
 
-- Every day is Clear, Clearing, Cloudy or Stormy, with the reasons. Switch between week and month views.
+- Every day is Clear, Clearing, Cloudy or Stormy, with the reasons. Switch between a list, a week grid, 3 days or the month, and filter by school, shifts, activities or other.
 - Tap a day for its forecast, busy bar and timeline of shifts, classes, deadlines and activities.
 - Add shifts, deadlines and activities from the + button, each with its own reminder.
 - **Deadlines** and **Your requests** lists open from the menu.

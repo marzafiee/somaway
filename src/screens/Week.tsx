@@ -3,15 +3,20 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { router } from 'expo-router';
 import { useColors, type Colors } from '../theme';
-import { Btn, Card, Chip, Chips, GradBox, Round, Seg, Sheet, TCard, Txt, Underlined } from '../ui/kit';
+import { Btn, Card, Chip, Chips, GradBox, Round, Sheet, TCard, Txt, Underlined } from '../ui/kit';
 import { Avatar } from '../ui/parts';
 import { Battery, Icon, WxIcon } from '../ui/icons';
 import { addDays, dLabel, dLong, dNum, DAYS, fmtDur, fmtH, HOL, MONS, mon3, wdOf, weekIsos, wkOf, dObj, isoD, wkRange } from '../logic/dates';
-import { dayLine, fc, focusMon, heroKicker, hours, isFirstWeek, itemsOn, LEGEND, todayIso, weekNote, weekSummary, wkLabel, itemTime, TYPE_LABEL, WEEK_AHEAD, WEEK_BACK } from '../logic/forecast';
+import { fc, focusMon, heroKicker, hours, isFirstWeek, itemsOn, LEGEND, todayIso, weekNote, weekSummary, wkLabel, itemTime, TYPE_LABEL, WEEK_AHEAD, WEEK_BACK } from '../logic/forecast';
 import { lastReq, rowLines } from '../logic/ask';
 import { BL, bodyOf } from '../logic/body';
-import type { Item, State, Weather } from '../logic/types';
-import { TourSpot } from '../ui/tour';
+import type { State, Weather } from '../logic/types';
+import { TourSpot, useTour } from '../ui/tour';
+import { CATS, catLabel, catOf, dayLineIn, inFilter, threeDays, type CalFilter } from '../logic/calview';
+import { CalGrid, catInk, FilterBtn, FilterPill, useWeekPrefs, ViewMenu } from '../ui/calgrid';
+
+/** The filter chips. false: they open from the Filter button. true: they always show under the dates, with no Filter button. */
+const CHIPS_ALWAYS = false;
 
 /** The coloured dot for a day's weather */
 export function wxDot(C: Colors, w: Weather) { return w === 'Clear' ? C.art.sun : w === 'Clearing' ? C.art.rain : w === 'Cloudy' ? C.art.cloud : C.wx.Stormy; }
@@ -49,7 +54,7 @@ export function Legend({ visible, onClose }: { visible: boolean; onClose: () => 
 }
 
 /** One day in the week list */
-function DayRow({ s, iso, first }: { s: State; iso: string; first: boolean }) {
+function DayRow({ s, iso, first, f }: { s: State; iso: string; first: boolean; f: CalFilter }) {
   const C = useColors(), w = fc(s, iso), h = hours(s, iso), ti = todayIso(s), lines = rowLines(s, iso);
   const b = iso < ti ? bodyOf(s, iso) : null, r = lastReq(s, iso);
   const open = () => (r && r.status === 'draft' && iso >= ti ? router.push(`/ask?iso=${iso}&id=${r.id}`) : router.push(`/day/${iso}`));
@@ -63,7 +68,7 @@ function DayRow({ s, iso, first }: { s: State; iso: string; first: boolean }) {
       <Dot w={w} />
       <View style={{ flex: 1 }}>
         <Txt v="med" style={{ fontSize: 14 }}>{w}</Txt>
-        <Txt v="small" style={{ fontSize: 12 }}>{dayLine(s, iso)}</Txt>
+        <Txt v="small" style={{ fontSize: 12 }}>{dayLineIn(s, iso, f)}</Txt>
         {lines.map((l) => <Txt key={l} v="med" style={{ fontSize: 12, lineHeight: 16, marginTop: 2 }}>{l}</Txt>)}
         {b && b.en != null ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}><Battery n={b.en} size={15} color={C.quiet} /><Txt v="med" style={{ fontSize: 12 }} color={C.quiet}>Energy {BL[b.en]}</Txt></View>
@@ -76,24 +81,20 @@ function DayRow({ s, iso, first }: { s: State; iso: string; first: boolean }) {
   );
 }
 
-const CATS: [string, string][] = [['all', 'All'], ['school', 'School'], ['shift', 'Shifts'], ['activity', 'Activities'], ['other', 'Other']];
-const catOf = (i: Item) => (i.type === 'deadline' ? 'school' : i.type === 'rest' ? 'other' : i.type);
-
-function Month({ s }: { s: State }) {
+function Month({ s, cat }: { s: State; cat: CalFilter }) {
   const C = useColors(), ti = todayIso(s);
-  const [sel, setSel] = useState(ti), [cat, setCat] = useState('all');
+  const [sel, setSel] = useState(ti);
   const d0 = dObj(sel), first = isoD(new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), 1)));
   const start = wkOf(first), cells: string[] = [];
   for (let k = 0; k < 42; k++) cells.push(addDays(start, k));
   const month = d0.getUTCMonth();
   const rows = [0, 1, 2, 3, 4, 5].map((r) => cells.slice(r * 7, r * 7 + 7)).filter((r) => r.some((x) => dObj(x).getUTCMonth() === month));
-  const dot: Record<string, string> = { school: C.wx.Cloudy, shift: C.primary, activity: C.wx.Clear, other: C.wx.Clearing, hol: '#E58F65' };
-  const show = (iso: string) => itemsOn(s, iso).filter((i) => cat === 'all' || catOf(i) === cat);
+  const dot: Record<string, string> = catInk(C);
+  const show = (iso: string) => itemsOn(s, iso).filter((i) => inFilter(cat, i));
   const step = (n: number) => { const d = dObj(first); d.setUTCMonth(d.getUTCMonth() + n); setSel(isoD(d)); };
   const its = show(sel);
   return (
     <View>
-      <Chips style={{ marginTop: 4 }}>{CATS.map(([k, l]) => <Chip key={k} small label={l} on={cat === k} onPress={() => setCat(k)} />)}</Chips>
       <Card style={{ padding: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
           <Round icon="chevL" size={34} label="Last month" onPress={() => step(-1)} />
@@ -141,10 +142,16 @@ function Month({ s }: { s: State }) {
   );
 }
 
-export default function Week({ s, view, setView, onMenu }: { s: State; view: 'week' | 'month'; setView: (v: 'week' | 'month') => void; onMenu?: () => void }) {
+export default function Week({ s, onMenu }: { s: State; onMenu?: () => void }) {
   const C = useColors(), ti = todayIso(s), fm = focusMon(s), first = isFirstWeek(s);
-  const [off, setOff] = useState(0), [leg, setLeg] = useState(false);
-  const mon = addDays(fm, off * 7), mv = view === 'month';
+  const [off, setOff] = useState(0), [leg, setLeg] = useState(false), [off3, setOff3] = useState(0), [chips, setChips] = useState(false);
+  const [p, setP] = useWeekPrefs(), f = p.filter;
+  // the tour points at a day in the list, so the list shows while it runs
+  const cv = useTour() != null ? 'list' : p.view, list = cv === 'list', d3 = threeDays(ti, fm, off3);
+  const mon = addDays(fm, off * 7), mv = cv === 'month';
+  const nav = cv === 'days3'
+    ? { back: d3.back, ahead: d3.ahead, title: d3.title, sub: d3.sub, unit: '3 days', step: (n: number) => setOff3(off3 + n), moved: off3 !== 0, home: 'Back to today', reset: () => setOff3(0) }
+    : { back: off > -WEEK_BACK, ahead: off < WEEK_AHEAD, title: wkRange(mon), sub: wkLabel(off), unit: 'week', step: (n: number) => setOff(off + n), moved: off !== 0, home: 'Back to this week', reset: () => setOff(0) };
   const [t, sub, w] = weekSummary(s, mon, off < 0);
   const unplanned = off === 0 && wdOf(ti) === 'Sun' && !s.planned[fm];
   const link = (label: string, onPress: () => void) => (
@@ -157,15 +164,20 @@ export default function Week({ s, view, setView, onMenu }: { s: State; view: 'we
         {mv || off < 0 ? null : <Btn small kind="ghost" style={{ backgroundColor: C.surface }} label="Edit week" onPress={() => router.push(off ? `/plan?step=2&mon=${mon}` : '/plan?step=2')} />}
         {onMenu ? <Avatar name={s.name} size={44} onPress={onMenu} /> : null}
       </View>
-      <Seg style={{ marginTop: 14, marginBottom: 12 }} options={[['week', 'Week'], ['month', 'Month']]} value={view} onChange={setView} />
-      {mv ? <Month s={s} /> : (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, marginBottom: 12 }}>
+        {mv ? <View style={{ flex: 1 }} /> : <>
+          <View style={{ opacity: nav.back ? 1 : 0.35 }} pointerEvents={nav.back ? 'auto' : 'none'}><Round icon="chevL" size={34} label={`Previous ${nav.unit}`} onPress={() => nav.step(-1)} /></View>
+          <View style={{ flex: 1, alignItems: 'center' }}><Txt v="med">{nav.title}</Txt><Txt v="small">{nav.sub}</Txt></View>
+          <View style={{ opacity: nav.ahead ? 1 : 0.35 }} pointerEvents={nav.ahead ? 'auto' : 'none'}><Round icon="chevR" size={34} label={`Next ${nav.unit}`} onPress={() => nav.step(1)} /></View>
+        </>}
+        {CHIPS_ALWAYS ? null : <FilterBtn on={f !== 'all'} value={catLabel(f)} open={chips} onPress={() => setChips(!chips)} />}
+        <ViewMenu value={cv} onChange={(view) => setP({ view })} />
+      </View>
+      {!mv && nav.moved ? <View style={{ marginTop: -6, marginBottom: 12 }}>{link(nav.home, nav.reset)}</View> : null}
+      {f !== 'all' ? <FilterPill label={catLabel(f)} onClear={() => setP({ filter: 'all' })} /> : null}
+      {CHIPS_ALWAYS || chips ? <Chips>{CATS.map(([k, l]) => <Chip key={k} small tall label={l} on={f === k} onPress={() => setP({ filter: k })} />)}</Chips> : null}
+      {mv ? <Month s={s} cat={f} /> : (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-            <View style={{ opacity: off <= -WEEK_BACK ? 0.35 : 1 }} pointerEvents={off <= -WEEK_BACK ? 'none' : 'auto'}><Round icon="chevL" size={34} label="Previous week" onPress={() => setOff(off - 1)} /></View>
-            <View style={{ flex: 1, alignItems: 'center' }}><Txt v="med">{wkRange(mon)}</Txt><Txt v="small">{wkLabel(off)}</Txt></View>
-            <View style={{ opacity: off >= WEEK_AHEAD ? 0.35 : 1 }} pointerEvents={off >= WEEK_AHEAD ? 'none' : 'auto'}><Round icon="chevR" size={34} label="Next week" onPress={() => setOff(off + 1)} /></View>
-          </View>
-          {off ? <View style={{ marginTop: -6, marginBottom: 12 }}>{link('Back to this week', () => setOff(0))}</View> : null}
           {unplanned ? (
             <TCard style={{ marginBottom: 14 }}>
               <Txt v="kicker">Sunday planning</Txt>
@@ -174,7 +186,7 @@ export default function Week({ s, view, setView, onMenu }: { s: State; view: 'we
               <View style={{ marginTop: 12 }}><Btn small arrow label="Plan your week · 2 min" onPress={() => router.push('/plan')} /></View>
             </TCard>
           ) : null}
-          <GradBox g={C.hero} style={{ borderRadius: 22, padding: 24, minHeight: 230 }}>
+          {list ? <GradBox g={C.hero} style={{ borderRadius: 22, padding: 24, minHeight: 230 }}>
             <View pointerEvents="none" style={{ position: 'absolute', right: -9, bottom: 4 }}><SvgXml xml={glyph(C, w)} width={137} height={115} /></View>
             <Txt v="kicker" color={C.heroMuted}>{heroKicker(off)}</Txt>
             <Txt v="big" color="#FFFFFF" style={{ marginTop: 13, maxWidth: 210 }}>{t}</Txt>
@@ -183,12 +195,12 @@ export default function Week({ s, view, setView, onMenu }: { s: State; view: 'we
             <Pressable accessibilityRole="button" accessibilityLabel="What do these mean?" onPress={() => setLeg(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
               <Underlined size={12.5} color="#FFFFFF">What do these mean?</Underlined><Icon name="arrow" size={14} color="#FFFFFF" />
             </Pressable>
-          </GradBox>
-          <Card style={{ padding: 0, marginTop: 14, overflow: 'hidden', borderRadius: 19 }}>
-            {weekIsos(mon).map((iso, k) => <DayRow key={iso} s={s} iso={iso} first={k === 0} />)}
-          </Card>
-          <Txt v="small" style={{ marginTop: 14, textAlign: 'center', lineHeight: 19 }}>{weekNote(off, first, `${dNum(wkOf(s.firstUse || ti))} ${mon3(wkOf(s.firstUse || ti))}`)}</Txt>
-          {off === 0 && !first ? link('See last week', () => router.push('/plan')) : null}
+          </GradBox> : <CalGrid s={s} days={cv === 'days3' ? d3.days : weekIsos(mon)} f={f} dot={(iso) => <Dot w={fc(s, iso)} size={6} />} />}
+          {list ? <Card style={{ padding: 0, marginTop: 14, overflow: 'hidden', borderRadius: 19 }}>
+            {weekIsos(mon).map((iso, k) => <DayRow key={iso} s={s} iso={iso} first={k === 0} f={f} />)}
+          </Card> : null}
+          {list ? <Txt v="small" style={{ marginTop: 14, textAlign: 'center', lineHeight: 19 }}>{weekNote(off, first, `${dNum(wkOf(s.firstUse || ti))} ${mon3(wkOf(s.firstUse || ti))}`)}</Txt> : null}
+          {list && off === 0 && !first ? link('See last week', () => router.push('/plan')) : null}
         </>
       )}
       <Legend visible={leg} onClose={() => setLeg(false)} />
