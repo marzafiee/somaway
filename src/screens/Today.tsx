@@ -169,7 +169,8 @@ export default function Today({ s, onMenu }: { s: State; onMenu: () => void }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
         <View style={{ flex: 1 }}>
           {kick ? <Txt v="kicker">{kick}</Txt> : null}
-          <Txt v="h1" style={{ marginTop: kick ? 4 : 0 }}>{partOfDay(nowKey(s))}{s.name ? `, ${s.name}` : ''}</Txt>
+          {/* at big text sizes the greeting shrinks a little to stay on one line. If that would take it too small, it wraps (fitScale in logic/fit) */}
+          <Txt v="h1" fit style={{ marginTop: kick ? 4 : 0 }}>{partOfDay(nowKey(s))}{s.name ? `, ${s.name}` : ''}</Txt>
         </View>
         <Avatar name={s.name} size={44} onPress={onMenu} />
         <TourSpot id="t-head" />
