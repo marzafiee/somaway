@@ -1,15 +1,17 @@
 // The Week tab's Filter and Change view buttons, and the hour grid behind Week grid and 3 days.
-import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Modal, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import { router } from 'expo-router';
 import { F, useColors, type Colors } from '../theme';
-import { Card, Txt } from './kit';
+import { Btn, Card, ScrollLock, Sheet, Txt, toast } from './kit';
 import { Icon } from './icons';
-import { addHref, addType, CATS, catsLabel, dayGrid, hourLabel, hourRange, MIN_M, PREFS0, slotAt, toggleCat, VIEWS, type CalView, type Cat, type WeekPrefs } from '../logic/calview';
-import { andJ, dLong, dNum, fromKey, wdOf } from '../logic/dates';
+import { addHref, addType, CATS, catsLabel, dayGrid, hourLabel, hourRange, MIN_M, PREFS0, slotAt, toggleCat, VIEWS, type CalView, type Cat, type Placed, type WeekPrefs } from '../logic/calview';
+import { applyDrop, dropAt, dropSay, undoDrop, type Drop, type Grab, type Scope, type Undo } from '../logic/drag';
+import { andJ, dLong, dNum, fromKey, FULL, wdOf } from '../logic/dates';
 import { fc, todayIso } from '../logic/forecast';
 import { inkFor } from '../logic/colors';
 import type { State } from '../logic/types';
+import { update } from '../store';
 import { loadWeekView, saveWeekView, weekViewNow } from '../weekView';
 
 /* ---------- the saved view and filter ---------- */
@@ -137,6 +139,8 @@ const HOUR = 48, GUT = 40, TAP = 44;
 const slop = (h: number, w: number) => { const v = Math.max(0, Math.ceil((TAP - h) / 2)), x = Math.max(0, Math.ceil((TAP - w) / 2)); return { top: v, bottom: v, left: x, right: x }; };
 const say = (iso: string, x: { title: string; type: string; time: string; done?: boolean }) => `${x.title}, ${x.type}, ${x.time}, ${dLong(iso)}${x.done ? ', done' : ''}`;
 const A_NEW = { shift: 'a shift', activity: 'an activity', other: 'something' };
+/** A block picked up: what it is, where the finger started (x0, y0) and where it is now (x, y) */
+type Lift = Grab & { id: number; title: string; every: boolean; iso: string; x0: number; y0: number; x: number; y: number };
 /** True while VoiceOver or TalkBack is on */
 function useReader() {
   const [on, setOn] = useState(false);
@@ -164,6 +168,50 @@ export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats
     const n = e.nativeEvent as unknown as { locationY?: number; offsetY?: number }, y = n.locationY ?? n.offsetY ?? 0;
     setGhost({ dk, iso, ...slotAt(h0 * 60 + (y / HOUR) * 60, Math.min(h1 * 60, 1410)) });
   };
+  // Hold a block, today or later, to pick it up and drag it to another time or day. Hold its bottom edge to change when it ends.
+  // Screen readers keep using the edit screen.
+  const lock = useContext(ScrollLock), [lift, setLift] = useState<Lift | null>(null), lr = useRef<Lift | null>(null), took = useRef(false);
+  const [ask, setAsk] = useState<(Drop & { title: string }) | null>(null);
+  const room = { lo: h0 * 60, hi: h1 * 60, cols: days.length, first: Math.max(0, days.findIndex((x) => x >= ti)) };
+  const landAt = (l: Lift, x: number, y: number) => dropAt(l, ((y - l.y0) / HOUR) * 60, colW ? Math.round((x - l.x0) / colW) : 0, room);
+  const at = lift ? landAt(lift, lift.x, lift.y) : null;
+  const pick = (b: Placed, iso: string, e: GestureResponderEvent, bh: number) => {
+    if (b.id == null) return;
+    const n = e.nativeEvent, l: Lift = { id: b.id, title: b.title, every: !!s.items.find((i) => i.id === b.id)?.repeat, iso, a: b.a, b: b.b, col: days.indexOf(iso),
+      mode: n.locationY > bh - Math.min(14, bh / 3) ? 'size' : 'move', x0: n.pageX, y0: n.pageY, x: n.pageX, y: n.pageY };
+    lr.current = l; took.current = false; setLift(l); setGhost(null); lock?.(true);
+  };
+  const move = (x: Drop, sc: Scope, every: boolean) => {
+    const r: { u: Undo | null } = { u: null };
+    update((d) => { r.u = applyDrop(d, x, sc); });
+    const u = r.u;
+    if (u) toast(dropSay(x, every && sc === 'all'), () => { update((d) => undoDrop(d, u)); toast('Moved back'); });
+  };
+  // the grid only draws again when the landing spot moves, every 15 minutes or one day
+  const to = (x: number, y: number) => {
+    const l = lr.current; if (!l) return;
+    const n = { ...l, x, y }, p = landAt(l, l.x, l.y), q = landAt(n, x, y);
+    lr.current = n;
+    if (p.a !== q.a || p.b !== q.b || p.col !== q.col) setLift(n);
+  };
+  const end = (ok: boolean, x: number, y: number) => {
+    const l = lr.current; lr.current = null; took.current = false; setLift(null); lock?.(false);
+    if (!ok || !l) return;
+    const t = landAt(l, x, y), dr: Drop = { id: l.id, from: l.iso, iso: days[t.col], a: t.a, b: t.b, sized: l.mode === 'size' };
+    if (dr.iso === l.iso && t.a === l.a && t.b === l.b) return;
+    if (l.every) setAsk({ ...dr, title: l.title }); else move(dr, 'all', false);
+  };
+  // the grid's touch handlers are made once, so they reach this render's to and end through a ref
+  const fns = useRef({ to, end });
+  useEffect(() => { fns.current = { to, end }; });
+  // once a block is picked up, the grid takes the finger from it, so the drag keeps going outside the block
+  const pan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: () => { if (!lr.current) return false; took.current = true; return true; },
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (e) => fns.current.to(e.nativeEvent.pageX, e.nativeEvent.pageY),
+    onPanResponderRelease: (e) => fns.current.end(true, e.nativeEvent.pageX, e.nativeEvent.pageY),
+    onPanResponderTerminate: () => fns.current.end(false, 0, 0),
+  }), []);
   const rule = { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: C.border };
   return (
     <Card style={{ padding: 0, overflow: 'hidden', borderRadius: 19 }}>
@@ -198,7 +246,7 @@ export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats
             ))}
           </View>
         ) : null}
-        <View style={{ flexDirection: 'row', height: (h1 - h0) * HOUR }}>
+        <View {...pan.panHandlers} style={{ flexDirection: 'row', height: (h1 - h0) * HOUR }}>
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             {hours.map((h) => <View key={h} style={{ position: 'absolute', left: GUT, right: 0, top: (h - h0) * HOUR, height: StyleSheet.hairlineWidth, backgroundColor: C.border }} />)}
           </View>
@@ -210,11 +258,13 @@ export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats
               {d.iso >= ti ? <Pressable accessibilityRole="button" accessibilityLabel={`Add on ${dLong(d.iso)}`} onPress={(e) => tap(d.iso, e)} style={StyleSheet.absoluteFill} /> : null}
               {colW ? d.timed.map((b) => {
                 const cw = colW / b.cols, bw = cw - 2, bh = (Math.max(b.b - b.a, MIN_M) / 60) * HOUR - 2, roomy = bh > 40 && !narrow;
-                const k = b.color ? inkFor(b.color, C) : null, tc = k ? C.text : C.tintText;
+                const k = b.color ? inkFor(b.color, C) : null, tc = k ? C.text : C.tintText, up = lift?.id === b.id && lift.iso === d.iso;
                 return (
                   <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={say(d.iso, b)} onPress={() => go(d.iso, b.id)} hitSlop={slop(bh, bw)}
+                    onLongPress={!reader && b.id != null && d.iso >= ti ? (e) => pick(b, d.iso, e, bh) : undefined} delayLongPress={300}
+                    onPressOut={() => { if (lr.current && !took.current) end(false, 0, 0); }}
                     style={({ pressed }) => ({ position: 'absolute', top: ((b.a - h0 * 60) / 60) * HOUR + 1, left: b.col * cw + 1, width: bw, height: bh, overflow: 'hidden',
-                      borderRadius: 6, borderLeftWidth: 3, borderLeftColor: k ? k.ink : ink[b.cat], backgroundColor: k ? k.fill : C.tint, paddingHorizontal: 3, paddingVertical: 2, opacity: pressed ? 0.75 : 1 })}>
+                      borderRadius: 6, borderLeftWidth: 3, borderLeftColor: k ? k.ink : ink[b.cat], backgroundColor: k ? k.fill : C.tint, paddingHorizontal: 3, paddingVertical: 2, opacity: up ? 0.35 : pressed ? 0.75 : 1 })}>
                     <Txt v="med" numberOfLines={bh > 40 ? 3 : 1} color={tc} style={{ fontSize: 10.5, lineHeight: 13 }}>{b.title}</Txt>
                     {roomy ? <Txt v="small" numberOfLines={1} color={tc} style={{ fontSize: 10, lineHeight: 12 }}>{b.time}</Txt> : null}
                   </Pressable>
@@ -227,10 +277,21 @@ export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats
                   <Txt v="med" numberOfLines={3} color={C.tintText} style={{ fontSize: 10.5, lineHeight: 13, textAlign: 'center' }}>{narrow ? `+\n${fromKey(g.a)}` : `+ ${fromKey(g.a)}`}</Txt>
                 </Pressable>
               ) : null}
+              {lift && at && days[at.col] === d.iso ? (
+                <View pointerEvents="none" style={{ position: 'absolute', top: ((at.a - h0 * 60) / 60) * HOUR + 1, left: 1, right: 1, height: (Math.max(at.b - at.a, MIN_M) / 60) * HOUR - 2, borderRadius: 6, borderWidth: 1.5,
+                  borderColor: C.primary, backgroundColor: C.surface, paddingHorizontal: 3, paddingVertical: 2, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6 }}>
+                  <Txt v="med" numberOfLines={1} style={{ fontSize: 10.5, lineHeight: 13 }}>{lift.title}</Txt>
+                  <Txt v="small" numberOfLines={2} color={C.text} style={{ fontSize: 10, lineHeight: 12 }}>{lift.mode === 'size' ? `to ${fromKey(at.b)}` : narrow ? fromKey(at.a) : `${fromKey(at.a)}–${fromKey(at.b)}`}</Txt>
+                </View>
+              ) : null}
             </View>
           ))}
         </View>
       </View>
+      <Sheet visible={!!ask} onClose={() => setAsk(null)} title={ask?.sized ? 'Change which?' : 'Move which?'} sub={ask ? `${ask.title} repeats every ${FULL[wdOf(ask.from)]}.` : undefined}>
+        <Btn label="Just this day" onPress={() => { const x = ask; setAsk(null); if (x) move(x, 'one', true); }} />
+        <Btn kind="light" style={{ marginTop: 10 }} label={ask ? `Every ${FULL[wdOf(ask.from)]}` : 'Every week'} onPress={() => { const x = ask; setAsk(null); if (x) move(x, 'all', true); }} />
+      </Sheet>
     </Card>
   );
 }
