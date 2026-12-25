@@ -25,6 +25,7 @@ export interface Item {
   note?: string;         // e.g. "Moved from Wednesday"
   gcal?: GcalRef;        // set when the item is a copy of a Google Calendar event (#17)
   color?: ClassColor;    // classes: the course colour. logic/colors.ts turns it into inks.
+  colorSet?: true;       // a colour picked in the app. It wins over the event's colour from Google Calendar.
 }
 
 /** A course colour, named like Google Calendar's 11 event colours */
@@ -163,7 +164,7 @@ export interface GoogleUser { id: string; email: string; name: string; given: st
 /** What an item copied from Google Calendar remembers. k is one event on one day. up is when Google last changed the event. */
 export interface GcalRef { cal: string; k: string; up: string }
 /** What a calendar's events become in your week */
-export type GcalKind = 'activity' | 'shift' | 'deadline';
+export type GcalKind = 'activity' | 'shift' | 'deadline' | 'class';
 export interface GcalCal { id: string; name: string; color: string; on: boolean; kind: GcalKind; primary?: boolean }
 export interface Gcal {
   cals: GcalCal[];                   // your Google calendars. on: brought into your week

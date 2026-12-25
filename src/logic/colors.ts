@@ -26,6 +26,25 @@ export const GCOLOR: Record<string, ClassColor> = {
   '7': 'peacock', '8': 'graphite', '9': 'blueberry', '10': 'basil', '11': 'tomato',
 };
 
+/** Google Calendar's event colours by colorId, as its API sends them */
+const GHEX: Record<string, string> = {
+  '1': '#a4bdfc', '2': '#7ae7bf', '3': '#dbadff', '4': '#ff887c', '5': '#fbd75b', '6': '#ffb878',
+  '7': '#46d6db', '8': '#e1e1e1', '9': '#5484ed', '10': '#51b749', '11': '#dc2127',
+};
+const rgb = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+/** The colour nearest a calendar's colour, like '#9fe1e7'. undefined when it isn't a hex colour. */
+export function nearColor(hex: string): ClassColor | undefined {
+  const h = /^#[0-9a-f]{3}$/i.test(hex) ? '#' + hex.slice(1).split('').map((x) => x + x).join('') : hex;
+  if (!/^#[0-9a-f]{6}$/i.test(h)) return undefined;
+  const [r, g, b] = rgb(h);
+  let best: ClassColor | undefined, far = Infinity;
+  for (const id of Object.keys(GHEX)) {
+    const [x, y, z] = rgb(GHEX[id]), d = (r - x) ** 2 + (g - y) ** 2 + (b - z) ** 2;
+    if (d < far) { far = d; best = GCOLOR[id]; }
+  }
+  return best;
+}
+
 const BY_KEY = new Map(COLORS.map((c) => [c.key, c]));
 /** The colours we pick for you, in order. Graphite is grey, so you only get it by choosing it. */
 const AUTO = COLORS.filter((c) => c.key !== 'graphite').map((c) => c.key);

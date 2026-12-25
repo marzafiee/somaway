@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { applyGcal, dropCal, freshItems, gcalCount, gcalLine, gcalWindow, guessKind, mergeCals, removeGcal, toItems, type GEvent } from '../gcal';
+import { recolor } from '../classes';
+import { nearColor } from '../colors';
 import { applySetup, EMPTY_SETUP } from '../setup';
 import { defaults } from '../state';
 import type { GcalCal, State } from '../types';
@@ -27,7 +29,8 @@ describe('guessKind', () => {
     expect(guessKind('Work shifts')).toBe('shift');
     expect(guessKind('Homework')).toBe('deadline');
     expect(guessKind('Canvas assignments')).toBe('deadline');
-    expect(guessKind('Classes')).toBe('activity');
+    expect(['Classes', 'Lectures', 'Tutorial', 'Seminars', 'Chem lab'].map(guessKind)).toEqual(['class', 'class', 'class', 'class', 'class']);
+    expect(guessKind('Classical music')).toBe('activity');
   });
 });
 
@@ -121,6 +124,32 @@ describe('applyGcal', () => {
     d.gcal!.cals[0].on = false;
     applyGcal(d, [], WIN, []);
     expect(d.items).toEqual([]);
+  });
+});
+
+describe('classes from Google', () => {
+  const uni: GcalCal = { id: 'uni@x', name: 'Lectures', color: '#16a765', on: true, kind: 'class' };
+  const lec = (up: string, to: string, colorId?: string) => ev('c', '2025-03-10', '08:00', to, { summary: 'Statistics', updated: up, colorId });
+  it("take the event's colour, or the colour nearest the calendar's", () => {
+    expect(toItems(lec('1', '09:30', '3'), uni)).toEqual([
+      { title: 'Statistics', rem: 'none', color: 'grape', type: 'class', date: '2025-03-10', start: '8:00 AM', end: '9:30 AM', gcal: { cal: 'uni@x', k: 'uni@x|c|2025-03-10', up: '1' } },
+    ]);
+    expect(toItems(lec('1', '09:30'), uni)[0].color).toBe('basil');
+    expect(toItems(lec('1', '09:30'), { ...uni, color: '' })[0].color).toBeUndefined();
+    expect(toItems(ev('s', '2025-03-10', '09:00', '13:00', { colorId: '3' }), work)[0].color).toBeUndefined();
+  });
+  it('find the nearest of the 11 event colours', () => {
+    expect(['#dc2127', '#16a765', '#9fc6e7', '#c2c2c2', '#00f', 'red', ''].map(nearColor)).toEqual(['tomato', 'basil', 'lavender', 'graphite', 'blueberry', undefined, undefined]);
+  });
+  it('keep a colour you picked when the event changes in Google', () => {
+    const d = st([uni]);
+    sync(d, [lec('1', '09:30', '3')], uni);
+    d.items[0].color = 'tomato';
+    sync(d, [lec('2', '10:00', '3')], uni);
+    expect(d.items[0]).toMatchObject({ color: 'grape', end: '10:00 AM' });
+    d.items = recolor(d.items, 'Statistics', 'tomato', true);
+    sync(d, [lec('3', '10:30', '5')], uni);
+    expect(d.items[0]).toMatchObject({ color: 'tomato', colorSet: true, end: '10:30 AM' });
   });
 });
 
