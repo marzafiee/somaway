@@ -10,6 +10,7 @@ import { RemindRows } from '../src/ui/remind';
 import { NotifBanner, TestNotifButton } from '../src/ui/notif';
 import { fmtH } from '../src/logic/dates';
 import { stepSleepGoal } from '../src/logic/body';
+import { classesSub } from '../src/logic/content';
 import { aicName, fullName, unameOf } from '../src/logic/profile';
 import { enterDemo, leaveDemo, replayFirstRun, setDemoDay, update, useStore } from '../src/store';
 import { askDeleteData, askLogOut } from '../src/session';
@@ -23,7 +24,7 @@ import { trackOf } from '../src/logic/track';
 
 export default function Settings() {
   const s = useStore(), C = useColors();
-  const cls = s.classes, un = unameOf(s), place = s.sups[0]?.place || 'Your profile';
+  const un = unameOf(s), place = s.sups[0]?.place || 'Your profile';
   const sec = (t: string) => <Txt v="sec" style={{ marginTop: 26, marginBottom: 10 }}>{t}</Txt>;
   const see = (ic: string, t: string, sub: string, first?: boolean) => (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderColor: C.border }}>
@@ -37,7 +38,7 @@ export default function Settings() {
       <Txt v="h1" style={{ marginTop: 6 }}>Settings</Txt>
       {sec('You')}
       <Row sq={<Avatar name={s.name} />} title={fullName(s)} sub={`${un ? '@' + un + ' · ' : ''}${place}`} onPress={() => router.push('/profile')} />
-      <Row icon="book" title="Your classes" sub={cls ? `${cls.days.join(', ')} · ${cls.start}–${cls.end}` : 'Not added'} onPress={() => router.push('/profile')} />
+      <Row icon="book" title="Your classes" sub={classesSub(s)} onPress={() => router.push('/list?kind=classes')} />
 
       {sec('Appearance')}
       <Seg options={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match phone']]} value={s.theme} onChange={(v) => update((d) => { d.theme = v as Theme; })} />

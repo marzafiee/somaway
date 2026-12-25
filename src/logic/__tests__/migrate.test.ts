@@ -1,8 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
-import { DV, migrate } from '../migrate';
+import { addDays, wdOf } from '../dates';
+import { base, clsStart, hours, timeline } from '../forecast';
+import { CLS_FROM, DV, migrate } from '../migrate';
 import { loggedOut, weekToRestore } from '../session';
-import { defaults } from '../state';
-import type { Item, Track } from '../types';
+import { defaults, demoState } from '../state';
+import type { Item, State, Track } from '../types';
 
 const old: Item[] = [
   { id: 1, type: 'shift', title: 'Ashesi Shop', date: '2026-11-25', start: '12:00 PM', end: '4:30 PM', rem: '1h' },
@@ -43,5 +45,39 @@ describe('bringing saved data up to date', () => {
     const w = weekToRestore(loggedOut(defaults()), migrate(kept));
     expect(w?.v).toBe(DV);
     expect(w?.items.map((i) => i.rems)).toEqual([['1h'], [], []]);
+  });
+});
+
+describe('class times in Settings become class items', () => {
+  // Version 3 data: class times on Mon, Wed and Fri, and a nextId that fell behind the ids in use
+  const v3 = (): State => ({ ...defaults(), v: 3, onboarded: true, items: old.map((i) => ({ ...i, rems: [] })), nextId: 2, classes: { days: ['Mon', 'Wed', 'Fri'], start: '8:00 AM', end: '9:30 AM' } });
+  it('keeps busy hours, forecasts and class times the same in every week, holidays included', () => {
+    const a = v3(), b = migrate(v3());
+    const days = [...Array.from({ length: 49 }, (_, k) => addDays('2026-11-23', k)), ...Array.from({ length: 14 }, (_, k) => addDays('2025-09-01', k))];
+    const all = (s: State) => days.map((d) => [d, hours(s, d), base(s, d), clsStart(s, d), timeline(s, d).map((r) => [r.time, r.label])]);
+    expect(all(b)).toEqual(all(a));
+    expect([hours(b, '2026-12-23'), hours(b, '2026-12-25')]).toEqual([1.5, 0]);
+  });
+  it('makes one weekly series called Classes, with ids after every id in use', () => {
+    const m = migrate(v3()), c = m.items.filter((i) => i.type === 'class');
+    expect(c.map((i) => [i.id, wdOf(i.date), i.start, i.end])).toEqual([[5, 'Mon', '8:00 AM', '9:30 AM'], [6, 'Wed', '8:00 AM', '9:30 AM'], [7, 'Fri', '8:00 AM', '9:30 AM']]);
+    expect(c.every((i) => i.title === 'Classes' && i.repeat && i.series === 4 && i.rems?.length === 0 && i.date >= CLS_FROM && i.date < addDays(CLS_FROM, 7))).toBe(true);
+    expect([m.items.length, m.classes, m.nextId, m.clsMoved, m.v]).toEqual([6, null, 8, true, DV]);
+  });
+  it('runs once', () => {
+    const m = migrate(v3());
+    expect(migrate(m)).toBe(m);
+  });
+  it('adds nothing without class times', () => {
+    const m = migrate({ ...v3(), classes: null }), e = migrate({ ...v3(), classes: { days: [], start: '', end: '' } });
+    expect([m.items.length, m.nextId, m.clsMoved]).toEqual([3, 2, undefined]);
+    expect([e.items.length, e.classes, e.clsMoved]).toEqual([3, null, undefined]);
+  });
+  it('gives the demo its classes as items too, 8:00 to 11:00 on weekdays', () => {
+    const d = demoState('mon'), ids = d.items.map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(d.nextId).toBeGreaterThan(Math.max(...ids));
+    expect(d.classes).toBeNull();
+    expect(timeline(d, '2026-11-23')[0]).toMatchObject({ time: '8:00 AM', label: 'Classes until 11:00 AM' });
   });
 });

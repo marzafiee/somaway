@@ -8,7 +8,8 @@ import { demoPatch } from './logic/demo';
 import { defaults } from './logic/state';
 import { migrate } from './logic/migrate';
 import { loggedOut, planLogOut, weekToKeep, weekToRestore, type LogOutPlan } from './logic/session';
-import { base, fcBase, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast';
+import { base, fcBase, isClass, shiftOn, todayIso, WORSE, BETTER } from './logic/forecast';
+import { courseKey, recolor } from './logic/classes';
 import { makeSug, rollUp } from './logic/body';
 import { pastToast, savedEn, withEnergy } from './logic/checkin';
 import { applySeries, oneOff, type SeriesSave } from './logic/series';
@@ -168,10 +169,18 @@ export function deleteCheckin(iso: string, idx: number) {
 export function setSleep(iso: string, hours: number) { update((d) => { const b = d.bodyLog[iso] || { sl: null, en: null, tg: [], fw: [], ent: [] }; b.sl = hours; d.bodyLog[iso] = b; }); }
 
 /* ---------- plans ---------- */
+/** A class adds its name to your courses. Its colour goes on every class with that name. */
+function classSaved(d: State, it: Item) {
+  const t = isClass(it) ? (it.title || '').trim() : '';
+  if (!t) return;
+  if (!d.courses.some((c) => courseKey(c) === courseKey(t))) d.courses.push(t);
+  if (it.color) d.items = recolor(d.items, t, it.color);
+}
 /** scope 'one' changes only this date of a repeating item */
 export function saveItem(it: Item, scope: 'all' | 'one' = 'all', iso?: string) {
   update((d) => {
     if (it.type === 'deadline' && it.course && !d.courses.includes(it.course)) d.courses.push(it.course);
+    classSaved(d, it);
     if (!it.id) { it.id = d.nextId++; d.items.push(it); return; }
     const k = d.items.findIndex((x) => x.id === it.id);
     if (k < 0) { d.items.push(it); return; }
@@ -191,9 +200,13 @@ export function deleteItem(id: number, scope: 'all' | 'one' = 'all', iso?: strin
   });
 }
 /** Saves a plan on one or more days. Returns the days saved, earliest first. */
-export function saveSeries(x: SeriesSave): Item[] { let out: Item[] = []; update((d) => { out = applySeries(d, x); }); return out; }
+export function saveSeries(x: SeriesSave): Item[] { let out: Item[] = []; update((d) => { classSaved(d, x.base); out = applySeries(d, x); }); return out; }
 export function toggleDone(id: number) { update((d) => { const it = d.items.find((x) => x.id === id); if (it) it.done = !it.done; }); }
 export function markPlanned(mon: string) { update((d) => { d.planned[mon] = true; }); }
+/** How long a free stretch between classes has to be to count as a break, in minutes. 0: breaks don't count. */
+export function setBrk(m: number) { update((d) => { d.brk = m; }); }
+/** Your classes showed its note about class times becoming classes, so it doesn't show again */
+export function clsMovedSeen() { if (S.clsMoved) update((d) => { delete d.clsMoved; }); }
 
 /* ---------- forecast that fits you ---------- */
 export function saveMM(iso: string, dir: Dir, reasons: string[]) {

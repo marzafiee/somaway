@@ -76,7 +76,7 @@ export default function Home() {
         <Txt v="sec" style={{ marginTop: 20, marginBottom: 10, fontFamily: F.body, fontSize: 15 }}>Add to your week</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {[['shift', 'Shift', 'shift'], ['deadline', 'Deadline', 'flag'], ['class', 'Class', 'book'], ['activity', 'Activity', 'star']].map(([t, l, ic]) => (
-            <Pressable key={t} accessibilityRole="button" onPress={() => go(t === 'class' ? '/profile' : `/edit?type=${t}`)} style={({ pressed }) => ({ width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 56, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, opacity: pressed ? 0.8 : 1 })}>
+            <Pressable key={t} accessibilityRole="button" onPress={() => go(`/edit?type=${t}`)} style={({ pressed }) => ({ width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 56, borderRadius: 16, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' }}><Icon name={ic} size={18} color={C.tintText} /></View>
               <Txt v="body">{l}</Txt>
             </Pressable>

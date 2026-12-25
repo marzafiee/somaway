@@ -1,7 +1,8 @@
 // Learn articles and how-to tips shown on Today ("Picked for your week").
-import { andJ, FULL, fmtR, wdOf, weekIsos } from './dates';
+import { andJ, FULL, fmtH, fmtR, wdOf, weekIsos } from './dates';
 import { focusMon, stormDay, shiftOn } from './forecast';
 import { lwk } from './body';
+import { courses, weekMins } from './classes';
 import type { State } from './types';
 
 export interface Article { id: string; t: string; r: string; c: string; ic: string; intro: (s: State) => string; tips: [string, string][] }
@@ -132,6 +133,23 @@ export interface TodayTip { k: string; kind: TipKind; ic: string; t: string; sub
 /** A break counts from 2 hours unless she picks another length in Your classes */
 export const BRK = 120;
 export const brkOf = (s: State) => s.brk ?? BRK;
+/** The break lengths she can pick in Your classes, in minutes. 0: breaks don't count. */
+export const BRK_OPTS: [number, string][] = [[30, '30 minutes'], [60, '1 hour'], [90, '1½ hours'], [120, '2 hours'], [180, '3 hours'], [0, "Don't count breaks"]];
+/** The courses in Your classes: classes that still happen, by course */
+export function classesNow(s: State) {
+  const ti = todayIso(s);
+  return courses({ ...s, items: s.items.filter((i) => i.type === 'class' && (i.repeat ? !i.until || i.until >= ti : i.date >= ti)) });
+}
+/** The line under Your classes in Settings: "3 courses · 9h a week" in the week you are planning */
+export function classesSub(s: State) {
+  const n = classesNow(s).length;
+  return n ? `${n} ${n === 1 ? 'course' : 'courses'} · ${fmtH(weekMins(s, focusMon(s)) / 60)} a week` : 'Not added';
+}
+/** The line under Breaks between classes */
+export function brkSub(s: State) {
+  const o = BRK_OPTS.find(([m]) => m === brkOf(s));
+  return !brkOf(s) ? 'Off. Step outside tips come after class.' : `Step outside tip: breaks of ${o ? o[1] : fmtSl(brkOf(s))} or more`;
+}
 /** The free stretches between a day's classes that count as a break: at least her break length, with no shift or other timed plan in them */
 export function breaksOn(s: State, iso: string): { s: number; e: number }[] {
   const min = brkOf(s), B = dayBlocks(s, iso), out: { s: number; e: number }[] = [];
