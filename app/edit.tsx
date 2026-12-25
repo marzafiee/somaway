@@ -21,14 +21,16 @@ const defRems = (t: ItemType): Rem[] => (t === 'deadline' ? ['1d'] : t === 'shif
 
 export default function Edit() {
   const s = useStore(), C = useColors();
-  const p = useLocalSearchParams<{ id?: string; type?: string; iso?: string }>();
+  const p = useLocalSearchParams<{ id?: string; type?: string; iso?: string; start?: string; end?: string }>();
   const ti = todayIso(s);
   const old = p.id ? s.items.find((i) => i.id === +p.id!) : undefined;
+  // a slot tapped on the Week grid brings its own times, and happens just that day
+  const slot = !old && tkey(p.start) != null && tkey(p.end) != null;
   const [type, setType] = useState<ItemType>(old ? old.type : ((p.type as ItemType) || 'shift'));
   const places = useMemo(() => Array.from(new Set([...s.sups.map((x) => x.place), ...s.items.filter((i) => i.type === 'shift').map((i) => i.title)].filter(Boolean))), [s.sups, s.items]);
   const [f, setF] = useState<Item>(() => old ? { ...old, date: old.repeat && p.iso ? p.iso : old.date, rems: remsOf(old) } : {
     id: 0, type: (p.type as ItemType) || 'shift', title: (p.type || 'shift') === 'shift' ? places[0] || '' : '', date: p.iso && p.iso >= ti ? p.iso : ti,
-    start: (p.type || 'shift') === 'shift' ? '12:00 PM' : '', end: (p.type || 'shift') === 'shift' ? '4:30 PM' : '', due: '', repeat: (p.type || 'shift') === 'shift',
+    start: slot ? p.start : (p.type || 'shift') === 'shift' ? '12:00 PM' : '', end: slot ? p.end : (p.type || 'shift') === 'shift' ? '4:30 PM' : '', due: '', repeat: !slot && (p.type || 'shift') === 'shift',
     sup: s.sups[0]?.id, rems: defRems((p.type as ItemType) || 'shift'), course: '',
   });
   const [wk, setWk] = useState(wkOf(f.date));
@@ -208,3 +210,4 @@ export default function Edit() {
     </Screen>
   );
 }
+

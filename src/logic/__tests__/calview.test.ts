@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { CATS, catOf, catsLabel, dayGrid, dayLineIn, hourLabel, hourRange, inCats, inFilter, layout, MIN_M, normCats, PREFS0, readPrefs, threeDays, toggleCat, VIEWS, type Block } from '../calview';
+import { addHref, addType, CATS, catOf, catsLabel, dayGrid, dayLineIn, hourLabel, hourRange, inCats, inFilter, layout, MIN_M, normCats, PREFS0, readPrefs, slotAt, threeDays, toggleCat, VIEWS, type Block } from '../calview';
 import { dayLine } from '../forecast';
 import { defaults } from '../state';
 import type { Item, State } from '../types';
@@ -114,6 +114,32 @@ describe('the hour grid', () => {
   });
 });
 
+describe('tap an empty slot to add', () => {
+  it('adds a shift, unless the filter shows just one of shifts, activities or other', () => {
+    expect(addType([])).toBe('shift');
+    expect(addType(['school'])).toBe('shift');
+    expect(addType(['activity'])).toBe('activity');
+    expect(addType(['school', 'other'])).toBe('other');
+    expect(addType(['shift', 'activity'])).toBe('shift');
+    expect(addType(['activity', 'other'])).toBe('shift');
+  });
+
+  it('snaps to the half hour, an hour long, and stays inside the day', () => {
+    expect(slotAt(900)).toEqual({ a: 900, b: 960 });
+    expect(slotAt(929)).toEqual({ a: 900, b: 960 });
+    expect(slotAt(931.5)).toEqual({ a: 930, b: 990 });
+    expect(slotAt(-5)).toEqual({ a: 0, b: 60 });
+    expect(slotAt(1430)).toEqual({ a: 1350, b: 1410 });
+    expect(slotAt(1300, 22 * 60)).toEqual({ a: 1260, b: 1320 });
+  });
+
+  it('opens Add with the date, and the times when a slot was tapped', () => {
+    expect(addHref(XMAS, 'shift', { a: 900, b: 960 })).toBe('/edit?type=shift&iso=2026-12-25&start=3%3A00%20PM&end=4%3A00%20PM');
+    expect(addHref(MON, 'other', slotAt(690))).toBe('/edit?type=other&iso=2026-11-23&start=11%3A30%20AM&end=12%3A30%20PM');
+    expect(addHref(MON, 'activity')).toBe('/edit?type=activity&iso=2026-11-23');
+  });
+});
+
 describe('the 3 days view', () => {
   const ti = '2026-11-22', fm = MON;
   it('starts today and moves 3 days at a time', () => {
@@ -150,4 +176,5 @@ describe('the saved view and filter', () => {
     expect(readPrefs('{"view":"week","filter":"all"}')).toEqual({ view: 'week', cats: [] });
   });
 });
+
 

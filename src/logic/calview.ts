@@ -1,7 +1,7 @@
 // The Week tab's views (list, week grid, 3 days, month) and its filter. Pure, so the rules can be tested without React Native.
-import { addDays, dayDiff, dNum, durM, fmtR, HOL, mon3, tkey } from './dates';
+import { addDays, dayDiff, dNum, durM, fmtR, fromKey, HOL, mon3, tkey } from './dates';
 import { counts, dayLine, fmtRange, hasClass, itemH, itemsOn, itemTime, itemWord, TYPE_LABEL, wkLabel, WEEK_AHEAD, WEEK_BACK } from './forecast';
-import type { Item, State } from './types';
+import type { Item, ItemType, State } from './types';
 
 /* ---------- views ---------- */
 export type CalView = 'list' | 'week' | 'days3' | 'month';
@@ -95,6 +95,23 @@ export function hourRange(days: { timed: Block[] }[]): [number, number] {
 /** "7 AM", "12 PM" */
 export const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 
+/* ---------- tap an empty slot to add ---------- */
+/** What a tap on an empty slot adds: a shift, unless the filter shows exactly one of shifts, activities or other */
+export function addType(cs: readonly Cat[]): 'shift' | 'activity' | 'other' {
+  const t = cs.filter((c): c is 'shift' | 'activity' | 'other' => c !== 'school');
+  return t.length === 1 ? t[0] : 'shift';
+}
+/** The slot a tap lands in: its half hour, an hour long. m: minutes after midnight. It ends by `last`, 11:30 PM unless the grid stops sooner. */
+export function slotAt(m: number, last = 1410): { a: number; b: number } {
+  const a = Math.max(0, Math.min(Math.floor(m / 30) * 30, last - 60));
+  return { a, b: a + 60 };
+}
+/** Opens Add on that date. With a slot it's filled in with those times, just this day. */
+export function addHref(iso: string, type: ItemType, slot?: { a: number; b: number }) {
+  const q = `/edit?type=${type}&iso=${iso}`;
+  return slot ? `${q}&start=${encodeURIComponent(fromKey(slot.a))}&end=${encodeURIComponent(fromKey(slot.b))}` : q;
+}
+
 /** "23–25 Nov", or "30 Nov–2 Dec" */
 function span(a: string, b: string) { return mon3(a) === mon3(b) ? `${dNum(a)}–${dNum(b)} ${mon3(b)}` : `${dNum(a)} ${mon3(a)}–${dNum(b)} ${mon3(b)}`; }
 /** The 3 days view starts today, moves 3 days at a time and reaches as far as the week arrows do */
@@ -118,3 +135,4 @@ export function readPrefs(raw: string | null): WeekPrefs {
   const cats = Array.isArray(o.cats) ? o.cats : typeof o.filter === 'string' ? [o.filter] : [];
   return { view: VIEWS.find((v) => v.k === o.view)?.k || 'list', cats: normCats(cats) };
 }
+

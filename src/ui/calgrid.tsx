@@ -1,12 +1,12 @@
 // The Week tab's Filter and Change view buttons, and the hour grid behind Week grid and 3 days.
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import { router } from 'expo-router';
 import { F, useColors, type Colors } from '../theme';
 import { Card, Txt } from './kit';
 import { Icon } from './icons';
-import { CATS, catsLabel, dayGrid, hourLabel, hourRange, MIN_M, PREFS0, toggleCat, VIEWS, type CalView, type Cat, type WeekPrefs } from '../logic/calview';
-import { andJ, dLong, dNum, wdOf } from '../logic/dates';
+import { addHref, addType, CATS, catsLabel, dayGrid, hourLabel, hourRange, MIN_M, PREFS0, slotAt, toggleCat, VIEWS, type CalView, type Cat, type WeekPrefs } from '../logic/calview';
+import { andJ, dLong, dNum, fromKey, wdOf } from '../logic/dates';
 import { fc, todayIso } from '../logic/forecast';
 import type { State } from '../logic/types';
 import { loadWeekView, saveWeekView, weekViewNow } from '../weekView';
@@ -135,14 +135,34 @@ const HOUR = 48, GUT = 40, TAP = 44;
 /** Reaches about 44pt around something smaller */
 const slop = (h: number, w: number) => { const v = Math.max(0, Math.ceil((TAP - h) / 2)), x = Math.max(0, Math.ceil((TAP - w) / 2)); return { top: v, bottom: v, left: x, right: x }; };
 const say = (iso: string, x: { title: string; type: string; time: string; done?: boolean }) => `${x.title}, ${x.type}, ${x.time}, ${dLong(iso)}${x.done ? ', done' : ''}`;
+const A_NEW = { shift: 'a shift', activity: 'an activity', other: 'something' };
+/** True while VoiceOver or TalkBack is on */
+function useReader() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isScreenReaderEnabled().then(setOn).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setOn);
+    return () => sub?.remove();
+  }, []);
+  return on;
+}
 
 /** Week grid (7 days) and 3 days: a column for each day, an hour on each row, and a strip for the day's untimed things. */
 export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats: Cat[]; dot: (iso: string) => React.ReactNode }) {
-  const C = useColors(), ti = todayIso(s), ink = catInk(C), [w, setW] = useState(0);
+  const C = useColors(), ti = todayIso(s), ink = catInk(C), [w, setW] = useState(0), reader = useReader();
   const grid = days.map((iso) => ({ iso, ...dayGrid(s, iso, cats) }));
   const [h0, h1] = hourRange(grid), hours = Array.from({ length: h1 - h0 }, (_, k) => h0 + k);
   const colW = w ? (w - GUT) / days.length : 0, narrow = days.length > 3, strip = grid.some((d) => d.allDay.length);
   const go = (iso: string, id?: number) => router.push(id == null ? `/day/${iso}` : `/edit?id=${id}&iso=${iso}`);
+  // Tap an empty slot, today or later: the first tap shows a ghost, a tap on the ghost opens Add. It goes when the days change.
+  const kind = addType(cats), dk = days.join(), [ghost, setGhost] = useState<{ dk: string; iso: string; a: number; b: number } | null>(null);
+  const g = ghost && ghost.dk === dk ? ghost : null;
+  const tap = (iso: string, e: GestureResponderEvent) => {
+    // a screen reader can't aim at a time, so it goes straight to Add on that day
+    if (reader) { router.push(addHref(iso, kind)); return; }
+    const n = e.nativeEvent as unknown as { locationY?: number; offsetY?: number }, y = n.locationY ?? n.offsetY ?? 0;
+    setGhost({ dk, iso, ...slotAt(h0 * 60 + (y / HOUR) * 60, Math.min(h1 * 60, 1410)) });
+  };
   const rule = { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: C.border };
   return (
     <Card style={{ padding: 0, overflow: 'hidden', borderRadius: 19 }}>
@@ -182,6 +202,7 @@ export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats
           </View>
           {grid.map((d) => (
             <View key={d.iso} style={{ flex: 1, borderLeftWidth: StyleSheet.hairlineWidth, borderColor: C.border }}>
+              {d.iso >= ti ? <Pressable accessibilityRole="button" accessibilityLabel={`Add on ${dLong(d.iso)}`} onPress={(e) => tap(d.iso, e)} style={StyleSheet.absoluteFill} /> : null}
               {colW ? d.timed.map((b) => {
                 const cw = colW / b.cols, bw = cw - 2, bh = (Math.max(b.b - b.a, MIN_M) / 60) * HOUR - 2, roomy = bh > 40 && !narrow;
                 return (
@@ -193,6 +214,13 @@ export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats
                   </Pressable>
                 );
               }) : null}
+              {g && g.iso === d.iso ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Add ${A_NEW[kind]} at ${fromKey(g.a)}, ${dLong(d.iso)}`} onPress={() => { setGhost(null); router.push(addHref(d.iso, kind, g)); }}
+                  style={({ pressed }) => ({ position: 'absolute', top: ((g.a - h0 * 60) / 60) * HOUR + 1, left: 1, right: 1, height: ((g.b - g.a) / 60) * HOUR - 2, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed',
+                    borderColor: C.primary, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2, opacity: pressed ? 0.75 : 1 })}>
+                  <Txt v="med" numberOfLines={3} color={C.tintText} style={{ fontSize: 10.5, lineHeight: 13, textAlign: 'center' }}>{narrow ? `+\n${fromKey(g.a)}` : `+ ${fromKey(g.a)}`}</Txt>
+                </Pressable>
+              ) : null}
             </View>
           ))}
         </View>
@@ -200,4 +228,5 @@ export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats
     </Card>
   );
 }
+
 
