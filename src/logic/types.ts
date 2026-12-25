@@ -26,7 +26,13 @@ export interface Item {
   rems?: Rem[];          // every reminder on this item. [] is none.
   note?: string;         // e.g. "Moved from Wednesday"
   gcal?: GcalRef;        // set when the item is a copy of a Google Calendar event (#17)
+  color?: ClassColor;    // classes: the course colour. logic/colors.ts turns it into inks.
 }
+
+/** A course colour, named like Google Calendar's 11 event colours */
+export type ClassColor =
+  | 'tomato' | 'flamingo' | 'tangerine' | 'banana' | 'sage' | 'basil'
+  | 'peacock' | 'blueberry' | 'lavender' | 'grape' | 'graphite';
 
 export interface Sup {
   id: string; name: string; role: string; place: string; phone?: string;
