@@ -1,23 +1,40 @@
 import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useColors } from '../src/theme';
+import { F, useColors } from '../src/theme';
 import { Btn, Card, Chip, Chips, Field, Header, OwnChip, Screen, Sec, Seg, Sheet, Toggle, Txt, toast } from '../src/ui/kit';
 import { TimeField, TimePicker, type TimePick } from '../src/ui/time';
 import { DateField, WeekStrip } from '../src/ui/days';
 import { andJ, DAYS, dLabel, durM, fmtH, FULL, wdOf, weekIsos, wkOf, tkey, type Day } from '../src/logic/dates';
 import { todayIso, TYPE_LABEL } from '../src/logic/forecast';
+import { courseKey, courses } from '../src/logic/classes';
+import { autoColor, COLORS, inkFor } from '../src/logic/colors';
 import { makeRemAt, remAt, remLabel, remsOf, REM_PRE } from '../src/logic/rems';
 import { nextOn, seriesOf, type Repeat } from '../src/logic/series';
 import { deleteItem, newSupId, saveItem, saveSeries, saveSup, useStore } from '../src/store';
 import { CAN_RING } from '../src/notify';
 import { RINGS_IN_APP } from '../src/ui/notif';
-import type { Item, ItemType, Rem } from '../src/logic/types';
+import type { ClassColor, Item, ItemType, Rem } from '../src/logic/types';
 import { SAMPLE_PLACE } from '../src/logic/sample';
 
-const HINT: Record<string, string> = { shift: 'Shifts count the most toward your forecast.', deadline: 'Counts toward your forecast until you tick it off.', activity: 'Counts toward your forecast, a little less than a shift.', other: 'Counts a little toward your forecast.', rest: 'Rest makes a day a little lighter.' };
+const HINT: Record<string, string> = { shift: 'Shifts count the most toward your forecast.', class: 'Classes add to your busy hours. They leave the weather as it is.', deadline: 'Counts toward your forecast until you tick it off.', activity: 'Counts toward your forecast, a little less than a shift.', other: 'Counts a little toward your forecast.', rest: 'Rest makes a day a little lighter.' };
 /** The reminders a new item starts with */
 const defRems = (t: ItemType): Rem[] => (t === 'deadline' ? ['1d'] : t === 'shift' ? ['1h'] : []);
+/** Shifts and classes need their times, and start out weekly */
+const timed = (t: string) => t === 'shift' || t === 'class';
+
+/** A course to pick, with its colour as a dot */
+function CourseChip({ label, on, dot, onPress }: { label: string; on: boolean; dot?: string; onPress: () => void }) {
+  const C = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} hitSlop={5}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 34, paddingHorizontal: 12, borderRadius: 100, borderWidth: 1,
+        borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primary : C.surface, marginRight: 7, marginBottom: 8, opacity: pressed ? 0.8 : 1 })}>
+      {dot ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dot, borderWidth: on ? 1.5 : 0, borderColor: C.onPrimary }} /> : null}
+      <Text style={{ fontFamily: F.med, fontSize: 13, color: on ? C.onPrimary : C.text }}>{label}</Text>
+    </Pressable>
+  );
+}
 
 export default function Edit() {
   const s = useStore(), C = useColors();
@@ -30,10 +47,11 @@ export default function Edit() {
   const places = useMemo(() => Array.from(new Set([...s.sups.map((x) => x.place), ...s.items.filter((i) => i.type === 'shift').map((i) => i.title)].filter(Boolean))), [s.sups, s.items]);
   const [f, setF] = useState<Item>(() => old ? { ...old, date: old.repeat && p.iso ? p.iso : old.date, rems: remsOf(old) } : {
     id: 0, type: (p.type as ItemType) || 'shift', title: (p.type || 'shift') === 'shift' ? places[0] || '' : '', date: p.iso && p.iso >= ti ? p.iso : ti,
-    start: slot ? p.start : (p.type || 'shift') === 'shift' ? '12:00 PM' : '', end: slot ? p.end : (p.type || 'shift') === 'shift' ? '4:30 PM' : '', due: '', repeat: !slot && (p.type || 'shift') === 'shift',
+    start: slot ? p.start : (p.type || 'shift') === 'shift' ? '12:00 PM' : '', end: slot ? p.end : (p.type || 'shift') === 'shift' ? '4:30 PM' : '', due: '', repeat: !slot && timed(p.type || 'shift'),
     sup: s.sups[0]?.id, rems: defRems((p.type as ItemType) || 'shift'), course: '',
   });
-  const [wk, setWk] = useState(wkOf(f.date));
+  // a weekly plan that started weeks ago opens on this week
+  const [wk, setWk] = useState(wkOf(old?.repeat && !p.iso && f.date < ti ? ti : f.date));
   // every day this plan is on, one item each, and how they repeat
   const [mem] = useState(() => (old ? seriesOf(s.items, old, ti) : []));
   const rep0: Repeat = (old || f).repeat ? (old?.until ? 'until' : 'weekly') : 'once';
@@ -46,6 +64,14 @@ export default function Edit() {
   const [scope, setScope] = useState<null | 'save' | 'delete'>(null);
   const [newSup, setNewSup] = useState(false), [sn, setSn] = useState(''), [sr, setSr] = useState('');
   const set = (x: Partial<Item>) => setF((o) => ({ ...o, ...x }));
+  // a class's colour: the one she picks, or for a new class, its course's colour or the next free one
+  const [col, setCol] = useState<ClassColor | undefined>(old?.color);
+  const color = type !== 'class' ? undefined : old ? col : col || autoColor(s.items, f.title);
+  const cls = useMemo(() => courses(s), [s.items]), ck = courseKey(f.title);
+  const cn = useMemo(() => [...cls, ...s.courses.map((c) => ({ key: courseKey(c), title: c, color: undefined }))].filter((c, i, a) => a.findIndex((x) => x.key === c.key) === i), [cls, s.courses]);
+  const used = new Map<ClassColor, string[]>();
+  cls.forEach((c) => { if (c.color && c.key !== ck) used.set(c.color, [...(used.get(c.color) || []), c.title]); });
+  const shared = color ? used.get(color) : undefined;
   const dl = type === 'deadline';
   const dates = dl ? [f.date] : weekIsos(wk).filter((d) => wds.includes(wdOf(d))), pd = per && dates.length > 1;
   const tOf = (d: string): Pick<Item, 'start' | 'end'> => (pd && tm[wdOf(d)]) || f;
@@ -57,7 +83,7 @@ export default function Edit() {
   const togDay = (d: string) => { const w = wdOf(d); if (!wds.includes(w)) set({ date: d }); setWds((x) => DAYS.filter((y) => (y === w ? !x.includes(y) : x.includes(y)))); };
   const rems = remsOf(f), noTime = dl ? !f.due : days.some((d) => !d.start);
   const togRem = (r: Rem) => set({ rems: rems.includes(r) ? rems.filter((x) => x !== r) : [...rems, r] });
-  const chType = (t: ItemType) => { setType(t); if (t !== 'shift' && t !== 'activity') setRep('once'); set({ type: t, rems: defRems(t), title: t === 'shift' && !f.title ? places[0] || '' : f.title, start: t === 'deadline' ? '' : f.start, end: t === 'deadline' ? '' : f.end }); };
+  const chType = (t: ItemType) => { setType(t); if (t === 'class') setRep('weekly'); else if (t !== 'shift' && t !== 'activity') setRep('once'); set({ type: t, rems: defRems(t), title: t === 'shift' && !f.title ? places[0] || '' : f.title, start: t === 'deadline' ? '' : f.start, end: t === 'deadline' ? '' : f.end }); };
   // a plan on more than one day, or a weekly one opened from a day, asks which days to change
   const multi = mem.length > 1, askDel = !!old && !dl && (multi || (!!old.repeat && !!p.iso));
   const same = rep === rep0 && until === (old?.until || '') && wds.join() === known.join() && (!!old?.repeat || wk === wkOf(old?.date || wk));
@@ -66,7 +92,7 @@ export default function Edit() {
   const badD = dl ? undefined : days.find((d) => d.start && d.end && tkey(d.end)! <= tkey(d.start)!);
   const bad = badD ? `Ends before it starts${pd ? ` on ${FULL[wdOf(badD.iso)]}` : ''}. Overnight? Split it into two.` : '';
   const badU = !dl && rep === 'until' ? (!until ? 'Pick the last day.' : until < first ? 'The last day is before it starts.' : '') : '';
-  const ok = !!f.title.trim() && !bad && !badU && dates.length > 0 && (type !== 'shift' || days.every((d) => d.start && d.end));
+  const ok = !!f.title.trim() && !bad && !badU && dates.length > 0 && (!timed(type) || days.every((d) => d.start && d.end));
   const sum = !dates.length ? 'Pick at least one day.' : badU || (rep === 'once' ? `${andJ(dates.map(dLabel))}.`
     : `Every ${andJ(wds.map((d) => FULL[d]))}${late ? `, from ${dLabel(first)}` : ''}${rep === 'until' ? ` until ${dLabel(until)}` : ''}.`);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
@@ -75,6 +101,7 @@ export default function Edit() {
     if (!dl) { delete it.due; delete it.course; delete it.done; }
     if (dl) { delete it.start; delete it.end; }
     if (type !== 'shift') delete it.sup;
+    if (color) it.color = color; else delete it.color;
     if (dl) saveItem(it);
     else if (old && sc === 'one') {
       // just the day you opened: a weekly one gets a one-off copy on that date
@@ -108,7 +135,7 @@ export default function Edit() {
     const cur = d ? tOf(d) : f, w = d ? wdOf(d) : undefined;
     setPick({
       title: `${k === 'due' ? 'Due at' : k === 'start' ? 'Starts' : 'Ends'}${w ? ` on ${FULL[w]}` : ''}`, sub: f.title.trim() || undefined, value: (k === 'due' ? f.due : cur[k]) || '',
-      pair: k === 'end' ? cur.start || undefined : undefined, presets: k, clearable: k === 'due' || type !== 'shift', noneLabel: k === 'due' ? 'No set time' : undefined,
+      pair: k === 'end' ? cur.start || undefined : undefined, presets: k, clearable: k === 'due' || !timed(type), noneLabel: k === 'due' ? 'No set time' : undefined,
       soon: k === 'due' && !s.demo && f.date === ti,
       onDone: (v) => (w ? setTm((x) => ({ ...x, [w]: { start: cur.start, end: cur.end, [k]: v } })) : set({ [k]: v })),
     });
@@ -126,7 +153,8 @@ export default function Edit() {
       {old ? <Btn kind="danger" style={{ marginTop: 6 }} label="Delete" onPress={() => (askDel ? setScope('delete') : doDelete('all'))} /> : null}
     </>}>
       <Header title={`${old ? 'Edit' : 'Add'} ${TYPE_LABEL[type].toLowerCase()}`} />
-      {!old ? <Seg scroll style={{ marginBottom: 16 }} options={[['shift', 'Shift'], ['deadline', 'Deadline'], ['activity', 'Activity'], ['other', 'Other']]} value={type === 'rest' ? 'other' : type} onChange={(t) => chType(t as ItemType)} /> : null}
+      {!old ? <Seg scroll style={{ marginBottom: 8 }} options={[['shift', 'Shift'], ['class', 'Class'], ['deadline', 'Deadline'], ['activity', 'Activity'], ['other', 'Other']]} value={type === 'rest' ? 'other' : type} onChange={(t) => chType(t as ItemType)} /> : null}
+      <Txt v="small" style={{ marginBottom: 14 }}>{HINT[type]}</Txt>
 
       {type === 'shift' ? (
         <>
@@ -138,6 +166,11 @@ export default function Edit() {
             <Chip label="New" icon="plus" onPress={() => { setSn(''); setSr(''); setNewSup(true); }} />
           </Chips>
           <Txt v="small" style={{ marginBottom: 10 }}>We'll address messages about this shift to them.</Txt>
+        </>
+      ) : type === 'class' ? (
+        <>
+          <Field label="Course" value={f.title} onChange={(t) => set({ title: t })} placeholder="e.g. Statistics" />
+          {cn.length ? <Chips style={{ marginTop: -6, marginBottom: 8 }}>{cn.map((c) => <CourseChip key={c.key} label={c.title} on={c.key === ck} dot={c.color ? inkFor(c.color, C).ink : undefined} onPress={() => { set({ title: c.title }); if (c.color) setCol(c.color); }} />)}</Chips> : null}
         </>
       ) : (
         <Field label="Name" value={f.title} onChange={(t) => set({ title: t })} placeholder={type === 'deadline' ? 'e.g. Statistics quiz' : type === 'activity' ? 'e.g. Choir rehearsal' : 'e.g. Hall meeting'} />
@@ -157,7 +190,7 @@ export default function Edit() {
       {dl ? (
         <Sec title="Due at"><TimeField label="Time" value={f.due || ''} placeholder="No set time" onPress={() => open('due')} style={{ marginBottom: 0 }} /></Sec>
       ) : (
-        <Sec title={type === 'shift' ? 'Time' : 'Time · optional'}>
+        <Sec title={timed(type) ? 'Time' : 'Time · optional'}>
           {pd ? dates.map((d) => pair(d)) : pair()}
           {bad ? <Txt v="small" color={C.danger} style={{ marginTop: 6 }}>{bad}</Txt> : m ? <Txt v="small" style={{ marginTop: 6 }}>{fmtH(m / 60)}</Txt> : null}
           {dates.length > 1 ? (
@@ -168,6 +201,25 @@ export default function Edit() {
           ) : null}
         </Sec>
       )}
+      {type === 'class' ? (
+        <Sec title="Colour">
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+            {COLORS.map((c) => {
+              const on = color === c.key, by = used.get(c.key);
+              return (
+                <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={`${c.name}${by ? `, ${andJ(by)} uses it` : ''}`} accessibilityState={{ selected: on }} onPress={() => setCol(c.key)}
+                  style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: on ? C.text : 'transparent', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: inkFor(c.key, C).ink, borderWidth: on ? 3 : 0, borderColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+                    {by ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.surface }} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+          {shared || used.size ? <Txt v="small" style={{ marginTop: 6 }}>{shared ? `${andJ(shared)} ${shared.length > 1 ? 'use' : 'uses'} this colour too.` : 'A dot marks a colour another course uses.'}</Txt> : null}
+          {old && f.title.trim() ? <Txt v="small" style={{ marginTop: 6 }}>{`Every ${f.title.trim()} class takes the colour you pick.`}</Txt> : null}
+        </Sec>
+      ) : null}
       {!dl ? (
         <Sec title="Repeats">
           <Seg scroll options={[['once', dates.length > 1 ? 'Just these days' : 'Just this day'], ['weekly', 'Every week'], ['until', 'Until a date']]} value={rep}
@@ -191,7 +243,6 @@ export default function Edit() {
           <Toggle label="Done" value={!!f.done} onChange={(v) => set({ done: v })} />
         </Card>
       ) : null}
-      <Txt v="small" style={{ marginTop: 12 }}>{HINT[type]}</Txt>
 
       <Sheet visible={!!scope} onClose={() => setScope(null)} title={scope === 'delete' ? 'Delete which?' : 'Change which?'}
         sub={old?.repeat ? `${f.title.trim() || TYPE_LABEL[type]} repeats every ${andJ(mem.map((i) => FULL[wdOf(i.date)]))}.${scope === 'delete' && p.iso ? ' Earlier weeks stay as they were.' : ''}` : `${f.title.trim() || TYPE_LABEL[type]} is on ${andJ(mem.map((i) => dLabel(i.date)))}.`}>
