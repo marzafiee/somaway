@@ -11,7 +11,8 @@ import { lastReq, rowLines } from '../logic/ask';
 import { BL, bodyOf } from '../logic/body';
 import type { State, Weather } from '../logic/types';
 import { TourSpot, useTour } from '../ui/tour';
-import { catOf, dayLineIn, inFilter, threeDays, type Cat } from '../logic/calview';
+import { classColors, dayLineIn, dotsOn, inFilter, threeDays, type Cat, type DotKey } from '../logic/calview';
+import { inkFor, isColor } from '../logic/colors';
 import { CalGrid, catInk, FilterMenu, FilterPill, useWeekPrefs, ViewMenu } from '../ui/calgrid';
 
 /** The coloured dot for a day's weather */
@@ -85,7 +86,9 @@ function Month({ s, cats }: { s: State; cats: Cat[] }) {
   for (let k = 0; k < 42; k++) cells.push(addDays(start, k));
   const month = d0.getUTCMonth();
   const rows = [0, 1, 2, 3, 4, 5].map((r) => cells.slice(r * 7, r * 7 + 7)).filter((r) => r.some((x) => dObj(x).getUTCMonth() === month));
-  const dot: Record<string, string> = catInk(C);
+  const dot: Record<string, string> = catInk(C), ink = (k: DotKey) => (isColor(k) ? inkFor(k, C).ink : dot[k]);
+  // the legend's Classes entry: course colours on the classes this month shows
+  const cc = classColors(s, rows.flat(), cats);
   const show = (iso: string) => itemsOn(s, iso).filter((i) => inFilter(cats, i));
   const step = (n: number) => { const d = dObj(first); d.setUTCMonth(d.getUTCMonth() + n); setSel(isoD(d)); };
   const its = show(sel);
@@ -101,22 +104,25 @@ function Month({ s, cats }: { s: State; cats: Cat[] }) {
         {rows.map((r, k) => (
           <View key={k} style={{ flexDirection: 'row' }}>
             {r.map((iso) => {
-              const inM = dObj(iso).getUTCMonth() === month, on = iso === sel, cs: string[] = Array.from(new Set(show(iso).map(catOf)));
-              if (HOL[iso]) cs.unshift('hol');
+              const inM = dObj(iso).getUTCMonth() === month, on = iso === sel, cs = dotsOn(s, iso, cats);
               return (
                 <Pressable key={iso} accessibilityRole="button" accessibilityLabel={dLong(iso)} onPress={() => setSel(iso)} style={{ flex: 1, alignItems: 'center', paddingVertical: 6 }}>
                   <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.primary : iso === ti ? C.tint : 'transparent' }}>
                     <Txt v="med" style={{ fontSize: 14 }} color={on ? '#FFFFFF' : inM ? C.text : C.muted}>{dNum(iso)}</Txt>
                   </View>
-                  <View style={{ flexDirection: 'row', gap: 2, height: 6, marginTop: 2 }}>{cs.slice(0, 3).map((c) => <View key={c} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: dot[c] }} />)}</View>
+                  <View style={{ flexDirection: 'row', gap: 2, height: 6, marginTop: 2 }}>{cs.slice(0, 3).map((c) => <View key={c} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: ink(c) }} />)}</View>
                 </Pressable>
               );
             })}
           </View>
         ))}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 }}>
-          {[['school', 'School'], ['shift', 'Shift'], ['activity', 'Activity'], ['other', 'Other'], ['hol', 'Holiday']].map(([k, l]) => (
-            <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot[k] }} /><Txt v="small" style={{ fontSize: 12 }}>{l}</Txt></View>
+          {[['school', 'School'], ['classes', 'Classes'], ['shift', 'Shift'], ['activity', 'Activity'], ['other', 'Other'], ['hol', 'Holiday']].filter(([k]) => k !== 'classes' || cc.length).map(([k, l]) => (
+            <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              {k === 'classes' ? <View style={{ flexDirection: 'row', gap: 2 }}>{cc.map((c) => <View key={c} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ink(c) }} />)}</View>
+                : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot[k] }} />}
+              <Txt v="small" style={{ fontSize: 12 }}>{l}</Txt>
+            </View>
           ))}
         </View>
       </Card>

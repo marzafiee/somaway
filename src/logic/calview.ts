@@ -1,7 +1,8 @@
 // The Week tab's views (list, week grid, 3 days, month) and its filter. Pure, so the rules can be tested without React Native.
 import { addDays, dayDiff, dNum, durM, fmtR, fromKey, HOL, mon3, tkey } from './dates';
-import { counts, dayLine, dayWords, fmtRange, hasClass, itemH, itemsOn, itemTime, TYPE_LABEL, wkLabel, WEEK_AHEAD, WEEK_BACK } from './forecast';
-import type { Item, ItemType, State } from './types';
+import { counts, dayLine, dayWords, fmtRange, hasClass, isClass, itemH, itemsOn, itemTime, TYPE_LABEL, wkLabel, WEEK_AHEAD, WEEK_BACK } from './forecast';
+import { colorOf } from './colors';
+import type { ClassColor, Item, ItemType, State } from './types';
 
 /* ---------- views ---------- */
 export type CalView = 'list' | 'week' | 'days3' | 'month';
@@ -44,11 +45,11 @@ export function dayLineIn(s: State, iso: string, cs: readonly Cat[]) {
 }
 
 /* ---------- week grid and 3 days ---------- */
-/** A block on the hour grid. a and b are minutes after midnight. Classes have no id and open the day. */
-export interface Block { key: string; id?: number; title: string; type: string; cat: Cat; time: string; a: number; b: number }
+/** A block on the hour grid. a and b are minutes after midnight. Classes have no id and open the day. color: its own colour, like a course's. */
+export interface Block { key: string; id?: number; title: string; type: string; cat: Cat; color?: ClassColor; time: string; a: number; b: number }
 export interface Placed extends Block { col: number; cols: number }
 /** Holidays, items with no time and deadlines go in a strip above the hours */
-export interface AllDay { key: string; id?: number; title: string; type: string; cat: Cat | 'hol'; time: string; done?: boolean }
+export interface AllDay { key: string; id?: number; title: string; type: string; cat: Cat | 'hol'; color?: ClassColor; time: string; done?: boolean }
 /** The shortest a block is drawn, so a 15 minute item can still be read */
 export const MIN_M = 30;
 
@@ -62,7 +63,7 @@ export function dayGrid(s: State, iso: string, cs: readonly Cat[]): { allDay: Al
     else allDay.push({ ...cls, time: 'All day' });
   }
   itemsOn(s, iso).filter((i) => inFilter(cs, i)).forEach((i) => {
-    const a = i.type === 'deadline' ? null : tkey(i.start), it = { key: 'i' + i.id, id: i.id, title: i.title, type: TYPE_LABEL[i.type], cat: catOf(i) };
+    const a = i.type === 'deadline' ? null : tkey(i.start), it = { key: 'i' + i.id, id: i.id, title: i.title, type: TYPE_LABEL[i.type], cat: catOf(i), color: colorOf(s, i) };
     if (a == null) allDay.push({ ...it, time: itemTime(i), done: !!i.done });
     else timed.push({ ...it, time: fmtRange(i), a, b: Math.min(1440, a + (durM(i.start, i.end) || Math.round(itemH(i) * 60) || 60)) });
   });
@@ -121,6 +122,26 @@ export function threeDays(ti: string, fm: string, off: number) {
     days, title: span(days[0], days[2]), sub: off ? wkLabel(Math.floor(dayDiff(fm, start) / 7)) : 'From today',
     back: addDays(start, -3) >= addDays(fm, -7 * WEEK_BACK), ahead: addDays(start, 5) <= addDays(fm, 7 * WEEK_AHEAD + 6),
   };
+}
+
+/* ---------- month ---------- */
+/** A dot in the Month view: a group, a holiday, or a class's own colour */
+export type DotKey = Cat | 'hol' | ClassColor;
+/** A day's dots in the Month view, holiday first, then in time order, once each. A class with a colour shows it. Everything else shows its group, deadlines too. */
+export function dotsOn(s: State, iso: string, cs: readonly Cat[]): DotKey[] {
+  const out: DotKey[] = HOL[iso] ? ['hol'] : [];
+  itemsOn(s, iso).filter((i) => inFilter(cs, i)).forEach((i) => { const k = (isClass(i) && colorOf(s, i)) || catOf(i); if (!out.includes(k)) out.push(k); });
+  return out;
+}
+/** For the Month legend: the first few course colours on classes in these days. [] when none has a colour or school is filtered out. */
+export function classColors(s: State, isos: readonly string[], cs: readonly Cat[], max = 3): ClassColor[] {
+  const out: ClassColor[] = [];
+  if (!inCats(cs, 'school')) return out;
+  for (const iso of isos) for (const i of itemsOn(s, iso)) {
+    const c = isClass(i) ? colorOf(s, i) : undefined;
+    if (c && !out.includes(c)) { out.push(c); if (out.length >= max) return out; }
+  }
+  return out;
 }
 
 /* ---------- saved on this device ---------- */

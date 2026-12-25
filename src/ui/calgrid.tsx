@@ -8,6 +8,7 @@ import { Icon } from './icons';
 import { addHref, addType, CATS, catsLabel, dayGrid, hourLabel, hourRange, MIN_M, PREFS0, slotAt, toggleCat, VIEWS, type CalView, type Cat, type WeekPrefs } from '../logic/calview';
 import { andJ, dLong, dNum, fromKey, wdOf } from '../logic/dates';
 import { fc, todayIso } from '../logic/forecast';
+import { inkFor } from '../logic/colors';
 import type { State } from '../logic/types';
 import { loadWeekView, saveWeekView, weekViewNow } from '../weekView';
 
@@ -183,12 +184,16 @@ export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats
             <View style={{ width: GUT, justifyContent: 'center' }}><Txt v="small" fit style={{ fontSize: 10, lineHeight: 12, textAlign: 'center' }}>All day</Txt></View>
             {grid.map((d) => (
               <View key={d.iso} style={{ flex: 1, paddingHorizontal: 1.5, gap: 3 }}>
-                {d.allDay.map((a) => (
-                  <Pressable key={a.key} disabled={a.cat === 'hol'} accessibilityRole={a.cat === 'hol' ? 'text' : 'button'} accessibilityLabel={say(d.iso, a)} onPress={() => go(d.iso, a.id)} hitSlop={slop(28, colW - 3)}
-                    style={({ pressed }) => ({ minHeight: 28, justifyContent: 'center', borderRadius: 6, paddingHorizontal: 4, backgroundColor: a.cat === 'hol' ? C.seg : C.tint, borderLeftWidth: 3, borderLeftColor: ink[a.cat], opacity: a.done ? 0.55 : pressed ? 0.75 : 1 })}>
-                    <Txt v="med" numberOfLines={1} color={a.cat === 'hol' ? C.text : C.tintText} style={{ fontSize: 10.5, lineHeight: 13, textDecorationLine: a.done ? 'line-through' : 'none' }}>{a.title}</Txt>
-                  </Pressable>
-                ))}
+                {d.allDay.map((a) => {
+                  // a course colour: its ink on the edge, a light fill, and the usual text colour
+                  const k = a.color ? inkFor(a.color, C) : null;
+                  return (
+                    <Pressable key={a.key} disabled={a.cat === 'hol'} accessibilityRole={a.cat === 'hol' ? 'text' : 'button'} accessibilityLabel={say(d.iso, a)} onPress={() => go(d.iso, a.id)} hitSlop={slop(28, colW - 3)}
+                      style={({ pressed }) => ({ minHeight: 28, justifyContent: 'center', borderRadius: 6, paddingHorizontal: 4, backgroundColor: a.cat === 'hol' ? C.seg : k ? k.fill : C.tint, borderLeftWidth: 3, borderLeftColor: k ? k.ink : ink[a.cat], opacity: a.done ? 0.55 : pressed ? 0.75 : 1 })}>
+                      <Txt v="med" numberOfLines={1} color={a.cat === 'hol' || k ? C.text : C.tintText} style={{ fontSize: 10.5, lineHeight: 13, textDecorationLine: a.done ? 'line-through' : 'none' }}>{a.title}</Txt>
+                    </Pressable>
+                  );
+                })}
               </View>
             ))}
           </View>
@@ -205,12 +210,13 @@ export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats
               {d.iso >= ti ? <Pressable accessibilityRole="button" accessibilityLabel={`Add on ${dLong(d.iso)}`} onPress={(e) => tap(d.iso, e)} style={StyleSheet.absoluteFill} /> : null}
               {colW ? d.timed.map((b) => {
                 const cw = colW / b.cols, bw = cw - 2, bh = (Math.max(b.b - b.a, MIN_M) / 60) * HOUR - 2, roomy = bh > 40 && !narrow;
+                const k = b.color ? inkFor(b.color, C) : null, tc = k ? C.text : C.tintText;
                 return (
                   <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={say(d.iso, b)} onPress={() => go(d.iso, b.id)} hitSlop={slop(bh, bw)}
                     style={({ pressed }) => ({ position: 'absolute', top: ((b.a - h0 * 60) / 60) * HOUR + 1, left: b.col * cw + 1, width: bw, height: bh, overflow: 'hidden',
-                      borderRadius: 6, borderLeftWidth: 3, borderLeftColor: ink[b.cat], backgroundColor: C.tint, paddingHorizontal: 3, paddingVertical: 2, opacity: pressed ? 0.75 : 1 })}>
-                    <Txt v="med" numberOfLines={bh > 40 ? 3 : 1} color={C.tintText} style={{ fontSize: 10.5, lineHeight: 13 }}>{b.title}</Txt>
-                    {roomy ? <Txt v="small" numberOfLines={1} color={C.tintText} style={{ fontSize: 10, lineHeight: 12 }}>{b.time}</Txt> : null}
+                      borderRadius: 6, borderLeftWidth: 3, borderLeftColor: k ? k.ink : ink[b.cat], backgroundColor: k ? k.fill : C.tint, paddingHorizontal: 3, paddingVertical: 2, opacity: pressed ? 0.75 : 1 })}>
+                    <Txt v="med" numberOfLines={bh > 40 ? 3 : 1} color={tc} style={{ fontSize: 10.5, lineHeight: 13 }}>{b.title}</Txt>
+                    {roomy ? <Txt v="small" numberOfLines={1} color={tc} style={{ fontSize: 10, lineHeight: 12 }}>{b.time}</Txt> : null}
                   </Pressable>
                 );
               }) : null}

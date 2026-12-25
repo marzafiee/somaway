@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { addHref, addType, CATS, catOf, catsLabel, dayGrid, dayLineIn, hourLabel, hourRange, inCats, inFilter, layout, MIN_M, normCats, PREFS0, readPrefs, slotAt, threeDays, toggleCat, VIEWS, type Block } from '../calview';
+import { addHref, addType, CATS, catOf, catsLabel, classColors, dayGrid, dayLineIn, dotsOn, hourLabel, hourRange, inCats, inFilter, layout, MIN_M, normCats, PREFS0, readPrefs, slotAt, threeDays, toggleCat, VIEWS, type Block } from '../calview';
 import { dayLine } from '../forecast';
 import { defaults } from '../state';
 import type { Item, State } from '../types';
@@ -111,6 +111,34 @@ describe('the hour grid', () => {
     expect(hourRange([{ timed: [blk('x', 540, 1020)] }])).toEqual([7, 22]);
     expect(hourRange([{ timed: [blk('x', 330, 600)] }, { timed: [blk('y', 1290, 1395)] }])).toEqual([5, 24]);
     expect([0, 7, 12, 13].map(hourLabel)).toEqual(['12 AM', '7 AM', '12 PM', '1 PM']);
+  });
+});
+
+describe('class colours', () => {
+  const stats: Omit<Item, 'id'> = { type: 'class', title: 'Statistics', date: MON, start: '8:00 AM', end: '9:30 AM', repeat: true, color: 'peacock' };
+  const hci: Omit<Item, 'id'> = { ...stats, title: 'HCI', start: '10:00 AM', end: '11:30 AM', color: undefined };
+
+  it('give a block its own colour on the grid, and leave the rest to their group', () => {
+    const s = withItems(stats, hci, shift, quiz, { ...stats, title: 'Seminar', start: undefined, end: undefined, color: 'sage' });
+    expect(dayGrid(s, MON, []).timed.map((b) => [b.title, b.cat, b.color])).toEqual([['Statistics', 'school', 'peacock'], ['HCI', 'school', undefined], ['Ashesi Shop', 'shift', undefined]]);
+    expect(dayGrid(s, MON, []).allDay.map((a) => [a.title, a.color])).toEqual([['Statistics quiz', undefined], ['Seminar', 'sage']]);
+  });
+
+  it('show a coloured class in its colour on the Month view, and deadlines as school', () => {
+    const s = withItems(stats, hci, shift, { ...quiz, color: 'tomato' }, { ...choir, date: XMAS });
+    expect(dotsOn(s, MON, [])).toEqual(['peacock', 'school', 'shift']);
+    expect(dotsOn(s, MON, ['shift', 'activity'])).toEqual(['shift']);
+    expect(dotsOn(s, XMAS, [])).toEqual(['hol', 'activity']);
+    expect(dotsOn(s, '2026-11-30', [])).toEqual(['peacock', 'school']);
+  });
+
+  it('give the legend the first 3 course colours that show', () => {
+    const wed = '2026-11-25', s = withItems(stats, hci, { ...stats, title: 'Design', date: wed, color: 'tomato' }, { ...stats, title: 'Law', date: wed, start: '1:00 PM', color: 'sage' }, { ...stats, title: 'Art', date: wed, start: '3:00 PM', color: 'grape' }, { ...quiz, color: 'banana' });
+    const wk = ['2026-11-23', '2026-11-24', wed];
+    expect(classColors(s, wk, [])).toEqual(['peacock', 'tomato', 'sage']);
+    expect(classColors(s, wk.slice(0, 2), ['school'])).toEqual(['peacock']);
+    expect(classColors(s, wk, ['shift'])).toEqual([]);
+    expect(classColors(withItems(hci, shift), wk, [])).toEqual([]);
   });
 });
 
