@@ -124,7 +124,7 @@ export default function Edit() {
       {old ? <Btn kind="danger" style={{ marginTop: 6 }} label="Delete" onPress={() => (askDel ? setScope('delete') : doDelete('all'))} /> : null}
     </>}>
       <Header title={`${old ? 'Edit' : 'Add'} ${TYPE_LABEL[type].toLowerCase()}`} />
-      {!old ? <Seg style={{ marginBottom: 16 }} options={[['shift', 'Shift'], ['deadline', 'Deadline'], ['activity', 'Activity'], ['other', 'Other']]} value={type === 'rest' ? 'other' : type} onChange={(t) => chType(t as ItemType)} /> : null}
+      {!old ? <Seg scroll style={{ marginBottom: 16 }} options={[['shift', 'Shift'], ['deadline', 'Deadline'], ['activity', 'Activity'], ['other', 'Other']]} value={type === 'rest' ? 'other' : type} onChange={(t) => chType(t as ItemType)} /> : null}
 
       {type === 'shift' ? (
         <>
