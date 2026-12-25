@@ -1,4 +1,5 @@
 // Efua's demo week (the prototype's data), so the app can be shown without setting anything up.
+import { classItems } from './migrate';
 import type { BodyDay, DemoDay, Item, State, Sup } from './types';
 
 export const DEMO_TODAY: Record<DemoDay, string> = { sun: '2026-11-22', mon: '2026-11-23', tue: '2026-11-24' };
@@ -28,6 +29,9 @@ export function demoItems(): Item[] {
     { id: 14, type: 'deadline', title: 'Writing draft', course: 'Writing', date: '2026-11-19', due: '11:59 PM', done: true, rem: '1d' },
   ];
 }
+
+/** Classes Monday to Friday, 8:00 to 11:00 AM, as one weekly series (ids 20 to 25) */
+const DEMO_CLASSES = () => classItems({ days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], start: '8:00 AM', end: '11:00 AM' }, 20);
 
 const B = (sl: number, en: number | null, tg: string[] = [], fw: string[] = []): BodyDay => ({ sl, en, tg, fw });
 export function demoBody(): Record<string, BodyDay> {
@@ -73,7 +77,7 @@ export function demoPatch(day: DemoDay): Partial<State> {
   if (day === 'tue') body['2026-11-24'] = { sl: 410 / 60, en: 2, tg: [], fw: ['Focused'], ent: [{ t: '8:40 AM', en: 2, tg: [], fw: ['Focused'], note: '' }] };
   return {
     onboarded: true, demo: true, demoDay: day, name: 'Efua', lastName: 'Mensah', username: 'efua.m', school: '',
-    items: demoItems(), nextId: 20, classes: { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], start: '8:00 AM', end: '11:00 AM' },
+    items: [...demoItems(), ...DEMO_CLASSES()], nextId: 26, classes: null,
     sups: SUPS0.map((x) => ({ ...x })), bodyLog: body, firstUse: '2026-11-02',
     courses: ['Statistics', 'HCI', 'Writing'],
     planned: day === 'sun' ? {} : { '2026-11-23': true },

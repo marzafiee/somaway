@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { learnRow, lightsOut, nfmMsg, nfmToggle, remOpts, tipList, tipRems, tipView, todayTip, todayTips } from '../content';
+import { brkSub, classesSub, learnRow, lightsOut, nfmMsg, nfmToggle, remOpts, tipList, tipRems, tipView, todayTip, todayTips } from '../content';
 import { defaults, demoState } from '../state';
 import type { State } from '../types';
 
@@ -93,6 +93,22 @@ describe('tip reminders', () => {
     expect(tipRems(s)).toEqual([
       { title: 'Lights out soon', body: 'Lights out by 11:30 PM tonight. Phone across the room helps.', iso: '2026-11-23', min: 22 * 60 + 30 },
       { title: 'Step outside for a bit', body: 'Daylight and a short walk help you feel more awake.', iso: '2026-11-23', min: 11 * 60 + 30 },
+    ]);
+  });
+});
+
+describe('Your classes in Settings', () => {
+  it('counts courses that still happen and their hours in the week', () => {
+    const d = demoState('mon'), ended = d.items.map((i) => (i.type === 'class' ? { ...i, until: '2026-11-01' } : i));
+    expect([classesSub(d), classesSub(defaults()), classesSub({ ...d, items: ended })]).toEqual(['1 course · 15h a week', 'Not added', 'Not added']);
+  });
+});
+
+describe('breaks between classes', () => {
+  it('says how long a break has to be for the Step outside tip', () => {
+    const d = defaults();
+    expect([brkSub(d), brkSub({ ...d, brk: 90 }), brkSub({ ...d, brk: 30 }), brkSub({ ...d, brk: 0 })]).toEqual([
+      'Step outside tip: breaks of 2 hours or more', 'Step outside tip: breaks of 1½ hours or more', 'Step outside tip: breaks of 30 minutes or more', 'Off. Step outside tips come after class.',
     ]);
   });
 });

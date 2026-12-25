@@ -149,6 +149,7 @@ export interface State {
   track: Track;                      // what she logs when she checks in, besides sleep and energy
   // Classes
   brk?: number;                      // the shortest free time between classes that counts as a break, in minutes. 0: don't count breaks. Missing: 2 hours
+  clsMoved?: boolean;                // her class times became class items (data version 4). Your classes says so once.
 }
 
 /** What she chose to keep an eye on. Sleep and energy are always on because the forecast uses them. */
