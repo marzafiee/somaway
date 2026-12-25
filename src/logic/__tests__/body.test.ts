@@ -64,6 +64,20 @@ describe('tiles and lines on the Body tab', () => {
     s.bodyLog['2026-11-21'] = { sl: 6, en: 1, tg: [], fw: [] };
     expect(enSub(s, '2026-11-21')).toBe('Same as yesterday');
   });
+  it('compares energy with the check-in before the latest one', () => {
+    const s = demoState('sun'), e = (t: string, en: number) => ({ t, en, tg: [], fw: [], note: '' });
+    s.bodyLog['2026-11-21'] = { sl: 6, en: 3, tg: [], fw: [], ent: [e('8:10 AM', 3), e('1:30 PM', 3)] };
+    expect(enSub(s, '2026-11-21')).toBe('Same as your 8:10 AM check-in');
+    s.bodyLog['2026-11-21'] = { sl: 6, en: 3, tg: [], fw: [], ent: [e('8:10 AM', 1), e('1:30 PM', 3)] };
+    expect(enSub(s, '2026-11-21')).toBe('Up from Low at 8:10 AM');
+  });
+  it('leaves the time out when the earlier check-in has none', () => {
+    const s = demoState('sun'), e = (t: string, en: number) => ({ t, en, tg: [], fw: [], note: '' });
+    s.bodyLog['2026-11-21'] = { sl: 6, en: 3, tg: [], fw: [], ent: [e('', 3), e('1:30 PM', 3)] };
+    expect(enSub(s, '2026-11-21')).toBe('Same as your earlier check-in');
+    s.bodyLog['2026-11-21'] = { sl: 6, en: 1, tg: [], fw: [], ent: [e('', 3), e('1:30 PM', 1)] };
+    expect(enSub(s, '2026-11-21')).toBe('Down from Good');
+  });
   it('lists what we noticed with where it came from', () => {
     const N = noticed(demoState('sun'));
     expect(N.map((n) => n.k)).toEqual(['goal', 'sleep', 'head', 'bounce']);

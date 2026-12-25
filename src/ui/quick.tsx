@@ -8,8 +8,8 @@ import { BatRow, DayPill, DayPop, PastDayBody, WhichDay, type PdKey } from './pa
 import { addDays, fmtSl, fmtT, nowT } from '../logic/dates';
 import { DEMO_CLOCK, DEMO_SLEEP } from '../logic/demo';
 import { fc, todayIso } from '../logic/forecast';
-import { BL, bodyOf, entsOf } from '../logic/body';
-import { quickToast } from '../logic/checkin';
+import { bodyOf, entsOf } from '../logic/body';
+import { lastLine, quickToast } from '../logic/checkin';
 import { getState, quickCheckin } from '../store';
 import type { State } from '../logic/types';
 
@@ -37,7 +37,7 @@ export function QuickCheckin({ s, inSheet, onDone, tint, start }: { s: State; in
             {pill}
           </View>
           <Txt v="lead" style={{ marginTop: 4, marginBottom: 12 }}>
-            {last ? `Last check-in: ${BL[last.en]}${last.t ? ' at ' + fmtT(last.t) : ''}. Tap if it changed.` : `${slept != null ? `About ${fmtSl(slept)} of sleep last night. ` : ''}One tap on your energy is a check-in.`}
+            {last ? lastLine(last.en, last.t ? fmtT(last.t) : '') : `${slept != null ? `About ${fmtSl(slept)} of sleep last night. ` : ''}One tap on your energy is a check-in.`}
           </Txt>
           <BatRow value={last ? last.en : null} size={inSheet ? 28 : 30} tint={tint} onPick={pick} />
           <View style={{ marginTop: 12 }}><Btn small arrow kind="light" label="Full check-in" onPress={() => go(last ? '/checkin?again=1' : '/checkin')} /></View>

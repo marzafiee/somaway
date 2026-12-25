@@ -217,7 +217,7 @@ export function sleepSub(s: State, min: number) { const d = Math.round(s.sleepGo
 export function enSub(s: State, iso: string) {
   const b = bodyOf(s, iso), E = entsOf(b);
   if (!b || b.en == null) return '';
-  if (E.length >= 2) { const a = E[E.length - 2], c = E[E.length - 1]; return a.en === c.en ? `Same as at ${a.t}` : `${c.en > a.en ? 'Up' : 'Down'} from ${BL[a.en]} at ${a.t}`; }
+  if (E.length >= 2) { const a = E[E.length - 2], c = E[E.length - 1]; return a.en === c.en ? (a.t ? `Same as your ${a.t} check-in` : 'Same as your earlier check-in') : `${c.en > a.en ? 'Up' : 'Down'} from ${BL[a.en]}${a.t ? ` at ${a.t}` : ''}`; }
   const y = bodyOf(s, addDays(iso, -1));
   if (!y || y.en == null) return '';
   if (y.en === b.en) return 'Same as yesterday';

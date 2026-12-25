@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { F, useColors } from '../src/theme';
-import { Btn, Card, Chips, Field, Header, OwnChip, PickRow, Row, Screen, TimeSheet, Txt, Underlined, toast } from '../src/ui/kit';
+import { Btn, Card, Chips, Field, Header, OwnChip, Row, Screen, TimeSheet, Txt, Underlined, toast } from '../src/ui/kit';
 import { WhichDay } from '../src/ui/pastday';
 import { EnergyPick } from '../src/ui/parts';
 import { Icon } from '../src/ui/icons';
@@ -10,7 +10,7 @@ import { addDays, dLabel, fmtH, fmtSl, nowT } from '../src/logic/dates';
 import { DEMO_CLOCK, DEMO_SLEEP } from '../src/logic/demo';
 import { fc, todayIso } from '../src/logic/forecast';
 import { bodyOf, entsOf, FW, TAGS } from '../src/logic/body';
-import { dayName, NAPS, RESTED, withNap } from '../src/logic/checkin';
+import { dayName, NAPS, RESTED, timeSub, withNap } from '../src/logic/checkin';
 import { dayWater, glasses, minLabel, MOVE_MIN, MOVES, stepWater, tagList, trackOf, tracked } from '../src/logic/track';
 import { deleteCheckin, getState, saveCheckin, setNapRested, useStore } from '../src/store';
 import { confirm } from '../src/confirm';
@@ -70,6 +70,7 @@ function CheckinForm({ day }: { day?: string }) {
   const [tg, setTg] = useState<string[]>(ed ? ed.tg : []);
   const [note, setNote] = useState(ed ? ed.note : '');
   const [t, setT] = useState(ed && ed.t ? ed.t : s.demo ? (again ? '2:00 PM' : DEMO_CLOCK[s.demoDay]) : nowT());
+  const [t0] = useState(t); // the time the page opened with, so a new check-in says "Now" until you change it
   const [sl, setSl] = useState<number>(b && b.sl != null ? b.sl : s.demo && iso === ti ? DEMO_SLEEP[s.demoDay] : s.sleepGoal);
   const [nap, setNap] = useState<number | null>(s.naps && s.naps[iso] != null ? s.naps[iso] : null), [napOpen, setNapOpen] = useState(false);
   const [rested, setRested] = useState<number | null>(s.rested && s.rested[iso] != null ? s.rested[iso] : null);
@@ -106,9 +107,10 @@ function CheckinForm({ day }: { day?: string }) {
       <Txt v="kicker">{dLabel(iso)}{again ? ` · Check-in ${E.length + 1} of ${E.length + 1}` : editIdx != null && E.length > 1 ? ` · Check-in ${editIdx + 1} of ${E.length}` : ''}</Txt>
       <Txt v="h1" style={{ marginTop: 6 }}>{title}</Txt>
 
-      {(again || (editIdx != null && !other)) ? <><H t="Time" first /><View style={{ flexDirection: 'row' }}><PickRow label="Checked in at" value={t} onPress={() => setTp(true)} /></View></> : null}
+      {/* Every check-in for today has a time you can change. Past days don't keep one. */}
+      {!other ? <Row icon="clock" title="Check-in time" sub={timeSub(editIdx == null, t !== t0)} right={<Txt v="med">{t}</Txt>} onPress={() => setTp(true)} style={{ marginTop: 18, marginBottom: 0 }} /> : null}
 
-      <H t="Energy" first={!(again || (editIdx != null && !other))} />
+      <H t="Energy" first={other} />
       <EnergyPick value={en} onPick={setEn} />
 
       {tr.mood ? <>
