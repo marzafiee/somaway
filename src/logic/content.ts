@@ -40,7 +40,7 @@ export const TIPS: Tip[] = [
 // ---------- feat/buddy: tips picked for the week, and one tip on Today ----------
 // (imports kept here so the lines above stay untouched for merging)
 import { addDays, fmtSl, fromKey, tkey } from './dates';
-import { checkedIn, hasClass, isFirstWeek, itemsOn, todayIso } from './forecast';
+import { checkedIn, hasClass, isFirstWeek, itemsOn, nowKey, todayIso } from './forecast';
 import { bodyOf, entsOf } from './body';
 
 /** A tip with its words filled in for this week. go is a route, 'tour' to start the tour, or 'tab:<tab>' to open a tab. */
@@ -127,26 +127,52 @@ export function lightsOut(s: State, iso: string) {
   return { t, wake, need, why };
 }
 export type TipKind = 'night' | 'rest';
-export interface TodayTip { k: string; kind: TipKind; ic: string; t: string; sub: string; ev: 'night' | 'class' | 'day'; at: number }
-export function todayTips(s: State, iso: string): TodayTip[] {
-  const ce = dayBlocks(s, iso).find((b) => b.k === 'class'), n = addDays(iso, 1), lo = lightsOut(s, n);
+/** end: when a break ends, so the reminder times stay inside it */
+export interface TodayTip { k: string; kind: TipKind; ic: string; t: string; sub: string; ev: 'night' | 'class' | 'break' | 'day'; at: number; end?: number }
+/** A break counts from 2 hours unless she picks another length in Your classes */
+export const BRK = 120;
+export const brkOf = (s: State) => s.brk ?? BRK;
+/** The free stretches between a day's classes that count as a break: at least her break length, with no shift or other timed plan in them */
+export function breaksOn(s: State, iso: string): { s: number; e: number }[] {
+  const min = brkOf(s), B = dayBlocks(s, iso), out: { s: number; e: number }[] = [];
+  if (!(min > 0)) return out;
+  let end = -1;
+  B.filter((b) => b.k === 'class').forEach((c) => {
+    if (end >= 0 && c.s - end >= min && !B.some((x) => x.k !== 'class' && x.s < c.s && x.e > end)) out.push({ s: end, e: c.s });
+    end = Math.max(end, c.e);
+  });
+  return out;
+}
+/** The time on a day for the tip: now on today, the start of a day ahead, the end of a day gone */
+const clockOn = (s: State, iso: string) => { const t = todayIso(s); return iso === t ? nowKey(s) : iso < t ? 1440 : 0; };
+const AWAKE = 'Daylight and a short walk help you feel more awake.';
+export function todayTips(s: State, iso: string, now = clockOn(s, iso)): TodayTip[] {
+  const ce = dayBlocks(s, iso).filter((b) => b.k === 'class').pop(), n = addDays(iso, 1), lo = lightsOut(s, n);
+  // the next break with 30 minutes left, or the one her reminder is in, so the card and the reminder match
+  const k = 'rest-' + iso, set = tkey((s.tipRem || {})[k]), bs = breaksOn(s, iso);
+  const br = set != null ? bs.find((b) => set >= b.s && set < b.e) : bs.find((b) => b.e - now >= 30);
+  const rest = br ? { t: 'Step outside in your break', sub: `You're free ${fromKey(br.s)} to ${fromKey(br.e)}. ${AWAKE}`, ev: 'break' as const, at: br.s, end: br.e }
+    : { t: ce ? 'Step outside after class' : 'Step outside for a bit', sub: `${AWAKE} Go easy on yourself today.`, ev: ce ? 'class' as const : 'day' as const, at: ce ? ce.e : 12 * 60 };
   return [
     { k: 'night-' + n, kind: 'night', ic: 'moon', t: `Lights out by ${fromKey(lo.t)} tonight`, sub: `That's ${fmtSl(lo.need)} before ${lo.why}.`, ev: 'night', at: lo.t },
-    { k: 'rest-' + iso, kind: 'rest', ic: 'sun', t: 'Step outside after class', sub: 'Daylight and a short walk help you feel more awake. Go easy on yourself today.', ev: ce ? 'class' : 'day', at: ce ? ce.e : 12 * 60 },
+    { k, kind: 'rest', ic: 'sun', ...rest },
   ];
 }
 /** The first tip she has not turned down */
 export function todayTip(s: State, iso: string) { return todayTips(s, iso).find((x) => !(s.tipNo || {})[x.k]) || null; }
 
-const EVK = {
-  night: { h: 'Lights out', o: [60, 30, 0], l: ['1 hour before', '30 minutes before', 'At lights out'], s: (t: string) => `Lights out is at ${t}.` },
-  class: { h: 'After class', o: [0, -30, -60], l: ['When class ends', '30 minutes after', '1 hour after'], s: (t: string) => `Class ends at ${t}.` },
+const EVK: Record<TodayTip['ev'], { h: string; o: number[]; l: string[]; s: (t: string, end: string) => string }> = {
+  night: { h: 'Lights out', o: [60, 30, 0], l: ['1 hour before', '30 minutes before', 'At lights out'], s: (t) => `Lights out is at ${t}.` },
+  class: { h: 'After class', o: [0, -30, -60], l: ['When class ends', '30 minutes after', '1 hour after'], s: (t) => `Class ends at ${t}.` },
+  break: { h: 'In your break', o: [0, -30, -60], l: ['When class ends', '30 minutes after', '1 hour after'], s: (t, end) => `Class ends at ${t}. Your next one starts at ${end}.` },
   day: { h: 'Today', o: [0, -60, -180], l: ['Around midday', 'Early afternoon', 'Later this afternoon'], s: () => 'Pick a time that suits your day.' },
 };
-/** Remind me: three quick times around the tip, she picks one (or any time) */
+/** Time for the walk itself, so a reminder in a break still leaves room to get outside */
+const WALK = 20;
+/** Remind me: three quick times around the tip, she picks one (or any time). In a break, only the times that leave room for the walk (always the first). */
 export function remOpts(tip: TodayTip) {
-  const e = EVK[tip.ev], at = fromKey(tip.at);
-  return { h: e.h, sub: e.s(at), opts: e.o.map((o, i) => ({ l: e.l[i], t: fromKey(((tip.at - o) % 1440 + 1440) % 1440) })) };
+  const e = EVK[tip.ev], room = tip.end != null ? tip.end - tip.at : Infinity;
+  return { h: e.h, sub: e.s(fromKey(tip.at), fromKey(tip.end ?? 0)), opts: e.o.flatMap((o, i) => (i && WALK - o > room ? [] : [{ l: e.l[i], t: fromKey(((tip.at - o) % 1440 + 1440) % 1440) }])) };
 }
 /* Not for me: ask why, so the next tip fits better */
 export const NOT_FOR_ME: Record<TipKind, string[]> = {
