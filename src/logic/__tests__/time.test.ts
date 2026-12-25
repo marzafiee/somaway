@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { clsSum, dayList, durHint, preLabel, rangeErr, tparts, tpGuess, tpOut, tpRead, tpTypedAP } from '../time';
+import { dayList, durHint, preLabel, rangeErr, tparts, tpGuess, tpOut, tpRead, tpTypedAP } from '../time';
 
 describe('time picker', () => {
   it('splits a time into hour, minutes and AM or PM', () => {
@@ -79,7 +79,5 @@ describe('class summary', () => {
   it('joins runs of days', () => {
     expect(dayList(['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])).toBe('Mon–Fri');
     expect(dayList(['Wed', 'Mon'])).toBe('Mon, Wed');
-    expect(clsSum({ days: ['Mon', 'Tue', 'Wed'], start: '8:00 AM', end: '11:00 AM' })).toBe('Mon–Wed · 8:00–11:00 AM');
-    expect(clsSum(null)).toBe('None added');
   });
 });

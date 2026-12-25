@@ -35,16 +35,11 @@ export const isClass = (i: Item) => i.type === 'class';
 /** Classes add busy hours only. They leave the weather as it is, like the class times in Settings. */
 export function weight(i: Item) { return ({ shift: 2, deadline: 1.5, activity: 1, other: 0.5, rest: -0.5, class: 0 } as Record<string, number>)[i.type] || 0; }
 export function load(s: State, iso: string) { return itemsOn(s, iso).reduce((a, i) => a + (counts(s, i, iso) ? weight(i) : 0), 0); }
-export function hasClass(s: State, iso: string) { const c = s.classes; return !!(c && c.days.includes(wdOf(iso)) && !HOL[iso]); }
-/** Hours in class that day: the class times in Settings plus every class item */
-export function clsH(s: State, iso: string) {
-  const c = s.classes, m = c && hasClass(s, iso) ? durM(c.start, c.end) : null;
-  return itemsOn(s, iso).filter(isClass).reduce((h, i) => h + itemH(i), m ? m / 60 : 0);
-}
+/** Hours in class that day, from every class item */
+export function clsH(s: State, iso: string) { return itemsOn(s, iso).filter(isClass).reduce((h, i) => h + itemH(i), 0); }
 /** When the day's first class starts, in minutes after midnight. null on a day with no class. */
 export function clsStart(s: State, iso: string): number | null {
   const k = itemsOn(s, iso).filter(isClass).map((i) => tkey(i.start) || 0);
-  if (hasClass(s, iso) && s.classes) k.push(tkey(s.classes.start) || 0);
   return k.length ? Math.min(...k) : null;
 }
 export function itemH(i: Item) {
@@ -112,7 +107,7 @@ export function dayLine(s: State, iso: string) {
   const t = dayWords(its);
   if (hl) t.unshift(hl);
   if (t.length) return t.join(' · ');
-  return hasClass(s, iso) ? 'Classes only' : 'Free';
+  return 'Free';
 }
 export function fmtRange(i: Item) {
   if (!i.start) return '';
@@ -125,7 +120,6 @@ export interface TLRow { k: number; time: string; label: string; done?: boolean 
 export function timeline(s: State, iso: string): TLRow[] {
   const r: TLRow[] = [];
   if (HOL[iso]) r.push({ k: -2, time: 'All day', label: `${HOL[iso]} (public holiday)` });
-  if (hasClass(s, iso) && s.classes) r.push({ k: tkey(s.classes.start) || 0, time: fmtT(s.classes.start), label: `Classes until ${fmtT(s.classes.end)}` });
   itemsOn(s, iso).forEach((i) => {
     const k = i.type === 'deadline' ? (i.due ? tkey(i.due) : 1500) : (i.start ? tkey(i.start) : -1);
     const label = i.type === 'shift' ? `${i.title} shift` : i.type === 'deadline' ? `${i.title}${i.done ? ' · done' : ' due'}` : i.type === 'rest' ? `Rest block until ${fmtT(i.end)}`

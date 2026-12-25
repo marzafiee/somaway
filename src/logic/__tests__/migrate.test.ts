@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { addDays, wdOf } from '../dates';
+import { addDays, HOL, wdOf } from '../dates';
 import { base, clsStart, hours, timeline } from '../forecast';
 import { CLS_FROM, DV, migrate } from '../migrate';
 import { loggedOut, weekToRestore } from '../session';
@@ -51,11 +51,12 @@ describe('bringing saved data up to date', () => {
 describe('class times in Settings become class items', () => {
   // Version 3 data: class times on Mon, Wed and Fri, and a nextId that fell behind the ids in use
   const v3 = (): State => ({ ...defaults(), v: 3, onboarded: true, items: old.map((i) => ({ ...i, rems: [] })), nextId: 2, classes: { days: ['Mon', 'Wed', 'Fri'], start: '8:00 AM', end: '9:30 AM' } });
-  it('keeps busy hours, forecasts and class times the same in every week, holidays included', () => {
-    const a = v3(), b = migrate(v3());
+  it('keeps the busy hours and class times the old class times gave in every week, holidays included', () => {
+    const b = migrate(v3()), rest = { ...b, items: b.items.filter((i) => i.type !== 'class') };
     const days = [...Array.from({ length: 49 }, (_, k) => addDays('2026-11-23', k)), ...Array.from({ length: 14 }, (_, k) => addDays('2025-09-01', k))];
-    const all = (s: State) => days.map((d) => [d, hours(s, d), base(s, d), clsStart(s, d), timeline(s, d).map((r) => [r.time, r.label])]);
-    expect(all(b)).toEqual(all(a));
+    const on = (d: string) => ['Mon', 'Wed', 'Fri'].includes(wdOf(d)) && !HOL[d];
+    expect(days.map((d) => [d, hours(b, d) - hours(rest, d), base(b, d) === base(rest, d), clsStart(b, d)])).toEqual(days.map((d) => [d, on(d) ? 1.5 : 0, true, on(d) ? 480 : null]));
+    expect(timeline(b, '2026-11-23')[0]).toMatchObject({ time: '8:00 AM', label: 'Classes until 9:30 AM' });
     expect([hours(b, '2026-12-23'), hours(b, '2026-12-25')]).toEqual([1.5, 0]);
   });
   it('makes one weekly series called Classes, with ids after every id in use', () => {
