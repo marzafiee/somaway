@@ -36,14 +36,14 @@ flowchart TD
 | Route | Screen |
 | --- | --- |
 | `/` | Sends you to `/welcome` the first time, then `/home` |
-| `/welcome`, `/setup` | First run: name, workplaces and supervisors, shift and class times, reminder times. Or try the demo week. |
+| `/welcome`, `/setup` | First run: name, workplaces and supervisors, shift and class times, reminder times. |
 | `/home` | The tabs, the Add sheet, the menu, and the "update this day's forecast?" prompt |
 | `/checkin` | Check in for today or a missed day |
 | `/day/[iso]` | One day: forecast, reasons, timeline |
 | `/plan` | Sunday planning: how last week felt against its forecast, then the week ahead |
 | `/edit`, `/list` | Add or change a shift, deadline, activity or other item; see them by kind |
 | `/ask`, `/reply` | Write a request or heads-up to a supervisor; log their reply |
-| `/profile`, `/settings` | Your details and supervisors; theme, reminders, demo controls |
+| `/profile`, `/settings` | Your details and supervisors; theme, reminders |
 | `/learn/[id]` | Short articles, such as how SomaWay works |
 | `/share`, `/moment`, `/chat` | Friends: share a moment, open one, chat one-to-one or in a group (demo only) |
 
@@ -55,7 +55,8 @@ flowchart TD
 4. `onChange` listeners run. `app/_layout.tsx` uses one to call `reschedule()` in `src/notify.ts`. It also calls it on launch and each time the app comes back.
 5. The state is saved to AsyncStorage under `somaway:v1`, debounced.
 
-**Demo mode** swaps in Efua's week (`demoState()` in `src/logic/state.ts`). The student's own data is parked under `somaway:own` and comes back when they leave the demo. The demo schedules no reminders.
+**Demo mode** is for development builds only (`DEMO_ON` in `src/demo.ts` is `__DEV__`). It swaps in Efua's week (`demoState()` in `src/logic/state.ts`).
+The student's own data is parked under `somaway:own` and comes back when they leave the demo, or when a build without the demo starts (`hydrate()` in `src/store.ts`). The demo schedules no reminders.
 
 ## Forecast rules
 
