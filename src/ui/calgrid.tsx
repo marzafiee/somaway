@@ -258,7 +258,7 @@ export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats
               {d.iso >= ti ? <Pressable accessibilityRole="button" accessibilityLabel={`Add on ${dLong(d.iso)}`} onPress={(e) => tap(d.iso, e)} style={StyleSheet.absoluteFill} /> : null}
               {colW ? d.timed.map((b) => {
                 const cw = colW / b.cols, bw = cw - 2, bh = (Math.max(b.b - b.a, MIN_M) / 60) * HOUR - 2, roomy = bh > 40 && !narrow;
-                const k = b.color ? inkFor(b.color, C) : null, tc = k ? C.text : C.tintText, up = lift?.id === b.id && lift.iso === d.iso;
+                const k = b.color ? inkFor(b.color, C) : null, tc = k ? C.text : C.tintText, up = !!lift && lift.id === b.id && lift.iso === d.iso;
                 return (
                   <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={say(d.iso, b)} onPress={() => go(d.iso, b.id)} hitSlop={slop(bh, bw)}
                     onLongPress={!reader && b.id != null && d.iso >= ti ? (e) => pick(b, d.iso, e, bh) : undefined} delayLongPress={300}
