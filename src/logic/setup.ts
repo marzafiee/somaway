@@ -1,17 +1,15 @@
 // First run set up from the v7 prototype: one card per workplace, usual shifts,
 // classes and reminders, then the plan they make. Also the workplace helpers
 // Profile can use (rename, remove, make main). Pure, so it can be tested.
-import { andJ, DAYS, weekIsos, wdOf, wkOf, type Day } from './dates';
+import { andJ, weekIsos, wdOf, wkOf, type Day } from './dates';
 import { rangeErr } from './time';
 import { trackOf } from './track';
 import type { State, Sup, Track } from './types';
 
 export interface WpDraft { place: string; sup: string; role: string; days: Day[]; start: string; end: string }
-export interface ClsDraft { days: Day[]; start: string; end: string }
 export interface SetupDraft {
   name: string;
   wps: WpDraft[];
-  cls: ClsDraft | null;
   remind: { sun: boolean; mon: boolean; items: boolean };
   times: { sun: string; mon: string };
   track?: Track;                      // what she wants to keep an eye on. Missing keeps what she had.
@@ -45,12 +43,6 @@ export function checkShifts(wps: WpDraft[]) {
     if (e) return e;
   }
   return '';
-}
-
-/** Step 3 */
-export function checkClasses(c: ClsDraft) {
-  if (!c.days.length) return 'Pick your class days, or tap Skip for now';
-  return rangeErr(c.start, c.end, 'your classes');
 }
 
 /** Every workplace you have, your main one first */
@@ -111,7 +103,7 @@ export function applySetup(d: State, x: SetupDraft, today: string) {
     d.sups.push(sup);
     return sup.id;
   });
-  d.items = d.items.filter((i) => i.type !== 'shift' || !!i.gcal);   // shifts from Google Calendar stay
+  d.items = d.items.filter((i) => i.type !== 'shift' || !!i.gcal);   // shifts from Google Calendar stay, and so do classes added in set up
   const week = weekIsos(wkOf(today));
   wps.forEach((w, k) => {
     week.forEach((iso) => {
@@ -119,11 +111,10 @@ export function applySetup(d: State, x: SetupDraft, today: string) {
       d.items.push({ id: d.nextId++, type: 'shift', title: w.place, date: iso, start: w.start, end: w.end, repeat: true, sup: ids[k] || d.sups[0]?.id, rem: '1h' });
     });
   });
-  d.classes = x.cls && x.cls.days.length ? { days: DAYS.filter((c) => x.cls!.days.includes(c)), start: x.cls.start, end: x.cls.end } : null;
   d.remind = { ...d.remind, sun: x.remind.sun, mon: x.remind.mon, items: x.remind.items, pm: false };
   d.times = { ...d.times, sun: x.times.sun, mon: x.times.mon };
   if (x.track) d.track = trackOf(x.track);
 }
 
 /** Skip set up: nothing added, reminders off */
-export const EMPTY_SETUP: SetupDraft = { name: '', wps: [], cls: null, remind: { sun: false, mon: false, items: false }, times: { sun: '7:00 PM', mon: '7:30 AM' } };
+export const EMPTY_SETUP: SetupDraft = { name: '', wps: [], remind: { sun: false, mon: false, items: false }, times: { sun: '7:00 PM', mon: '7:30 AM' } };

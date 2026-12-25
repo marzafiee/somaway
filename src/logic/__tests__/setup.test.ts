@@ -1,12 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
-import { applySetup, checkAbout, checkClasses, checkShifts, EMPTY_SETUP, makeMain, removePlace, renamePlace, supForPlace, workplaces, wp0, wpNameErr, wpSub, type SetupDraft } from '../setup';
+import { applySetup, checkAbout, checkShifts, EMPTY_SETUP, makeMain, removePlace, renamePlace, supForPlace, workplaces, wp0, wpNameErr, wpSub, type SetupDraft } from '../setup';
 import { defaults, demoState } from '../state';
+import type { Item } from '../types';
 
 const SUN = '2026-11-22', MON = '2026-11-16';
 const draft = (x: Partial<SetupDraft> = {}): SetupDraft => ({
   name: ' Efua ',
   wps: [{ place: 'Ashesi Shop', sup: 'Mrs. Boateng', role: '', days: ['Mon', 'Wed'], start: '12:00 PM', end: '4:30 PM' }],
-  cls: { days: ['Fri', 'Mon'], start: '8:00 AM', end: '11:00 AM' },
   remind: { sun: true, mon: false, items: true },
   times: { sun: '8:00 PM', mon: '7:00 AM' },
   ...x,
@@ -29,7 +29,7 @@ describe('about you', () => {
   });
 });
 
-describe('shifts and classes', () => {
+describe('shifts', () => {
   it('needs days at one place at least', () => {
     expect(checkShifts([{ ...wp0(), place: 'Shop' }])).toBe("Pick the days you work, or tap I don't have regular shifts");
   });
@@ -38,10 +38,6 @@ describe('shifts and classes', () => {
     expect(checkShifts([a])).toBe('');
     expect(checkShifts([a, { ...wp0(), place: 'Library', days: ['Tue' as const] }])).toBe('Pick when your shift at Library starts and ends');
     expect(checkShifts([{ ...a, end: '9:00 AM' }])).toBe('Pick an end time after the start');
-  });
-  it('needs class days and times', () => {
-    expect(checkClasses({ days: [], start: '', end: '' })).toBe('Pick your class days, or tap Skip for now');
-    expect(checkClasses({ days: ['Mon'], start: '8:00 AM', end: '' })).toBe('Pick when your classes start and end');
   });
 });
 
@@ -57,9 +53,18 @@ describe('finishing set up', () => {
       [MON, '12:00 PM', '4:30 PM', true, 's1', '1h'],
       ['2026-11-18', '12:00 PM', '4:30 PM', true, 's1', '1h'],
     ]);
-    expect(d.classes).toEqual({ days: ['Mon', 'Fri'], start: '8:00 AM', end: '11:00 AM' });
     expect(d.remind).toMatchObject({ sun: true, mon: false, items: true, pm: false });
     expect(d.times).toMatchObject({ sun: '8:00 PM', mon: '7:00 AM' });
+  });
+  it('keeps the classes added in set up', () => {
+    const d = defaults();
+    const stats: Item = { id: 1, type: 'class', title: 'Statistics', date: MON, start: '8:00 AM', end: '9:30 AM', repeat: true, color: 'grape' };
+    d.items = [stats];
+    d.nextId = 2;
+    applySetup(d, draft(), SUN);
+    expect(d.items[0]).toEqual(stats);
+    expect(d.items.filter((i) => i.type === 'shift').map((i) => i.id)).toEqual([2, 3]);
+    expect(d.classes).toBeNull();
   });
   it('shares one supervisor across places and keeps a place with no shifts', () => {
     const d = defaults();
