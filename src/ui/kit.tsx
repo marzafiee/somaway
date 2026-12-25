@@ -252,7 +252,7 @@ export function Chips({ children, style }: { children: React.ReactNode; style?: 
 export function Seg<T extends string>({ options, value, onChange, style, scroll }: { options: [T, string][]; value: T; onChange: (v: T) => void; style?: StyleProp<ViewStyle>; scroll?: boolean }) {
   const C = useColors();
   const [room, setRoom] = useState(0), [ws, setWs] = useState<number[]>([]), [atEnd, setAtEnd] = useState(false);
-  const sv = useRef<ScrollView>(null), moved = useRef(false);
+  const sv = useRef<{ scrollTo: (o: { x: number; animated?: boolean }) => void } | null>(null), moved = useRef(false);
   const lab: TextStyle = { fontFamily: F.med, fontSize: 13.5 }, w = options.map((_, i) => ws[i] || 0);
   const fit = scroll && room > 0 && w.every((x) => x > 0) ? segFit(w, room) : null, own = !!fit && !fit.equal;
   useEffect(() => {
@@ -272,7 +272,7 @@ export function Seg<T extends string>({ options, value, onChange, style, scroll 
   return (
     <View onLayout={scroll ? (e) => setRoom(e.nativeEvent.layout.width - 8) : undefined} style={[{ flexDirection: 'row', backgroundColor: C.seg, borderRadius: 100, padding: 4 }, own ? { overflow: 'hidden' } : null, style]}>
       {own ? (
-        <ScrollView ref={sv} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: SEG.gap }} scrollEventThrottle={32}
+        <ScrollView ref={sv as never} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: SEG.gap }} scrollEventThrottle={32}
           onScroll={(e) => { const n = e.nativeEvent; setAtEnd(n.contentOffset.x + n.layoutMeasurement.width >= n.contentSize.width - 1); }}>{row}</ScrollView>
       ) : row}
       {fit?.scroll && !atEnd ? <LinearGradient pointerEvents="none" colors={[clearOf(C.seg), C.seg]} start={{ x: 0, y: 0 }} end={{ x: 0.85, y: 0 }} style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 44 }} /> : null}
