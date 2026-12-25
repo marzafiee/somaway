@@ -8,7 +8,6 @@ import { Btn, Field, Sheet, Txt, toast } from './kit';
 import { Icon } from './icons';
 import { AppIcon, MyAvatar } from './buddies';
 import { update } from '../store';
-import { askLogOut } from '../session';
 import { shareSheet } from '../share';
 import { fmtH, wkOf } from '../logic/dates';
 import { live, todayIso } from '../logic/forecast';
@@ -96,9 +95,6 @@ export function Menu({ s, open, onClose, go, onTab }: { s: State; open: boolean;
                 </View>
                 <Icon name="chevR" size={14} color={C.muted} />
               </Pressable>
-              <View style={{ backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 20, paddingVertical: 2, marginBottom: 12 }}>
-                {row('logout', 'logout', 'Log out', () => afterClose(askLogOut), undefined, true)}
-              </View>
 
               {grp('Your body', [row('sleep', 'moon', 'Your sleep', () => go('/settings'), cnt(fmtH(s.sleepGoal)), true)])}
               {grp('Your plans', [
@@ -119,7 +115,7 @@ export function Menu({ s, open, onClose, go, onTab }: { s: State; open: boolean;
                 row('how', 'info', 'How SomaWay works', () => go('/learn/about')),
                 row('feedback', 'msg', 'Send feedback', () => afterClose(() => setFb(true))),
               ])}
-              <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>SomaWay 1.1 · made by SomaLab{s.demo ? ' · Demo week' : ''}</Txt>
+              <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>SomaWay 1.2 · made by SomaLab{s.demo ? ' · Demo week' : ''}</Txt>
             </ScrollView>
           </Animated.View>
         </View>

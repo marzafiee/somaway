@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="docs/readme/badges/version.svg" height="28" alt="version 1.1.0"></a>
+  <a href="CHANGELOG.md"><img src="docs/readme/badges/version.svg" height="28" alt="version 1.2.0"></a>
   <a href="https://docs.expo.dev/"><img src="docs/readme/badges/expo.svg" height="28" alt="Expo SDK 58"></a>
   <a href="https://reactnative.dev/"><img src="docs/readme/badges/react-native.svg" height="28" alt="React Native 0.88"></a>
   <a href="tsconfig.json"><img src="docs/readme/badges/typescript.svg" height="28" alt="TypeScript strict"></a>
@@ -51,15 +51,13 @@
   </tr>
 </table>
 
-<p align="center"><sub>🔒 Your sleep, energy and feelings stay on your phone. No account, no server.</sub></p>
-
 ## <img src="docs/readme/buddies/sunny.svg" width="30" height="30" alt=""> Screens
 
-A peek at Efua's demo week in the Midnight theme.
+A peek at a sample week in the Midnight theme.
 
 <table>
   <tr>
-    <td align="center" valign="top" width="25%"><img src="docs/readme/screens/welcome.svg" width="170" alt="Welcome screen with the cloud buddies, Get started and Try the demo week"><br><sub><b>Welcome</b><br>Start fresh or try the demo week</sub></td>
+    <td align="center" valign="top" width="25%"><img src="docs/readme/screens/welcome.svg" width="170" alt="Welcome screen with the cloud buddies and Get started"><br><sub><b>Welcome</b><br>Start your week in a few taps</sub></td>
     <td align="center" valign="top" width="25%"><img src="docs/readme/screens/today.svg" width="170" alt="Today tab: a battery check-in, an Up next card about a stormy Wednesday and the week strip"><br><sub><b>Today</b><br>One tap on a battery checks you in</sub></td>
     <td align="center" valign="top" width="25%"><img src="docs/readme/screens/week.svg" width="170" alt="Week tab: a Stormy midweek forecast card and one row per day"><br><sub><b>Week</b><br>Every day gets a forecast</sub></td>
     <td align="center" valign="top" width="25%"><img src="docs/readme/screens/stormy-day.svg" width="170" alt="Wednesday in detail: 9 busy hours, a timeline and the reasons it looks Stormy"><br><sub><b>A stormy day</b><br>See why Wednesday looks Stormy</sub></td>
@@ -85,15 +83,16 @@ A peek at Efua's demo week in the Midnight theme.
 <summary><b>First run</b></summary>
 <br>
 
-- **Welcome:** Get started, Try the demo week, or I already have an account.
+- **Welcome:** Get started, or I already have an account.
 - **Intro slides:** 4 slides, each with a small preview of a real screen. Back, Skip and a "1 of 4" counter on top.
-- **Sign up:** Apple, Google and email buttons. They are placeholders for now and carry on to the next screen.
+- **Sign up:** Continue with Google where the build has it, or Continue without an account. Your week stays on this phone.
 - **Privacy and hello:** a short "Your week stays yours" page, then a hello screen with Skip setup.
-- **Setup in 4 steps:**
+- **Setup in 5 steps:**
   1. **About you:** your first name, plus one card per workplace with the place, your supervisor and their role.
   2. **Shifts:** days and times for each workplace, picked on a clock dial time picker. "I don't have regular shifts" skips this step.
-  3. **Classes:** class days and times. "Skip for now" skips this step.
-  4. **Reminders:** Sunday planning, a daily check-in and a nudge before deadlines. SomaWay asks the phone for permission first.
+  3. **Your classes:** add classes one course at a time, each with its own days and times, and see your weekly total. "Skip for now" shows until you add one.
+  4. **What you track:** sleep and energy are always on. Mood starts on, and you can turn on exercise and water.
+  5. **Reminders:** Sunday planning, a daily check-in and a nudge before deadlines. SomaWay asks the phone for permission first.
 
 </details>
 
@@ -124,7 +123,8 @@ A peek at Efua's demo week in the Midnight theme.
 
 - Every day is Clear, Clearing, Cloudy or Stormy, with the reasons. Switch between a list, a week grid, 3 days or the month, and filter by school, shifts, activities or other.
 - Tap a day for its forecast, busy bar and timeline of shifts, classes, deadlines and activities.
-- Add shifts, deadlines and activities from the + button, each with its own reminder.
+- Add shifts, classes, deadlines and activities from the + button. Each class keeps its course colour on the grid and in Month.
+- On Week grid and 3 days, tap an empty slot to add a plan there, or hold a block to move it or change when it ends.
 - **Deadlines** and **Your requests** lists open from the menu.
 - **Sunday planning:** compare last week's forecast with how it felt, then plan the week ahead. SomaWay suggests forecast changes and waits for your yes.
 
@@ -170,17 +170,9 @@ A peek at Efua's demo week in the Midnight theme.
 - **Theme:** colour themes in light and dark, plus an app icon picker.
 - **Widget:** a preview gallery of 5 home screen widgets, with set up steps.
 - **Profile:** a photo, a cloud buddy or your initial as your picture, your name and username, and your workplaces.
-- **Settings:** appearance, reminders, sleep goal, privacy, the demo week and Delete all my data.
+- **Settings:** appearance, reminders, sleep goal, your classes, what you track, privacy, Log out and Delete all my data.
 - **Reminders page:** what's coming up, the reminder switches, and "Preview a reminder in 5 seconds".
 - Take the tour, How SomaWay works and Send feedback.
-
-</details>
-
-<details>
-<summary><b>Demo week</b></summary>
-<br>
-
-Tap **Try the demo week** on the welcome screen to explore Efua's week, 22 to 24 November 2026. **Settings > Demo** jumps to Sun 22, Mon 23 or Tue 24, and **See the first run again** replays welcome and setup. Your own data comes back when you leave the demo.
 
 </details>
 
@@ -190,9 +182,9 @@ Tap **Try the demo week** on the welcome screen to explore Efua's week, 22 to 24
 
 1. On your phone, tap **[Download for Android](https://github.com/marzafiee/somaway/releases/latest/download/somaway.apk)**.
 2. Open `somaway.apk`. If Android asks, allow your browser to install unknown apps.
-3. Open SomaWay and tap **Try the demo week** to look around first.
+3. Open SomaWay and tap **Get started**.
 
-**iPhone:** there's no App Store build yet. You can [run it in Expo Go](#-run-it-yourself) instead.
+**iPhone:** SomaWay runs as a web app. Open the link from the team in Safari and add it to your Home Screen. The steps are in [docs/iphone-setup.md](docs/iphone-setup.md). Reminders and finding friends work only in the Android app.
 
 Every release and its notes live on the [releases page](https://github.com/marzafiee/somaway/releases).
 
@@ -224,6 +216,7 @@ npx expo start
 | `npm test` | Jest unit tests |
 | `npm run lint` | ESLint with the Expo config |
 | `npm run check` | Typecheck, tests and lint. Run it before a pull request. |
+| `npm run web:export` | Build the web app for iPhone testers. See [docs/web-deploy.md](docs/web-deploy.md). |
 
 </details>
 
@@ -265,7 +258,7 @@ A new push cancels the older run on the same branch. The workflow token can read
 app/                  Screens. The file path is the route (Expo Router).
   _layout.tsx         Fonts, splash screen, store and reminders
   welcome.tsx         Welcome, intro slides, sign up, privacy and hello
-  setup.tsx           The 4 setup steps
+  setup.tsx           The 5 setup steps
   home.tsx            The four tabs, the Add sheet and the menu
   checkin.tsx         The full check-in
   day/[iso].tsx       One day in detail
@@ -299,7 +292,7 @@ More in [docs/architecture.md](docs/architecture.md).
 | App | [Expo SDK 58](https://docs.expo.dev/), React Native 0.88, React 19 |
 | Language | TypeScript (strict) |
 | Navigation | Expo Router (file-based routes in `app/`) |
-| Storage | AsyncStorage, on the phone only |
+| Storage | AsyncStorage on the phone. Supabase keeps usernames and friend requests. |
 | Reminders | expo-notifications (local only) |
 | Tests | Jest with `jest-expo` |
 | CI | GitHub Actions |
@@ -307,12 +300,12 @@ More in [docs/architecture.md](docs/architecture.md).
 
 ## <img src="docs/readme/buddies/storm.svg" width="30" height="30" alt=""> Known limits
 
-- **Friends and chat are a demo.** Messages stay on the phone and friend replies are scripted. Username search only finds the demo friends.
-- **No accounts yet.** Sign in and the Terms and Privacy links are placeholders.
+- **Moments and chats stay on your phone.** Friends and friend requests go through SomaWay's server, but moments and chats don't reach your friends yet.
+- **Your week stays on this phone.** Signing in with Google doesn't back it up, so a new phone starts fresh. The Terms of Service link is a placeholder.
 - **Widgets and app icons** show as previews. Real ones need a native build, because Expo Go cannot load them.
-- **Needs a smartphone.** SomaWay runs on Android and iPhone only.
+- **The iPhone web app does less.** It can't ring reminders, sign in with Google, use Google Calendar, read contacts or add friends.
 
-The 1.1 known gaps are in [CHANGELOG.md](CHANGELOG.md). See the [issues](https://github.com/marzafiee/somaway/issues) for what comes next.
+The 1.2 known gaps are in [CHANGELOG.md](CHANGELOG.md). See the [issues](https://github.com/marzafiee/somaway/issues) for what comes next.
 
 ## <img src="docs/readme/buddies/moon.svg" width="30" height="30" alt=""> Contributors
 
@@ -329,10 +322,9 @@ Want to help? Branches, commit style and pull requests are in [CONTRIBUTING.md](
 
 <p>
   <img src="docs/readme/badges/course.svg" height="28" alt="CS314 HCI">
-  <img src="docs/readme/badges/team.svg" height="28" alt="made by SomaLab at Ashesi">
 </p>
 
-SomaWay started as a project by SomaLab (Group 3) for CS314 Human-Computer Interaction at Ashesi University. Version 1.1 matches the team's v7 prototype.
+SomaWay started as a project by SomaLab (Group 3) for CS314 Human-Computer Interaction. Version 1.1 matched the team's v7 prototype.
 
 © 2026 SomaLab. All rights reserved.
 
