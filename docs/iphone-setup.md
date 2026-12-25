@@ -34,12 +34,13 @@ Works the same as the Android app:
 - Messages to your supervisor, through WhatsApp or another app
 - The summary for a counsellor
 - Your profile, photo and theme
-- Adding friends by username, and sharing moments
 
 Needs the Android app:
 
 - **Reminders don't ring.** You can still set them, and they're saved with your week. Open SomaWay to see your day.
 - **Google sign-in and Google Calendar** aren't shown.
 - **People from your contacts** aren't shown.
-- **Scanning a friend's code.** Add them by username instead. To share yours, tap **Share my username** on My code.
-- **Photos in moments** stay in SomaWay. The caption goes to your chat.
+- **Adding friends.** Finding, scanning and adding friends need Google sign-in, which SomaWay on iPhone doesn't have yet.
+  SomaWay says it isn't available in this version. Friends can't find you by username either.
+  You can still invite people from the Friends tab.
+- **Moments, chats and groups** show up after you add your first friend, so you won't see them on iPhone yet.
