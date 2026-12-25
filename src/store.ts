@@ -1,7 +1,7 @@
 // One small store for the whole app. Saved on the phone with AsyncStorage.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
-import { addDays, fromKey, FULL, localIso, tkey, wdOf, weekIsos, wkOf } from './logic/dates';
+import { addDays, fromKey, FULL, localIso, tkey, wdOf } from './logic/dates';
 import { MAKEUP_H } from './logic/ask';
 import { applyMakeUp, applyMove, applyRest, applyShort } from './logic/ask';
 import { demoPatch } from './logic/demo';
@@ -333,20 +333,6 @@ export function sendFriendReq(f: Friend) { update((d) => { if (!d.sent.some((x) 
 export function acceptFriendReq(f: Friend) { update((d) => { d.freq = d.freq.filter((x) => x.u !== f.u); if (!d.friends.some((x) => x.u === f.u)) d.friends.push({ n: f.n, u: f.u }); }); }
 
 /* ---------- setup ---------- */
-export interface SetupData { name: string; places: { place: string; sup: string; role: string; phone: string; days: string[]; start: string; end: string }[]; classes: State['classes']; remind: State['remind']; times: State['times'] }
-export function finishSetup(x: SetupData) {
-  update((d) => {
-    const today = localIso();
-    d.onboarded = true; d.demo = false; d.name = x.name.trim(); d.firstUse = today; d.classes = x.classes; d.remind = x.remind; d.times = x.times;
-    x.places.forEach((p, i) => {
-      let supId: string | undefined;
-      if (p.sup.trim()) { supId = 's' + (d.sups.length + 1); d.sups.push({ id: supId, name: p.sup.trim(), role: p.role.trim() || 'Supervisor', place: p.place.trim(), phone: p.phone.trim(), pr: 'they', ob: 'them' }); }
-      weekIsos(wkOf(today)).forEach((iso) => {
-        if (p.days.includes(wdOf(iso))) d.items.push({ id: d.nextId++, type: 'shift', title: p.place.trim() || `Workplace ${i + 1}`, date: iso, start: p.start, end: p.end, repeat: true, sup: supId, rem: '1h' });
-      });
-    });
-  });
-}
 export function today() { return todayIso(S); }
 
 // ---------- feat/checkin-v7 ----------

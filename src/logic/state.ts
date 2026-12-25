@@ -9,7 +9,7 @@ import type { DemoDay, State } from './types';
 export function defaults(): State {
   return {
     v: DV, onboarded: false, demo: false, demoDay: 'sun', name: '', lastName: '', username: '', school: '',
-    items: [], nextId: 1, classes: null, sups: [], bodyLog: {}, sleepGoal: 7, firstUse: localIso(), theme: 'light', pal: 'midnight',
+    items: [], nextId: 1, sups: [], bodyLog: {}, sleepGoal: 7, firstUse: localIso(), theme: 'light', pal: 'midnight',
     remind: { sun: true, mon: true, pm: false, items: true, fc: true }, times: { sun: '7:00 PM', mon: '7:30 AM', pm: '3:00 PM' }, notifOK: false,
     myWords: [], myTags: [], courses: [], fcAdj: {}, fcSug: null, mm: {}, nv: {}, nvNote: {}, helped: [], reqs: [], planned: {},
     moments: [], groups: [], friends: [], freq: [], sent: [], chats: {}, unread: {}, react: {}, typing: null, seenTips: [],

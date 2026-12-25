@@ -1,5 +1,3 @@
-import type { Day } from './dates';
-
 export type ItemType = 'shift' | 'deadline' | 'activity' | 'other' | 'rest' | 'class';
 /** A time you picked for a reminder: "@7:30 PM" on the day, "-1@7:30 PM" the day before */
 export type RemAt = `@${string}` | `-1@${string}`;
@@ -38,8 +36,6 @@ export interface Sup {
   id: string; name: string; role: string; place: string; phone?: string;
   pr: 'she' | 'he' | 'they'; ob: 'her' | 'him' | 'them';
 }
-
-export interface Classes { days: Day[]; start: string; end: string }
 
 /** Movement on a check-in. min 0: she didn't say how long. 60 means 60 minutes or more. */
 export type MoveKind = 'walk' | 'workout' | 'sport' | 'dance' | 'other';
@@ -94,7 +90,6 @@ export interface State {
   school: string;
   items: Item[];
   nextId: number;
-  classes: Classes | null;
   sups: Sup[];
   bodyLog: Record<string, BodyDay>;
   sleepGoal: number;                 // hours
