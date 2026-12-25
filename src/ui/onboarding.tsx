@@ -80,13 +80,14 @@ const useArtW = () => Math.min(useWindowDimensions().width, 440);
 const h1 = (size: number) => ({ fontSize: size, lineHeight: size * 1.04, letterSpacing: -size * 0.05 });
 
 /* ---------- welcome ---------- */
-export function WelcomeStage({ onStart, onLogin, onDemo }: { onStart: () => void; onLogin: () => void; onDemo: () => void }) {
+/** onDemo shows "Try the demo week". app/welcome.tsx passes it in development builds only. */
+export function WelcomeStage({ onStart, onLogin, onDemo }: { onStart: () => void; onLogin: () => void; onDemo?: () => void }) {
   const C = useColors(), w = useArtW() - 36;
   const wel = THEMES.find((t) => t.id === C.id)?.wel || C.deep;
   return (
     <Deep g={wel} footer={<>
       <Pill label="Get started" color={C.primary} onPress={onStart} />
-      <Outline label="Try the demo week" onPress={onDemo} />
+      {onDemo ? <Outline label="Try the demo week" onPress={onDemo} /> : null}
       <Quiet label="I already have an account" onPress={onLogin} />
     </>}>
       <Scene name="welcome" width={w} style={{ paddingHorizontal: 18, paddingTop: 2 }} />

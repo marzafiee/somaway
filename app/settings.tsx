@@ -15,6 +15,7 @@ import { enterDemo, leaveDemo, replayFirstRun, setDemoDay, update, useStore } fr
 import { askDeleteData, askLogOut } from '../src/session';
 import { googleAvailable } from '../src/google';
 import { lastLine } from '../src/calendar';
+import { DEMO_ON } from '../src/demo';
 import type { DemoDay, Theme } from '../src/logic/types';
 import { BuddyRow } from '../src/ui/tips';
 import { TrackRows } from '../src/ui/track';
@@ -73,16 +74,19 @@ export default function Settings() {
       {see('people', 'Friends features', 'Finding friends and sharing moments go through our online server.')}
       <Underlined size={13.5} role="link" align="center" style={{ marginTop: 6 }} onPress={() => router.push('/privacy')}>How we keep it private</Underlined>
 
-      {sec('Demo')}
-      {s.demo ? (
-        <Card>
-          <Txt v="med">You're in Efua's demo week</Txt>
-          <Txt v="small" style={{ marginBottom: 10 }}>Jump to a day. This resets the demo to that day.</Txt>
-          <Seg options={[['sun', 'Sun 22'], ['mon', 'Mon 23'], ['tue', 'Tue 24']]} value={s.demoDay} onChange={(d) => { setDemoDay(d as DemoDay); toast('Demo moved to ' + ({ sun: 'Sunday evening', mon: 'Monday morning', tue: 'Tuesday morning' } as Record<string, string>)[d]); router.replace('/home'); }} />
-          <Btn kind="light" style={{ marginTop: 12 }} label="Leave the demo" onPress={() => { leaveDemo(); router.replace('/'); }} />
-          <Btn kind="ghost" style={{ marginTop: 8 }} label="See the first run again" onPress={() => { replayFirstRun(); router.replace('/'); }} />
-        </Card>
-      ) : <Row icon="star" title="Try the demo week" sub="Efua's week, ready to explore. Your data stays safe." onPress={() => { enterDemo('sun'); router.replace('/home'); }} />}
+      {/* Development builds only (src/demo.ts) */}
+      {DEMO_ON ? <>
+        {sec('Demo')}
+        {s.demo ? (
+          <Card>
+            <Txt v="med">You're in Efua's demo week</Txt>
+            <Txt v="small" style={{ marginBottom: 10 }}>Jump to a day. This resets the demo to that day.</Txt>
+            <Seg options={[['sun', 'Sun 22'], ['mon', 'Mon 23'], ['tue', 'Tue 24']]} value={s.demoDay} onChange={(d) => { setDemoDay(d as DemoDay); toast('Demo moved to ' + ({ sun: 'Sunday evening', mon: 'Monday morning', tue: 'Tuesday morning' } as Record<string, string>)[d]); router.replace('/home'); }} />
+            <Btn kind="light" style={{ marginTop: 12 }} label="Leave the demo" onPress={() => { leaveDemo(); router.replace('/'); }} />
+            <Btn kind="ghost" style={{ marginTop: 8 }} label="See the first run again" onPress={() => { replayFirstRun(); router.replace('/'); }} />
+          </Card>
+        ) : <Row icon="star" title="Try the demo week" sub="Efua's week, ready to explore. Your data stays safe." onPress={() => { enterDemo('sun'); router.replace('/home'); }} />}
+      </> : null}
 
       {sec('Your data')}
       <Btn kind="danger" label="Delete all my data" onPress={askDeleteData} />

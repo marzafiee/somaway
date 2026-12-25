@@ -5,6 +5,7 @@ import { HelloStage, IntroStage, PrivacyStage, SignUpStage, WelcomeStage } from 
 import { toast } from '../src/ui/kit';
 import { logBackIn, resetTo } from '../src/session';
 import { googleAvailable, googleSignIn, saveGoogle } from '../src/google';
+import { DEMO_ON } from '../src/demo';
 
 // The first run before set up. Each stage is its own screen (?s=), so the phone's back works.
 export default function Welcome() {
@@ -14,11 +15,13 @@ export default function Welcome() {
   const go = (x: string) => router.push(`/welcome?s=${x}`);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/welcome'));
   const demo = () => { enterDemo('sun'); router.replace('/home'); };
-  // Logging in brings back the week kept on this phone when you logged out. With none kept, it opens the demo week.
+  // Logging in brings back the week kept on this phone when you logged out. With none kept, a development build
+  // opens the demo week, and other builds carry on to set up like a new account.
   const logIn = async () => {
     try {
       const n = await logBackIn();
-      if (n == null) { demo(); toast('Welcome back, Efua'); return; }
+      if (n == null && DEMO_ON) { demo(); toast('Welcome back, Efua'); return; }
+      if (n == null) { go('privacy'); toast("There's no week saved on this phone yet. Let's set up yours."); return; }
       resetTo('/home'); toast(n ? `Welcome back, ${n}` : 'Welcome back');
     } catch { toast("Couldn't log in. Try again."); }
   };
@@ -45,5 +48,5 @@ export default function Welcome() {
   }
   if (s === 'privacy') return <PrivacyStage onBack={back} onAgree={() => go('hello')} />;
   if (s === 'hello') return <HelloStage onNext={() => router.push('/setup')} onSkip={() => { skipOnboarding(); router.replace('/home'); }} />;
-  return <WelcomeStage onStart={() => go('ob')} onLogin={() => go('login')} onDemo={demo} />;
+  return <WelcomeStage onStart={() => go('ob')} onLogin={() => go('login')} onDemo={DEMO_ON ? demo : undefined} />;
 }

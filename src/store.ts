@@ -17,6 +17,7 @@ import { applySetup, EMPTY_SETUP, makeMain, removePlace, renamePlace, workplaces
 import type { LearnRem, MyAv } from './logic/types';
 import { remNow } from './logic/reminders';
 import { learnRemAt } from './logic/schedule';
+import { DEMO_ON } from './demo';
 
 const KEY = 'somaway:v1', OWN = 'somaway:own', LIGHT = 'somaway:light-default';
 
@@ -61,6 +62,12 @@ export async function hydrate() {
       if (raw && S.theme === 'auto') { S.theme = 'light'; await AsyncStorage.setItem(KEY, JSON.stringify(S)); }
       if (own && own.theme === 'auto') { own.theme = 'light'; await AsyncStorage.setItem(OWN, JSON.stringify(own)); }
       await AsyncStorage.setItem(LIGHT, '1');
+    }
+    // The demo is only in development builds (src/demo.ts). A phone an older build left in the demo gets its own week back.
+    if (!DEMO_ON && S.demo) {
+      S = own ? { ...own, theme: S.theme, pal: S.pal } : { ...defaults(), theme: S.theme, pal: S.pal };
+      await AsyncStorage.setItem(KEY, JSON.stringify(S));   // before the parked copy goes, so a failed write never loses your week
+      own = null; await AsyncStorage.removeItem(OWN);
     }
   } catch { /* first run */ }
   S.typing = null;
