@@ -5,9 +5,13 @@ import { Btn, Chip, Chips, Field, Header, Row, Screen, Sq, Toggle, Txt, Underlin
 import { Icon } from '../src/ui/icons';
 import { TimeField, TimeHint, TimePicker, type TimePick } from '../src/ui/time';
 import { REM_TIMES, RemindHint, RemRow, TimeChip } from '../src/ui/remtime';
-import { DAYS, type Day } from '../src/logic/dates';
+import { DAYS, fmtH, type Day } from '../src/logic/dates';
 import { EN_PRE, ST_PRE } from '../src/logic/time';
-import { checkAbout, checkClasses, checkShifts, hasPlace, wp0, type ClsDraft, type WpDraft } from '../src/logic/setup';
+import { classesNow } from '../src/logic/content';
+import { weekMins } from '../src/logic/classes';
+import { focusMon } from '../src/logic/forecast';
+import { inkFor } from '../src/logic/colors';
+import { checkAbout, checkShifts, hasPlace, wp0, type WpDraft } from '../src/logic/setup';
 import { TRACK0 } from '../src/logic/track';
 import { TrackRows } from '../src/ui/track';
 import { finishOnboarding, useStore } from '../src/store';
@@ -26,7 +30,6 @@ export default function Setup() {
   const [step, setStep] = useState<Step>('about');
   const [name, setName] = useState(s.name);
   const [wps, setWps] = useState<WpDraft[]>([wp0()]);
-  const [cls, setCls] = useState<ClsDraft>({ days: [], start: '', end: '' });
   const [rem, setRem] = useState({ sun: false, mon: false, items: false });
   const [times, setTimes] = useState({ sun: '7:00 PM', mon: '7:30 AM' });
   const [track, setTrack] = useState(TRACK0);
@@ -49,8 +52,6 @@ export default function Setup() {
   };
   const shifts = () => { const e = checkShifts(wps); if (e) return toast(e); go('classes'); };
   const noShifts = () => { setWps(wps.map((w) => ({ ...w, days: [], start: '', end: '' }))); go('classes'); };
-  const classes = () => { const e = checkClasses(cls); if (e) return toast(e); go('track'); };
-  const noClasses = () => { setCls({ days: [], start: '', end: '' }); go('track'); };
   const togRem = async (k: RemKey) => {
     if (rem[k]) return setRem({ ...rem, [k]: false });
     if (!ok) {
@@ -61,7 +62,7 @@ export default function Setup() {
     setRem({ ...rem, [k]: true });
   };
   const done = () => {
-    finishOnboarding({ name, wps, cls: cls.days.length ? cls : null, remind: rem, times, track }, ok);
+    finishOnboarding({ name, wps, remind: rem, times, track }, ok);
     router.replace('/home');
   };
 
@@ -127,17 +128,25 @@ export default function Setup() {
     </>;
     foot = <><Btn label="Continue" arrow onPress={shifts} />{quiet("I don't have regular shifts", noShifts)}</>;
   } else if (step === 'classes') {
-    const open = (end: boolean) => setPick({ title: end ? 'Last class ends' : 'First class starts', value: end ? cls.end : cls.start, pair: end ? cls.start : undefined, presets: end ? EN_PRE : ST_PRE, onDone: (v) => setCls((c) => ({ ...c, [end ? 'end' : 'start']: v })) });
+    // Add a class opens the add screen with Class picked. Saving comes back to this step, since set up stays open under it.
+    const cs = classesNow(s), add = () => router.push('/edit?type=class');
     body = <>
-      {head('Your classes', "Which days do you have classes? We'll count them in your busy hours.")}
-      {days(cls.days, (d) => setCls({ ...cls, days: d }))}
-      {range(cls.start, cls.end, 'First class', 'Last class ends', open)}
-      <TimeHint a={cls.start} b={cls.end} noun="of classes a day" />
-      <Txt v="small" style={{ marginHorizontal: 4 }}>Different times each day? Pick a usual day. You can change this later in Settings.</Txt>
-      {googleAvailable() ? <Row icon="cal" title={s.gcal ? 'Google Calendar is connected' : 'Connect Google Calendar'} sub={s.gcal ? 'Pick calendars any time in Settings' : 'Bring in classes, shifts and deadlines you already have there'}
-        onPress={() => router.push('/calendar')} style={{ marginTop: 16 }} /> : null}
+      {head('Your classes', 'Add each course with its own days and times. You can do this later in Settings.')}
+      {cs.length ? <>
+        {cs.map((c) => {
+          const k = c.color ? inkFor(c.color, C) : null;
+          return <Row key={c.key} sq={<Sq icon="book" bg={k?.fill} color={k?.ink} />} title={c.title} sub={c.sub} onPress={() => router.push(`/edit?id=${(c.items.find((i) => i.repeat) || c.items[0]).id}`)} />;
+        })}
+        <Btn kind="light" icon="plus" label="Add another class" onPress={add} />
+        <Txt v="small" style={{ marginHorizontal: 4, marginTop: 12 }}>{fmtH(weekMins(s, focusMon(s)) / 60)} of classes a week</Txt>
+      </> : <>
+        <Btn kind="light" icon="plus" label="Add a class" onPress={add} style={{ marginBottom: 12 }} />
+        {googleAvailable() ? <Row icon="cal" title={s.gcal ? 'Google Calendar is connected' : 'Google Calendar'} sub={s.gcal ? 'Pick calendars any time in Settings' : 'Bring in your classes, shifts and deadlines'}
+          onPress={() => router.push('/calendar')} /> : null}
+        <Txt v="small" style={{ marginHorizontal: 4 }}>Classes count in your busy hours. They show in Your week under School.</Txt>
+      </>}
     </>;
-    foot = <><Btn label="Continue" arrow onPress={classes} />{quiet('Skip for now', noClasses)}</>;
+    foot = <><Btn label="Continue" arrow onPress={() => go('track')} />{cs.length ? null : quiet('Skip for now', () => go('track'))}</>;
   } else if (step === 'track') {
     body = <>
       {head('What do you want to keep an eye on?', 'Pick what you log when you check in. You can change this any time in Settings.')}
