@@ -13,6 +13,7 @@ import { deleteItem, newSupId, saveItem, saveSeries, saveSup, useStore } from '.
 import { CAN_RING } from '../src/notify';
 import { RINGS_IN_APP } from '../src/ui/notif';
 import type { Item, ItemType, Rem } from '../src/logic/types';
+import { SAMPLE_PLACE } from '../src/logic/sample';
 
 const HINT: Record<string, string> = { shift: 'Shifts count the most toward your forecast.', deadline: 'Counts toward your forecast until you tick it off.', activity: 'Counts toward your forecast, a little less than a shift.', other: 'Counts a little toward your forecast.', rest: 'Rest makes a day a little lighter.' };
 /** The reminders a new item starts with */
@@ -127,7 +128,7 @@ export default function Edit() {
 
       {type === 'shift' ? (
         <>
-          <Field label="Place" value={f.title} onChange={(t) => set({ title: t })} placeholder="e.g. Ashesi Shop" />
+          <Field label="Place" value={f.title} onChange={(t) => set({ title: t })} placeholder={`e.g. ${SAMPLE_PLACE}`} />
           {places.length > 1 || (places.length === 1 && places[0] !== f.title) ? <Chips style={{ marginTop: -6, marginBottom: 8 }}>{places.map((x) => <Chip key={x} small label={x} on={f.title === x} onPress={() => set({ title: x })} />)}</Chips> : null}
           <Txt v="kicker" style={{ marginBottom: 8 }}>Supervisor</Txt>
           <Chips>

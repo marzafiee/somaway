@@ -13,6 +13,7 @@ import { Card, GradBox, Ink, Seg, Txt, Underlined } from './kit';
 import { Avatar, Initials } from './parts';
 import { ObBuddies, Scene } from './art';
 import type { Weather } from '../logic/types';
+import { SAMPLE_PLACE } from '../logic/sample';
 
 const INK = { text: '#FFFFFF', muted: 'rgba(255,255,255,0.78)' };
 const LINE = 'rgba(255,255,255,0.32)';
@@ -252,7 +253,7 @@ function AskMock() {
     <Txt v="h1" style={{ fontSize: 32, lineHeight: 36 }}>Check your message</Txt>
     <Card style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Initials text="MB" size={36} />
-      <View style={{ flex: 1 }}><Txt v="med" style={{ fontSize: 13.5 }}>To: Mrs. Boateng</Txt><Txt v="small" style={{ fontSize: 11 }}>Shift supervisor, Ashesi Shop</Txt></View>
+      <View style={{ flex: 1 }}><Txt v="med" style={{ fontSize: 13.5 }}>To: Mrs. Boateng</Txt><Txt v="small" style={{ fontSize: 11 }}>{`Shift supervisor, ${SAMPLE_PLACE}`}</Txt></View>
       <Underlined v="small" color={C.text}>Change</Underlined>
     </Card>
     <Txt v="med" style={{ marginTop: 14, marginBottom: 8 }}>What would help?</Txt>
