@@ -81,16 +81,15 @@ const useArtW = () => Math.min(useWindowDimensions().width, 440);
 const h1 = (size: number) => ({ fontSize: size, lineHeight: size * 1.04, letterSpacing: -size * 0.05 });
 
 /* ---------- welcome ---------- */
-/** onDemo shows "Try the demo week". app/welcome.tsx passes it in development builds only.
- *  accounts: this build can sign in (Google). Without it there's no account, only the week kept on this phone. */
-export function WelcomeStage({ onStart, onLogin, onDemo, accounts }: { onStart: () => void; onLogin: () => void; onDemo?: () => void; accounts?: boolean }) {
+/** onDemo shows "Try the demo week". app/welcome.tsx passes it in development builds only. */
+export function WelcomeStage({ onStart, onLogin, onDemo }: { onStart: () => void; onLogin: () => void; onDemo?: () => void }) {
   const C = useColors(), w = useArtW() - 36;
   const wel = THEMES.find((t) => t.id === C.id)?.wel || C.deep;
   return (
     <Deep g={wel} footer={<>
       <Pill label="Get started" color={C.primary} onPress={onStart} />
       {onDemo ? <Outline label="Try the demo week" onPress={onDemo} /> : null}
-      <Quiet label={accounts ? 'I already have an account' : "I've used SomaWay on this phone"} onPress={onLogin} />
+      <Quiet label="I already have an account" onPress={onLogin} />
     </>}>
       <Scene name="welcome" width={w} style={{ paddingHorizontal: 18, paddingTop: 2 }} />
       <View style={{ paddingHorizontal: 26, paddingTop: 4 }}>
@@ -315,21 +314,15 @@ const GLY = {
 };
 // Continue with Google signs in for real (onGoogle) and is hidden when this build can't use Google.
 // Continue without an account makes no account. Sign up carries on to set up, and log in brings back the week
-// kept on this phone. demo: with no week kept, log in opens the demo week (development builds, app/welcome.tsx).
-// Without Google there's no account at all, so the words talk about this phone instead.
-export function SignUpStage({ login, onBack, onToggle, onDone, onGoogle, busy, demo }: { login: boolean; onBack: () => void; onToggle: () => void; onDone: () => void; onGoogle?: () => void; busy?: boolean; demo?: boolean }) {
-  const w = useArtW() - 32, acct = !!onGoogle;
-  const title = login ? 'Welcome back' : acct ? 'Create your account' : 'Start on this phone';
-  const lead = login ? `If you logged out, your week is still on this phone.${demo ? ' With none here, continuing without an account opens the demo week.' : ''}`
-    : acct ? 'An account is up to you. Your week stays on this phone either way.' : "Your week is saved right here, so you don't need an account.";
-  const ask = login ? 'New to SomaWay?' : acct ? 'Already have an account?' : 'Used SomaWay on this phone?';
-  const link = login ? (acct ? 'Create an account' : 'Get started') : acct ? 'Log in' : 'Get your week back';
+// kept on this phone (app/welcome.tsx decides what happens when there's none).
+export function SignUpStage({ login, onBack, onToggle, onDone, onGoogle, busy }: { login: boolean; onBack: () => void; onToggle: () => void; onDone: () => void; onGoogle?: () => void; busy?: boolean }) {
+  const w = useArtW() - 32;
   return (
     <Deep top={<TopBar onBack={onBack} />}>
       <View style={{ paddingHorizontal: 20 }}>
         <Scene name="signup" width={w + 8} style={{ marginHorizontal: -4 }} />
-        <Txt v="h1" style={[h1(34), { marginTop: 4 }]}>{title}</Txt>
-        <Txt v="lead" style={{ fontSize: 14.5, marginTop: 10 }}>{lead}</Txt>
+        <Txt v="h1" style={[h1(34), { marginTop: 4 }]}>{login ? 'Welcome back' : 'Create your account'}</Txt>
+        <Txt v="lead" style={{ fontSize: 14.5, marginTop: 10 }}>{login ? 'Log in to get your week back.' : 'Your week stays on this phone.'}</Txt>
         <View style={{ gap: 10, marginTop: 20 }}>
           {onGoogle ? <>
             <Outline glyph="google" label={busy ? 'Signing in with Google' : 'Continue with Google'} onPress={onGoogle} disabled={busy} />
@@ -342,8 +335,8 @@ export function SignUpStage({ login, onBack, onToggle, onDone, onGoogle, busy, d
           <Outline filled={!onGoogle} label="Continue without an account" onPress={onDone} />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 4, marginTop: 18 }}>
-          <Txt v="small" color="rgba(255,255,255,0.66)">{ask}</Txt>
-          <Underlined v="small" color="#FFFFFF" onPress={onToggle}>{link}</Underlined>
+          <Txt v="small" color="rgba(255,255,255,0.66)">{login ? 'New to SomaWay?' : 'Already have an account?'}</Txt>
+          <Underlined v="small" color="#FFFFFF" onPress={onToggle}>{login ? 'Create an account' : 'Log in'}</Underlined>
         </View>
       </View>
     </Deep>

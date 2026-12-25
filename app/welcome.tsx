@@ -44,9 +44,9 @@ export default function Welcome() {
     const login = s === 'login';
     const done = () => (login ? logIn() : go('privacy'));
     return <SignUpStage login={login} onBack={back} onToggle={() => router.replace(`/welcome?s=${login ? 'signup' : 'login'}`)}
-      onDone={done} onGoogle={googleAvailable() ? () => google(login, done) : undefined} busy={busy} demo={DEMO_ON} />;
+      onDone={done} onGoogle={googleAvailable() ? () => google(login, done) : undefined} busy={busy} />;
   }
   if (s === 'privacy') return <PrivacyStage onBack={back} onAgree={() => go('hello')} />;
   if (s === 'hello') return <HelloStage onNext={() => router.push('/setup')} onSkip={() => { skipOnboarding(); router.replace('/home'); }} />;
-  return <WelcomeStage onStart={() => go('ob')} onLogin={() => go('login')} onDemo={DEMO_ON ? demo : undefined} accounts={googleAvailable()} />;
+  return <WelcomeStage onStart={() => go('ob')} onLogin={() => go('login')} onDemo={DEMO_ON ? demo : undefined} />;
 }
