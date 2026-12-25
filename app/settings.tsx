@@ -38,7 +38,6 @@ export default function Settings() {
       {sec('You')}
       <Row sq={<Avatar name={s.name} />} title={fullName(s)} sub={`${un ? '@' + un + ' · ' : ''}${place}`} onPress={() => router.push('/profile')} />
       <Row icon="book" title="Your classes" sub={cls ? `${cls.days.join(', ')} · ${cls.start}–${cls.end}` : 'Not added'} onPress={() => router.push('/profile')} />
-      <Row icon="logout" title="Log out" sub="Your week stays saved on this phone" onPress={askLogOut} chev={false} />
 
       {sec('Appearance')}
       <Seg options={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match phone']]} value={s.theme} onChange={(v) => update((d) => { d.theme = v as Theme; })} />
@@ -88,7 +87,9 @@ export default function Settings() {
         ) : <Row icon="star" title="Try the demo week" sub="Efua's week, ready to explore. Your data stays safe." onPress={() => { enterDemo('sun'); router.replace('/home'); }} />}
       </> : null}
 
+      {/* Log out first and the one that can't be undone last, at the very bottom */}
       {sec('Your data')}
+      <Row icon="logout" title="Log out" sub="Your week stays saved on this phone" onPress={askLogOut} chev={false} />
       <Btn kind="danger" label="Delete all my data" onPress={askDeleteData} />
     </Screen>
   );
