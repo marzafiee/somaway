@@ -1,6 +1,6 @@
 import type { Day } from './dates';
 
-export type ItemType = 'shift' | 'deadline' | 'activity' | 'other' | 'rest';
+export type ItemType = 'shift' | 'deadline' | 'activity' | 'other' | 'rest' | 'class';
 /** A time you picked for a reminder: "@7:30 PM" on the day, "-1@7:30 PM" the day before */
 export type RemAt = `@${string}` | `-1@${string}`;
 export type Rem = 'none' | 'start' | '10m' | '30m' | '1h' | 'morning' | '1d' | '2d' | RemAt;
@@ -147,6 +147,8 @@ export interface State {
   learnRem: Record<string, LearnRem>; // Learn article id -> the reminder she set from it
   // Choose what you track
   track: Track;                      // what she logs when she checks in, besides sleep and energy
+  // Classes
+  brk?: number;                      // the shortest free time between classes that counts as a break, in minutes. 0: don't count breaks. Missing: 2 hours
 }
 
 /** What she chose to keep an eye on. Sleep and energy are always on because the forecast uses them. */

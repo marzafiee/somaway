@@ -1,6 +1,6 @@
 // The Week tab's views (list, week grid, 3 days, month) and its filter. Pure, so the rules can be tested without React Native.
 import { addDays, dayDiff, dNum, durM, fmtR, fromKey, HOL, mon3, tkey } from './dates';
-import { counts, dayLine, fmtRange, hasClass, itemH, itemsOn, itemTime, itemWord, TYPE_LABEL, wkLabel, WEEK_AHEAD, WEEK_BACK } from './forecast';
+import { counts, dayLine, dayWords, fmtRange, hasClass, itemH, itemsOn, itemTime, TYPE_LABEL, wkLabel, WEEK_AHEAD, WEEK_BACK } from './forecast';
 import type { Item, ItemType, State } from './types';
 
 /* ---------- views ---------- */
@@ -17,8 +17,8 @@ export const VIEWS: { k: CalView; label: string; icon: string }[] = [
 export type Cat = 'school' | 'shift' | 'activity' | 'other';
 /** The Filter menu, top to bottom. The filter is a list of these: the groups that show. An empty list shows everything. */
 export const CATS: [Cat, string][] = [['school', 'School'], ['shift', 'Shifts'], ['activity', 'Activities'], ['other', 'Other']];
-/** Deadlines count as school, rest blocks as other */
-export const catOf = (i: Item): Cat => (i.type === 'deadline' ? 'school' : i.type === 'rest' ? 'other' : i.type);
+/** Deadlines and classes count as school, rest blocks as other */
+export const catOf = (i: Item): Cat => (i.type === 'deadline' || i.type === 'class' ? 'school' : i.type === 'rest' ? 'other' : i.type);
 /** Known groups in menu order, once each. Every group ticked is the same as everything, so it becomes the empty list. */
 export function normCats(cs: readonly unknown[]): Cat[] {
   const out = CATS.map(([k]) => k).filter((k) => cs.includes(k));
@@ -36,7 +36,7 @@ const orJ = (a: string[]) => (a.length <= 1 ? a.join('') : a.slice(0, -1).join('
 /** A day's line in the list. With a filter on it only names what matches, and classes count as school. "No school or shifts" when nothing does. */
 export function dayLineIn(s: State, iso: string, cs: readonly Cat[]) {
   if (!cs.length) return dayLine(s, iso);
-  const t = itemsOn(s, iso).filter((i) => i.type !== 'rest' && counts(s, i, iso) && inFilter(cs, i)).map(itemWord);
+  const t = dayWords(itemsOn(s, iso).filter((i) => i.type !== 'rest' && counts(s, i, iso) && inFilter(cs, i)));
   if (cs.includes('school') && hasClass(s, iso)) t.unshift('Classes');
   if (!t.length) t.push('No ' + orJ(CATS.filter(([k]) => cs.includes(k)).map(([k]) => NONE[k])));
   if (HOL[iso]) t.unshift(HOL[iso]);

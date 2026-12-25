@@ -8,7 +8,7 @@ export const BETTER: Record<Weather, Weather> = { Stormy: 'Cloudy', Cloudy: 'Cle
 export const LEGEND: [Weather, string][] = [
   ['Clear', 'Room to breathe.'], ['Cloudy', 'Busier than usual.'], ['Stormy', 'Several heavy things on one day.'], ['Clearing', 'The load is easing after a full day.'],
 ];
-export const TYPE_LABEL: Record<string, string> = { shift: 'Shift', deadline: 'Deadline', activity: 'Activity', other: 'Other', rest: 'Rest' };
+export const TYPE_LABEL: Record<string, string> = { shift: 'Shift', deadline: 'Deadline', activity: 'Activity', other: 'Other', rest: 'Rest', class: 'Class' };
 
 /* ---------- now ---------- */
 export function todayIso(s: State) { return s.demo ? DEMO_TODAY[s.demoDay] : localIso(); }
@@ -20,8 +20,9 @@ export function reviewMon(s: State) { return addDays(focusMon(s), -7); }
 export function isFirstWeek(s: State) { return !s.demo && dayDiff(s.firstUse || todayIso(s), todayIso(s)) < 7; }
 
 /* ---------- items ---------- */
+/** Repeating classes take public holidays off, like the class times in Settings always did */
 export function occurs(i: Item, iso: string) {
-  if (i.repeat) return iso >= i.date && wdOf(iso) === wdOf(i.date) && !(i.skip || []).includes(iso) && (!i.until || iso <= i.until);
+  if (i.repeat) return iso >= i.date && wdOf(iso) === wdOf(i.date) && !(i.skip || []).includes(iso) && (!i.until || iso <= i.until) && !(i.type === 'class' && HOL[iso]);
   return i.date === iso;
 }
 export function itemStart(i: Item) { return i.type === 'deadline' ? i.due : i.start; }
@@ -30,17 +31,29 @@ export function itemsOn(s: State, iso: string) { return s.items.filter((i) => oc
 export function live(i: Item) { return !(i.type === 'deadline' && i.done); }
 /** Done deadlines stop counting, except on days that have already passed. */
 export function counts(s: State, i: Item, iso: string) { return live(i) || iso < todayIso(s); }
-export function weight(i: Item) { return ({ shift: 2, deadline: 1.5, activity: 1, other: 0.5, rest: -0.5 } as Record<string, number>)[i.type] || 0; }
+export const isClass = (i: Item) => i.type === 'class';
+/** Classes add busy hours only. They leave the weather as it is, like the class times in Settings. */
+export function weight(i: Item) { return ({ shift: 2, deadline: 1.5, activity: 1, other: 0.5, rest: -0.5, class: 0 } as Record<string, number>)[i.type] || 0; }
 export function load(s: State, iso: string) { return itemsOn(s, iso).reduce((a, i) => a + (counts(s, i, iso) ? weight(i) : 0), 0); }
 export function hasClass(s: State, iso: string) { const c = s.classes; return !!(c && c.days.includes(wdOf(iso)) && !HOL[iso]); }
-export function clsH(s: State, iso: string) { if (!hasClass(s, iso) || !s.classes) return 0; const m = durM(s.classes.start, s.classes.end); return m ? m / 60 : 0; }
+/** Hours in class that day: the class times in Settings plus every class item */
+export function clsH(s: State, iso: string) {
+  const c = s.classes, m = c && hasClass(s, iso) ? durM(c.start, c.end) : null;
+  return itemsOn(s, iso).filter(isClass).reduce((h, i) => h + itemH(i), m ? m / 60 : 0);
+}
+/** When the day's first class starts, in minutes after midnight. null on a day with no class. */
+export function clsStart(s: State, iso: string): number | null {
+  const k = itemsOn(s, iso).filter(isClass).map((i) => tkey(i.start) || 0);
+  if (hasClass(s, iso) && s.classes) k.push(tkey(s.classes.start) || 0);
+  return k.length ? Math.min(...k) : null;
+}
 export function itemH(i: Item) {
   if (i.type === 'rest') return 0;
-  const def = ({ shift: 4.5, deadline: 1.5, activity: 2, other: 1 } as Record<string, number>)[i.type] || 0;
+  const def = ({ shift: 4.5, deadline: 1.5, activity: 2, other: 1, class: 1 } as Record<string, number>)[i.type] || 0;
   if (i.type === 'deadline') return def;
   const m = durM(i.start, i.end); return m ? m / 60 : def;
 }
-export function hours(s: State, iso: string) { let h = clsH(s, iso); itemsOn(s, iso).forEach((i) => { if (counts(s, i, iso)) h += itemH(i); }); return h; }
+export function hours(s: State, iso: string) { let h = clsH(s, iso); itemsOn(s, iso).forEach((i) => { if (!isClass(i) && counts(s, i, iso)) h += itemH(i); }); return h; }
 export function shiftOn(s: State, iso: string) { return itemsOn(s, iso).find((i) => i.type === 'shift'); }
 export function duesOn(s: State, iso: string) { return itemsOn(s, iso).filter((i) => i.type === 'deadline' && counts(s, i, iso)); }
 
@@ -87,11 +100,16 @@ export function itemTime(i: Item) {
 }
 /** How an item reads in a day's line: "Shift 12:00–4:30 PM", "Statistics quiz 6:00 PM" */
 export function itemWord(i: Item) { return i.type === 'shift' ? `Shift ${fmtRange(i)}` : i.type === 'deadline' ? (i.due ? `${i.title} ${fmtT(i.due)}` : i.title) : `${i.title}${i.start ? ' ' + fmtT(i.start) : ''}`; }
+/** Items in a day's line. One class reads as its name, two or more read "2 classes". */
+export function dayWords(its: Item[]) {
+  const c = its.filter(isClass);
+  return its.filter((i) => !isClass(i) || i === c[0]).map((i) => (i !== c[0] ? itemWord(i) : c.length > 1 ? `${c.length} classes` : i.title));
+}
 /** Short summary for a week row */
 export function dayLine(s: State, iso: string) {
   const hl = HOL[iso];
   const its = itemsOn(s, iso).filter((i) => i.type !== 'rest' && counts(s, i, iso));
-  const t = its.map(itemWord);
+  const t = dayWords(its);
   if (hl) t.unshift(hl);
   if (t.length) return t.join(' · ');
   return hasClass(s, iso) ? 'Classes only' : 'Free';
@@ -110,7 +128,8 @@ export function timeline(s: State, iso: string): TLRow[] {
   if (hasClass(s, iso) && s.classes) r.push({ k: tkey(s.classes.start) || 0, time: fmtT(s.classes.start), label: `Classes until ${fmtT(s.classes.end)}` });
   itemsOn(s, iso).forEach((i) => {
     const k = i.type === 'deadline' ? (i.due ? tkey(i.due) : 1500) : (i.start ? tkey(i.start) : -1);
-    const label = i.type === 'shift' ? `${i.title} shift` : i.type === 'deadline' ? `${i.title}${i.done ? ' · done' : ' due'}` : i.type === 'rest' ? `Rest block until ${fmtT(i.end)}` : i.title;
+    const label = i.type === 'shift' ? `${i.title} shift` : i.type === 'deadline' ? `${i.title}${i.done ? ' · done' : ' due'}` : i.type === 'rest' ? `Rest block until ${fmtT(i.end)}`
+      : isClass(i) && i.end ? `${i.title} until ${fmtT(i.end)}` : i.title;
     r.push({ k: k == null ? 1500 : k, time: itemTime(i), label, done: !!i.done });
   });
   return r.sort((a, b) => a.k - b.k);
@@ -154,10 +173,11 @@ export function reasons(s: State, iso: string, extra: { headaches?: number } = {
     out.push({ ic: 'clock', t: `Busy hours · ${fmtH(h)}`, v: `${hrsWhy(s, iso)} ${w === 'Clearing' ? 'The load is easing after a full day.' : 'Room to breathe.'}` });
     return out;
   }
-  const blocks = (hasClass(s, iso) ? 1 : 0) + itemsOn(s, iso).filter((i) => i.type !== 'rest' && counts(s, i, iso)).length;
+  // All of a day's classes count as one block, like the class times in Settings
+  const cs = clsStart(s, iso), blocks = (cs != null ? 1 : 0) + itemsOn(s, iso).filter((i) => i.type !== 'rest' && !isClass(i) && counts(s, i, iso)).length;
   const sw = sh && du.length ? `Shift, then straight into ${du[0].title} prep.`
     : du.length >= 2 ? `${du[0].title} and ${du[1].title.toLowerCase()} on the same day.`
-    : sh ? (hasClass(s, iso) && s.classes ? ((tkey(s.classes.start) || 0) <= (tkey(sh.start) || 0) ? 'Class, then your shift.' : 'Your shift, then class.') : 'Your shift is the main block.')
+    : sh ? (cs != null ? (cs <= (tkey(sh.start) || 0) ? 'Class, then your shift.' : 'Your shift, then class.') : 'Your shift is the main block.')
     : 'A steady day.';
   const prevShift = shiftOn(s, prev);
   const sl = prevShift && du.length ? `${FULL[wdOf(prev)]}'s shift and ${du[0].title.split(' ')[0]} prep may push sleep late.`
