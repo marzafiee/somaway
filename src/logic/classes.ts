@@ -34,10 +34,10 @@ export function courses(s: State): Course[] {
 export function weekMins(s: State, mon: string, key?: string) {
   return weekIsos(mon).reduce((m, iso) => classesOn(s, iso).filter((i) => !key || courseKey(i.title) === key).reduce((a, i) => a + (durM(i.start, i.end) || 0), m), 0);
 }
-/** Every class of a course takes the new colour */
-export function recolor(items: Item[], title: string, color: ClassColor): Item[] {
+/** Every class of a course takes the new colour. set: you picked it, so it stays when Google Calendar changes the event. */
+export function recolor(items: Item[], title: string, color: ClassColor, set?: boolean): Item[] {
   const k = courseKey(title);
-  return items.map((i) => (isClass(i) && courseKey(i.title) === k ? { ...i, color } : i));
+  return items.map((i) => (isClass(i) && courseKey(i.title) === k ? { ...i, color, ...(set ? { colorSet: true as const } : {}) } : i));
 }
 
 /** For Up next on Today: the class on now, or the next one in the coming week. A class a week away reads "next Monday". Classes with no start time are left out. */

@@ -41,7 +41,7 @@ export const TIPS: Tip[] = [
 // ---------- feat/buddy: tips picked for the week, and one tip on Today ----------
 // (imports kept here so the lines above stay untouched for merging)
 import { addDays, fmtSl, fromKey, tkey } from './dates';
-import { checkedIn, hasClass, isFirstWeek, itemsOn, nowKey, todayIso } from './forecast';
+import { checkedIn, isFirstWeek, itemsOn, nowKey, todayIso } from './forecast';
 import { bodyOf, entsOf } from './body';
 
 /** A tip with its words filled in for this week. go is a route, 'tour' to start the tour, or 'tab:<tab>' to open a tab. */
@@ -106,8 +106,7 @@ export function learnRow(s: State): PickV[] {
 export interface DayBlock { s: number; e: number; k: string; title: string }
 /** Class and timed plans on a day, in order (deadlines have no length, so they are left out) */
 export function dayBlocks(s: State, iso: string): DayBlock[] {
-  const B: DayBlock[] = [], c = s.classes;
-  if (c && hasClass(s, iso)) { const a = tkey(c.start), b = tkey(c.end); if (a != null && b != null && b > a) B.push({ s: a, e: b, k: 'class', title: 'class' }); }
+  const B: DayBlock[] = [];
   itemsOn(s, iso).forEach((i) => {
     if (i.type === 'deadline') return;
     const a = tkey(i.start); let b = tkey(i.end);

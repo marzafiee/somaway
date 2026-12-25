@@ -63,7 +63,7 @@ const STEPS: Step[] = [
   { tab: 'today', t: () => 'tab-today', h: () => 'Today is home', p: () => 'Start each day here. Check in on your body, then see what today looks like.' },
   { tab: 'today', t: () => 't-body', h: () => 'Check in on your body', p: () => 'Tap a battery to log your energy. That counts as a check-in. Add sleep, rest and feelings any time.' },
   { tab: 'today', t: () => 't-next', legend: true, h: (s) => (none(s) ? 'Your forecast lives here' : 'Your forecast'),
-    p: (s) => (none(s) ? 'Add your shifts and deadlines and this card shows your next heavy day. Each day gets a weather:' : 'Each day gets a weather from what is on it. This card shows your next heavy day.') },
+    p: (s) => (none(s) ? "Add your shifts and deadlines. This card shows what's next, like a stormy day or your next class. Each day gets a weather:" : "Each day gets a weather from what is on it. This card shows what's next, like a stormy day or your next class.") },
   { tab: 'today', t: () => 't-learn', h: () => 'Picked for your week', p: () => 'Short reads picked for the week ahead. Any tip can become a reminder, at a time you choose.' },
   { tab: 'today', t: () => 'tab-plus', h: () => 'Add anything', p: () => 'Tap + to check in, or add a shift, deadline, class or activity.' },
   { tab: 'week', t: () => 'tab-week', h: () => 'Your week as weather', p: () => 'Every day of your week gets a forecast. Tap the arrows to see past weeks or plan ahead.' },

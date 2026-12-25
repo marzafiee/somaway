@@ -61,7 +61,7 @@ const calList = () => pages<GCalEntry>('/users/me/calendarList', { minAccessRole
 const midnight = (iso: string) => { const [y, mo, d] = iso.split('-').map(Number); return new Date(y, mo - 1, d).toISOString(); };
 const events = (cal: string, w: GWin) => pages<GEvent>(`/calendars/${encodeURIComponent(cal)}/events`, {
   timeMin: midnight(w.from), timeMax: midnight(w.to), singleEvents: true, orderBy: 'startTime', maxResults: 250,
-  fields: 'nextPageToken,items(id,status,summary,start,end,updated,eventType)',
+  fields: 'nextPageToken,items(id,status,summary,start,end,updated,eventType,colorId)',
 }, 8);
 
 const canRead = (u: GUser | null) => !!u && GCAL_SCOPES.every((x) => u.scopes.includes(x));

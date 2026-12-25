@@ -10,6 +10,7 @@ const quiz: Omit<Item, 'id'> = { type: 'deadline', title: 'Statistics quiz', dat
 const choir: Omit<Item, 'id'> = { type: 'activity', title: 'Choir', date: MON, start: '7:00 PM' };
 const laundry: Omit<Item, 'id'> = { type: 'other', title: 'Laundry', date: MON };
 const nap: Omit<Item, 'id'> = { type: 'rest', title: 'Nap', date: MON, start: '5:00 PM', end: '6:00 PM' };
+const lectures: Omit<Item, 'id'> = { type: 'class', title: 'Classes', date: MON, start: '8:00 AM', end: '11:00 AM', repeat: true };
 
 function withItems(...items: Omit<Item, 'id'>[]): State {
   return { ...defaults(), items: items.map((i, n) => ({ ...i, id: n + 1 })) };
@@ -51,12 +52,11 @@ describe('the day line in the list', () => {
     const s = withItems(shift, quiz, choir, laundry, nap, { ...quiz, title: 'Essay', due: '' });
     expect(dayLine(s, MON)).toBe('Shift 12:00–4:30 PM · Statistics quiz 6:00 PM · Choir 7:00 PM · Laundry · Essay');
     expect(dayLine(withItems({ ...shift, date: XMAS }), XMAS)).toBe('Christmas Day · Shift 12:00–4:30 PM');
-    expect(dayLine({ ...withItems(), classes: { days: ['Mon'], start: '8:00 AM', end: '11:00 AM' } }, MON)).toBe('Classes only');
     expect(dayLine(withItems(), MON)).toBe('Free');
   });
 
   it('only names what matches the filter', () => {
-    const s = { ...withItems(shift, quiz, choir, laundry), classes: { days: ['Mon' as const], start: '8:00 AM', end: '11:00 AM' } };
+    const s = withItems(lectures, shift, quiz, choir, laundry);
     expect(dayLineIn(s, MON, [])).toBe(dayLine(s, MON));
     expect(dayLineIn(s, MON, ['shift'])).toBe('Shift 12:00–4:30 PM');
     expect(dayLineIn(s, MON, ['school'])).toBe('Classes · Statistics quiz 6:00 PM');
@@ -81,8 +81,8 @@ describe('the hour grid', () => {
   });
 
   it('shows classes as a school block and follows the filter', () => {
-    const s = { ...withItems(shift, quiz), classes: { days: ['Mon' as const], start: '8:00 AM', end: '11:00 AM' } };
-    expect(dayGrid(s, MON, ['school']).timed.map((b) => [b.title, b.id, b.a, b.b])).toEqual([['Classes', undefined, 480, 660]]);
+    const s = withItems(lectures, shift, quiz);
+    expect(dayGrid(s, MON, ['school']).timed.map((b) => [b.title, b.id, b.a, b.b])).toEqual([['Classes', 1, 480, 660]]);
     expect(dayGrid(s, MON, ['school']).allDay.map((a) => a.title)).toEqual(['Statistics quiz']);
     expect(dayGrid(s, MON, ['shift']).timed.map((b) => b.title)).toEqual(['Ashesi Shop']);
     expect(dayGrid(s, MON, ['shift']).allDay).toEqual([]);

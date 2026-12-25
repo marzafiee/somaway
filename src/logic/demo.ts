@@ -77,7 +77,7 @@ export function demoPatch(day: DemoDay): Partial<State> {
   if (day === 'tue') body['2026-11-24'] = { sl: 410 / 60, en: 2, tg: [], fw: ['Focused'], ent: [{ t: '8:40 AM', en: 2, tg: [], fw: ['Focused'], note: '' }] };
   return {
     onboarded: true, demo: true, demoDay: day, name: 'Efua', lastName: 'Mensah', username: 'efua.m', school: '',
-    items: [...demoItems(), ...DEMO_CLASSES()], nextId: 26, classes: null,
+    items: [...demoItems(), ...DEMO_CLASSES()], nextId: 26,
     sups: SUPS0.map((x) => ({ ...x })), bodyLog: body, firstUse: '2026-11-02',
     courses: ['Statistics', 'HCI', 'Writing'],
     planned: day === 'sun' ? {} : { '2026-11-23': true },

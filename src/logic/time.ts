@@ -1,6 +1,6 @@
 // Time picker rules from the v7 prototype: reading typed times, guessing AM or PM,
 // and the short hints under a start and end time. Pure, so it can be tested.
-import { DAYS, durM, fmtH, fmtR, fromKey, pad, tkey, type Day } from './dates';
+import { DAYS, durM, fmtH, fromKey, pad, tkey, type Day } from './dates';
 
 export type AP = 'AM' | 'PM';
 export interface TParts { h: number | null; m: number | null; ap: AP | null }
@@ -102,9 +102,4 @@ export function dayList(ds: Day[]) {
   const ix = ds.map((d) => DAYS.indexOf(d)).sort((a, b) => a - b);
   const run = ix.length >= 3 && ix.every((v, j) => !j || v === ix[j - 1] + 1);
   return run ? `${DAYS[ix[0]]}–${DAYS[ix[ix.length - 1]]}` : ix.map((i) => DAYS[i]).join(', ');
-}
-
-/** "Mon–Fri · 8:00–11:00 AM", or "None added" */
-export function clsSum(c: { days: Day[]; start: string; end: string } | null) {
-  return c && c.days && c.days.length ? `${dayList(c.days)} · ${fmtR(c.start, c.end)}` : 'None added';
 }

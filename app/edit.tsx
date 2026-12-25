@@ -65,7 +65,7 @@ export default function Edit() {
   const [newSup, setNewSup] = useState(false), [sn, setSn] = useState(''), [sr, setSr] = useState('');
   const set = (x: Partial<Item>) => setF((o) => ({ ...o, ...x }));
   // a class's colour: the one she picks, or for a new class, its course's colour or the next free one
-  const [col, setCol] = useState<ClassColor | undefined>(old?.color);
+  const [col, setCol] = useState<ClassColor | undefined>(old?.color), [picked, setPicked] = useState(false);
   const color = type !== 'class' ? undefined : old ? col : col || autoColor(s.items, f.title);
   const cls = useMemo(() => courses(s), [s.items]), ck = courseKey(f.title);
   const cn = useMemo(() => [...cls, ...s.courses.map((c) => ({ key: courseKey(c), title: c, color: undefined }))].filter((c, i, a) => a.findIndex((x) => x.key === c.key) === i), [cls, s.courses]);
@@ -101,7 +101,8 @@ export default function Edit() {
     if (!dl) { delete it.due; delete it.course; delete it.done; }
     if (dl) { delete it.start; delete it.end; }
     if (type !== 'shift') delete it.sup;
-    if (color) it.color = color; else delete it.color;
+    if (color) it.color = color; else { delete it.color; delete it.colorSet; }
+    if (color && picked) it.colorSet = true;
     if (dl) saveItem(it);
     else if (old && sc === 'one') {
       // just the day you opened: a weekly one gets a one-off copy on that date
@@ -155,6 +156,7 @@ export default function Edit() {
       <Header title={`${old ? 'Edit' : 'Add'} ${TYPE_LABEL[type].toLowerCase()}`} />
       {!old ? <Seg scroll style={{ marginBottom: 8 }} options={[['shift', 'Shift'], ['class', 'Class'], ['deadline', 'Deadline'], ['activity', 'Activity'], ['other', 'Other']]} value={type === 'rest' ? 'other' : type} onChange={(t) => chType(t as ItemType)} /> : null}
       <Txt v="small" style={{ marginBottom: 14 }}>{HINT[type]}</Txt>
+      {old?.gcal ? <Txt v="small" style={{ marginTop: -8, marginBottom: 14 }}>From Google Calendar. Changes here stay on this phone. If it changes in Google, Google's version comes back.</Txt> : null}
 
       {type === 'shift' ? (
         <>
@@ -207,7 +209,7 @@ export default function Edit() {
             {COLORS.map((c) => {
               const on = color === c.key, by = used.get(c.key);
               return (
-                <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={`${c.name}${by ? `, ${andJ(by)} uses it` : ''}`} accessibilityState={{ selected: on }} onPress={() => setCol(c.key)}
+                <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={`${c.name}${by ? `, ${andJ(by)} uses it` : ''}`} accessibilityState={{ selected: on }} onPress={() => { setCol(c.key); setPicked(true); }}
                   style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: on ? C.text : 'transparent', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
                   <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: inkFor(c.key, C).ink, borderWidth: on ? 3 : 0, borderColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
                     {by ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.surface }} /> : null}

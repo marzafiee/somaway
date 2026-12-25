@@ -64,7 +64,6 @@ describe('finishing set up', () => {
     applySetup(d, draft(), SUN);
     expect(d.items[0]).toEqual(stats);
     expect(d.items.filter((i) => i.type === 'shift').map((i) => i.id)).toEqual([2, 3]);
-    expect(d.classes).toBeNull();
   });
   it('shares one supervisor across places and keeps a place with no shifts', () => {
     const d = defaults();
@@ -81,7 +80,6 @@ describe('finishing set up', () => {
     applySetup(d, EMPTY_SETUP, SUN);
     expect(d.onboarded).toBe(true);
     expect(d.items).toEqual([]);
-    expect(d.classes).toBeNull();
     expect(d.remind).toMatchObject({ sun: false, mon: false, items: false });
   });
 });

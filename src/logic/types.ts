@@ -1,5 +1,3 @@
-import type { Day } from './dates';
-
 export type ItemType = 'shift' | 'deadline' | 'activity' | 'other' | 'rest' | 'class';
 /** A time you picked for a reminder: "@7:30 PM" on the day, "-1@7:30 PM" the day before */
 export type RemAt = `@${string}` | `-1@${string}`;
@@ -27,6 +25,7 @@ export interface Item {
   note?: string;         // e.g. "Moved from Wednesday"
   gcal?: GcalRef;        // set when the item is a copy of a Google Calendar event (#17)
   color?: ClassColor;    // classes: the course colour. logic/colors.ts turns it into inks.
+  colorSet?: true;       // a colour picked in the app. It wins over the event's colour from Google Calendar.
 }
 
 /** A course colour, named like Google Calendar's 11 event colours */
@@ -38,8 +37,6 @@ export interface Sup {
   id: string; name: string; role: string; place: string; phone?: string;
   pr: 'she' | 'he' | 'they'; ob: 'her' | 'him' | 'them';
 }
-
-export interface Classes { days: Day[]; start: string; end: string }
 
 /** Movement on a check-in. min 0: she didn't say how long. 60 means 60 minutes or more. */
 export type MoveKind = 'walk' | 'workout' | 'sport' | 'dance' | 'other';
@@ -94,7 +91,6 @@ export interface State {
   school: string;
   items: Item[];
   nextId: number;
-  classes: Classes | null;
   sups: Sup[];
   bodyLog: Record<string, BodyDay>;
   sleepGoal: number;                 // hours
@@ -168,7 +164,7 @@ export interface GoogleUser { id: string; email: string; name: string; given: st
 /** What an item copied from Google Calendar remembers. k is one event on one day. up is when Google last changed the event. */
 export interface GcalRef { cal: string; k: string; up: string }
 /** What a calendar's events become in your week */
-export type GcalKind = 'activity' | 'shift' | 'deadline';
+export type GcalKind = 'activity' | 'shift' | 'deadline' | 'class';
 export interface GcalCal { id: string; name: string; color: string; on: boolean; kind: GcalKind; primary?: boolean }
 export interface Gcal {
   cals: GcalCal[];                   // your Google calendars. on: brought into your week

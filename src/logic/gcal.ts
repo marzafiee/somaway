@@ -3,6 +3,7 @@
 // event changed in Google, and an event you deleted here stays deleted.
 import { addDays, andJ, fromKey, localIso, wkOf } from './dates';
 import { itemsOn, WEEK_AHEAD, WEEK_BACK } from './forecast';
+import { GCOLOR, nearColor } from './colors';
 import type { GcalCal, GcalKind, GcalRef, Item, State } from './types';
 
 /** The event fields we ask Google for. Nothing else is read. */
@@ -11,6 +12,7 @@ export interface GEvent {
   status?: string;                   // confirmed, tentative or cancelled
   summary?: string;
   eventType?: string;                // default, birthday, outOfOffice, focusTime, workingLocation, fromGmail
+  colorId?: string;                  // '1' to '11' when the event has its own colour. Missing: it takes the calendar's colour.
   updated?: string;
   start?: { date?: string; dateTime?: string };
   end?: { date?: string; dateTime?: string };
@@ -36,6 +38,7 @@ const inWin = (w: GWin, iso: string) => iso >= w.from && iso < w.to;
 export function guessKind(name: string): GcalKind {
   if (/deadline|\bdue\b|assignment|exam|homework|coursework|canvas|moodle|blackboard/i.test(name)) return 'deadline';
   if (/\b(shifts?|work|job|rota|roster)\b/i.test(name)) return 'shift';
+  if (/\b(class(es)?|lectures?|tutorials?|seminars?|labs?)\b/i.test(name)) return 'class';
   return 'activity';
 }
 
@@ -53,12 +56,14 @@ export function mergeCals(old: GcalCal[], list: GCalEntry[]): GcalCal[] {
 const SKIP = ['workingLocation', 'birthday', 'outOfOffice'];
 const clock = (d: Date) => fromKey(d.getHours() * 60 + d.getMinutes());
 
-/** One event as items. Long events get one item per day, up to two weeks. All-day events only count on deadline calendars. */
+/** One event as items. Long events get one item per day, up to two weeks. All-day events only count on deadline calendars.
+ *  Classes take the event's colour, or the course colour nearest the calendar's. */
 export function toItems(ev: GEvent, cal: GcalCal): GItem[] {
   if (!ev.id || ev.status === 'cancelled' || SKIP.includes(ev.eventType || '')) return [];
   const title = (ev.summary || '').trim() || 'No title';
   const ref = (iso: string): GcalRef => ({ cal: cal.id, k: `${cal.id}|${ev.id}|${iso}`, up: ev.updated || '' });
-  const base = { title, rem: 'none' as const };
+  const color = cal.kind === 'class' ? GCOLOR[ev.colorId || ''] || nearColor(cal.color) : undefined;
+  const base = { title, rem: 'none' as const, ...(color ? { color } : {}) };
   if (ev.start?.date) {
     if (cal.kind !== 'deadline') return [];
     const iso = ev.start.date.slice(0, 10);
@@ -96,7 +101,7 @@ export function freshItems(cals: GcalCal[], got: { cal: string; evs: GEvent[] }[
  * that failed keeps what it had. Inside the window:
  * - an event gone from Google goes here too
  * - an event that didn't change in Google keeps your copy, edits and all
- * - an event that changed in Google takes Google's version, keeping your reminder and done tick
+ * - an event that changed in Google takes Google's version, keeping your reminder, done tick and a colour you picked
  * - an event you deleted here stays deleted
  */
 export function applyGcal(d: State, fresh: GItem[], win: GWin, fetched: string[]) {
@@ -120,6 +125,7 @@ export function applyGcal(d: State, fresh: GItem[], win: GWin, fetched: string[]
     if (i.done) keep.done = true;
     if (i.sup) keep.sup = i.sup;
     if (i.course) keep.course = i.course;
+    if (i.colorSet) { keep.color = i.color; keep.colorSet = true; }
     out.push({ ...f, ...keep, id: i.id });
   });
   next.forEach((f, k) => { if (!local.has(k) && !gone.has(k)) out.push({ ...f, id: d.nextId++ }); });
