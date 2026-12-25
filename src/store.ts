@@ -174,7 +174,7 @@ function classSaved(d: State, it: Item) {
   const t = isClass(it) ? (it.title || '').trim() : '';
   if (!t) return;
   if (!d.courses.some((c) => courseKey(c) === courseKey(t))) d.courses.push(t);
-  if (it.color) d.items = recolor(d.items, t, it.color);
+  if (it.color) d.items = recolor(d.items, t, it.color, it.colorSet);
 }
 /** scope 'one' changes only this date of a repeating item */
 export function saveItem(it: Item, scope: 'all' | 'one' = 'all', iso?: string) {
