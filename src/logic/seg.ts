@@ -11,12 +11,12 @@ export const segSpan = (w: number[], pad: number) => w.reduce((a, x) => a + x + 
 /**
  * w: each label's width at full size. room: the inside width of the track.
  * equal: every label fits an equal share, so the row looks like it always has.
- * Otherwise each option takes its own width. When they don't all fit, the row scrolls, and the padding moves a little
+ * Otherwise each option takes its own width, with the padding tightened from 14 down to 10 if that makes them fit. When they still don't fit, the row scrolls, and the padding moves a little
  * so the option at the edge shows at least `peek` and is cut by at least `cut`. That way it always reads as more to scroll.
  */
 export function segFit(w: number[], room: number): SegFit {
   if (!w.length || room <= 0 || Math.max(...w) + 2 * SEG.min <= room / w.length) return { equal: true, scroll: false, pad: SEG.pad };
-  if (segSpan(w, SEG.pad) <= room) return { equal: false, scroll: false, pad: SEG.pad };
+  for (let p = SEG.pad; p >= SEG.min; p--) if (segSpan(w, p) <= room) return { equal: false, scroll: false, pad: p };
   const steps = [SEG.pad, ...Array.from({ length: SEG.pad - SEG.min }, (_, i) => SEG.pad - 1 - i), ...Array.from({ length: SEG.max - SEG.pad }, (_, i) => SEG.pad + 1 + i)];
   const good = (p: number) => {
     let a = 0;

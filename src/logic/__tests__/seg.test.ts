@@ -23,9 +23,17 @@ describe('the segmented row', () => {
     expect(segFit(W, 312)).toMatchObject({ equal: false, scroll: true });
   });
 
+  it('tightens the padding down to 10 before it scrolls', () => {
+    // Repeats: Just these days, Every week, Until a date
+    const r = [98, 68, 70];
+    [14, 12, 10].forEach((p) => expect(segFit(r, segSpan(r, p))).toEqual({ equal: false, scroll: false, pad: p }));
+    expect(segFit(r, segSpan(r, 10) - 1).scroll).toBe(true);
+    expect(segFit(W, segSpan(W, 11))).toEqual({ equal: false, scroll: false, pad: 11 });
+  });
+
   it('leaves the option at the edge peeking and cut whenever some padding can', () => {
     const ok = (pad: number, room: number) => { const e = edge(W, pad, room); return !!e && e.shows >= SEG.peek && e.cut >= SEG.cut; };
-    for (let room = 200; room < segSpan(W, SEG.pad); room++) {
+    for (let room = 200; room < segSpan(W, SEG.min); room++) {
       const f = segFit(W, room), can = Array.from({ length: SEG.max - SEG.min + 1 }, (_, i) => SEG.min + i).some((p) => ok(p, room));
       expect([room, ok(f.pad, room)]).toEqual([room, can]);
       expect(f.pad >= SEG.min && f.pad <= SEG.max).toBe(true);
