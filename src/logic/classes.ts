@@ -40,7 +40,7 @@ export function recolor(items: Item[], title: string, color: ClassColor): Item[]
   return items.map((i) => (isClass(i) && courseKey(i.title) === k ? { ...i, color } : i));
 }
 
-/** For Up next on Today: the class on now, or the next one in the coming week. Classes with no start time are left out. */
+/** For Up next on Today: the class on now, or the next one in the coming week. A class a week away reads "next Monday". Classes with no start time are left out. */
 export interface NextClass { item: Item; iso: string; now: boolean; t: string; sub: string }
 export function nextClass(s: State): NextClass | null {
   const ti = todayIso(s), k = nowKey(s);
@@ -49,7 +49,7 @@ export function nextClass(s: State): NextClass | null {
     for (const i of classesOn(s, iso)) {
       const a = tkey(i.start), b = a == null ? null : a + (durM(i.start, i.end) || 0);
       if (a == null || b == null || (d === 0 && b <= k)) continue;
-      const now = d === 0 && a <= k, when = d === 0 ? '' : d === 1 ? ' tomorrow' : ` on ${FULL[wdOf(iso)]}`;
+      const now = d === 0 && a <= k, when = d === 0 ? '' : d === 1 ? ' tomorrow' : d === 7 ? ` next ${FULL[wdOf(iso)]}` : ` on ${FULL[wdOf(iso)]}`;
       return { item: i, iso, now, t: now ? `${i.title} now` : `${i.title}${when} at ${fmtT(i.start)}`, sub: now && i.end ? `Class until ${fmtT(i.end)}` : `Class · ${fmtR(i.start, i.end)}` };
     }
   }

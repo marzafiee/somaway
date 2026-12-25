@@ -136,6 +136,11 @@ describe('the next class', () => {
     expect(nextClass(on('tue', withItems(stats)))?.iso).toBe('2026-11-30');
   });
 
+  it('says next Monday when the class is a week away', () => {
+    expect(nextClass(on('mon', withItems({ ...stats, start: '6:00 AM', end: '7:00 AM' })))).toMatchObject({ iso: '2026-11-30', t: 'Statistics next Monday at 6:00 AM' });
+    expect(nextClass(on('sun', withItems({ ...stats, date: '2026-11-22' })))?.t).toBe('Statistics next Sunday at 8:00 AM');
+  });
+
   it('skips classes with no start time, and is null with no classes', () => {
     expect(nextClass(on('mon', withItems({ ...stats, start: undefined, end: undefined })))).toBe(null);
     expect(nextClass(on('mon', withItems(shift)))).toBe(null);
