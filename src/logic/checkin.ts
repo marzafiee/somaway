@@ -36,6 +36,10 @@ export function quickToast(r: 'new' | 'changed' | 'same' | 'added', en: number, 
   const m = r === 'new' ? `Checked in · ${BL[en]}` : r === 'changed' ? `Energy changed to ${BL[en]}` : r === 'same' ? `Still ${BL[en]}. Saved.` : `Check-in added · ${BL[en]}`;
   return from && to && from !== to ? `${m}. Today went from ${from} to ${to}` : m;
 }
+/** The line under the quick check-in title once you've checked in today. `t` is the time, already formatted, or '' if there is none. */
+export function lastLine(en: number, t: string) { return `Your last check-in was ${BL[en]}${t ? `, at ${t}` : ''}. Tap a battery if it changed.`; }
+/** The line under "Check-in time" on the check-in page. A new check-in is set to now until you change the time. */
+export function timeSub(isNew: boolean, changed: boolean) { return isNew && !changed ? 'Now · Tap to change' : 'Tap to change'; }
 
 /** Naps on the full check-in, in minutes */
 export const NAPS = [20, 30, 45, 60, 90];

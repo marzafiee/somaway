@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { dayName, dayWord, feelSub, pastSub, pastToast, pillLabel, quickToast, whichDays, withEnergy, withNap } from '../checkin';
+import { dayName, dayWord, feelSub, lastLine, pastSub, pastToast, pillLabel, quickToast, timeSub, whichDays, withEnergy, withNap } from '../checkin';
 import { demoState } from '../state';
 import { TIPS } from '../content';
 
@@ -66,6 +66,24 @@ describe('quick check-in', () => {
   it('adds a nap to the night', () => {
     expect(withNap(5 + 40 / 60, 30)).toBe(370);
     expect(withNap(7, null)).toBe(420);
+  });
+  it('says when you last checked in and what to tap', () => {
+    expect(lastLine(3, '1:30 PM')).toBe('Your last check-in was Good, at 1:30 PM. Tap a battery if it changed.');
+    expect(lastLine(1, '')).toBe('Your last check-in was Low. Tap a battery if it changed.');
+  });
+});
+
+describe('the check-in time row', () => {
+  it('says Now on a new check-in until you change the time', () => {
+    expect(timeSub(true, false)).toBe('Now · Tap to change');
+    expect(timeSub(true, true)).toBe('Tap to change');
+  });
+  it('asks you to tap when you edit a saved check-in', () => {
+    expect(timeSub(false, false)).toBe('Tap to change');
+    expect(timeSub(false, true)).toBe('Tap to change');
+  });
+  it('has no dashes', () => {
+    [timeSub(true, false), timeSub(false, false), lastLine(3, '1:30 PM')].forEach((l) => expect(l).not.toMatch(/—/));
   });
 });
 
