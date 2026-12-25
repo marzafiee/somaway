@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { addDays, andJ, dayDiff, dLabel, durM, fmtDur, fmtH, fromKey, tkey, wdOf, weekIsos, wkOf, wkRange } from '../dates';
+import { addDays, andJ, dayDiff, dLabel, durM, fmtDur, fmtH, fromKey, keepTimes, tkey, wdOf, weekIsos, wkOf, wkRange } from '../dates';
 
 describe('calendar dates', () => {
   it('adds days across a month end', () => {
@@ -77,9 +77,17 @@ describe('text helpers', () => {
     expect(fmtDur(1 + 1 / 60).label).toBe('1 hour 1 minute');
   });
 
+  it('keeps each time and its AM or PM on one line', () => {
+    expect(keepTimes('Shift 12:00–4:30 PM · Statistics quiz 6:00 PM')).toBe('Shift 12:00–4:30\u00A0PM · Statistics quiz 6:00\u00A0PM');
+    expect(keepTimes('Class 11:00 AM–1:00 PM')).toBe('Class 11:00\u00A0AM–1:00\u00A0PM');
+    expect(keepTimes('Free')).toBe('Free');
+    expect(keepTimes('Room 5 AMPHI')).toBe('Room 5 AMPHI');
+  });
+
   it('joins names in plain English', () => {
     expect(andJ([])).toBe('');
     expect(andJ(['Ama'])).toBe('Ama');
     expect(andJ(['Ama', 'Kofi', 'Esi'])).toBe('Ama, Kofi and Esi');
   });
 });
+

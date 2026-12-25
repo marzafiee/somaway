@@ -59,6 +59,8 @@ export function fmtR(a?: string, b?: string) {
   const [xt, xa] = x.split(' '), [, ya] = y.split(' ');
   return xa === ya ? `${xt}–${y}` : `${x}–${y}`;
 }
+/** Keeps each time and its AM or PM together, so a line never breaks between "4:30" and "PM" */
+export const keepTimes = (t: string) => t.replace(/(\d) ([AP]M)\b/g, '$1\u00A0$2');
 export function nowT(d = new Date()) { return fromKey(d.getHours() * 60 + Math.floor(d.getMinutes() / 5) * 5); }
 export function andJ(a: string[]) { return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
 export function cap(t: string) { return t.charAt(0).toUpperCase() + t.slice(1); }
@@ -73,3 +75,4 @@ export const HOL: Record<string, string> = {
   '2027-01-01': "New Year's Day", '2027-01-07': 'Constitution Day', '2027-03-06': 'Independence Day', '2027-03-26': 'Good Friday', '2027-03-29': 'Easter Monday',
   '2027-05-01': 'Labour Day', '2027-07-01': 'Republic Day', '2027-09-21': "Founder's Day", '2027-12-03': "Farmers' Day", '2027-12-25': 'Christmas Day', '2027-12-26': 'Boxing Day',
 };
+

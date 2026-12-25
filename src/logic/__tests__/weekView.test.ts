@@ -27,10 +27,10 @@ jest.mock('../../ui/kit', () => ({ toast: () => {} }));
 
 describe('Delete all my data', () => {
   it('forgets the Week view and filter, and only that key', async () => {
-    saveWeekView({ view: 'month', filter: 'school' });
+    saveWeekView({ view: 'month', cats: ['school'] });
     await AsyncStorage.setItem('somaway:light-default', '1');
-    expect(await loadWeekView()).toEqual({ view: 'month', filter: 'school' });
-    expect(await AsyncStorage.getItem(PREFS_KEY)).toBe(JSON.stringify({ view: 'month', filter: 'school' }));
+    expect(await loadWeekView()).toEqual({ view: 'month', cats: ['school'] });
+    expect(await AsyncStorage.getItem(PREFS_KEY)).toBe(JSON.stringify({ view: 'month', cats: ['school'] }));
 
     await deleteMyData();
 
@@ -39,3 +39,4 @@ describe('Delete all my data', () => {
     expect(await loadWeekView()).toEqual(PREFS0);
   });
 });
+

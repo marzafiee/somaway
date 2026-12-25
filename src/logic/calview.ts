@@ -15,20 +15,30 @@ export const VIEWS: { k: CalView; label: string; icon: string }[] = [
 
 /* ---------- the filter, shared by every view ---------- */
 export type Cat = 'school' | 'shift' | 'activity' | 'other';
-export type CalFilter = 'all' | Cat;
-export const CATS: [CalFilter, string][] = [['all', 'All'], ['school', 'School'], ['shift', 'Shifts'], ['activity', 'Activities'], ['other', 'Other']];
+/** The Filter menu, top to bottom. The filter is a list of these: the groups that show. An empty list shows everything. */
+export const CATS: [Cat, string][] = [['school', 'School'], ['shift', 'Shifts'], ['activity', 'Activities'], ['other', 'Other']];
 /** Deadlines count as school, rest blocks as other */
 export const catOf = (i: Item): Cat => (i.type === 'deadline' ? 'school' : i.type === 'rest' ? 'other' : i.type);
-export const inFilter = (f: CalFilter, i: Item) => f === 'all' || catOf(i) === f;
-export const catLabel = (f: CalFilter) => CATS.find(([k]) => k === f)?.[1] || 'All';
+/** Known groups in menu order, once each. Every group ticked is the same as everything, so it becomes the empty list. */
+export function normCats(cs: readonly unknown[]): Cat[] {
+  const out = CATS.map(([k]) => k).filter((k) => cs.includes(k));
+  return out.length === CATS.length ? [] : out;
+}
+export const inCats = (cs: readonly Cat[], c: Cat) => !cs.length || cs.includes(c);
+export const inFilter = (cs: readonly Cat[], i: Item) => inCats(cs, catOf(i));
+/** Tick or untick one group in the menu */
+export const toggleCat = (cs: readonly Cat[], c: Cat) => normCats(cs.includes(c) ? cs.filter((x) => x !== c) : [...cs, c]);
+/** "School, Shifts" for the pill. '' when everything shows. */
+export const catsLabel = (cs: readonly Cat[]) => CATS.filter(([k]) => cs.includes(k)).map(([, l]) => l).join(', ');
 
-const NONE: Record<Cat, string> = { school: 'No school', shift: 'No shifts', activity: 'No activities', other: 'No other plans' };
-/** A day's line in the list. With a filter on it only names what matches, and classes count as school. */
-export function dayLineIn(s: State, iso: string, f: CalFilter) {
-  if (f === 'all') return dayLine(s, iso);
-  const t = itemsOn(s, iso).filter((i) => i.type !== 'rest' && counts(s, i, iso) && inFilter(f, i)).map(itemWord);
-  if (f === 'school' && hasClass(s, iso)) t.unshift('Classes');
-  if (!t.length) t.push(NONE[f]);
+const NONE: Record<Cat, string> = { school: 'school', shift: 'shifts', activity: 'activities', other: 'other plans' };
+const orJ = (a: string[]) => (a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1]);
+/** A day's line in the list. With a filter on it only names what matches, and classes count as school. "No school or shifts" when nothing does. */
+export function dayLineIn(s: State, iso: string, cs: readonly Cat[]) {
+  if (!cs.length) return dayLine(s, iso);
+  const t = itemsOn(s, iso).filter((i) => i.type !== 'rest' && counts(s, i, iso) && inFilter(cs, i)).map(itemWord);
+  if (cs.includes('school') && hasClass(s, iso)) t.unshift('Classes');
+  if (!t.length) t.push('No ' + orJ(CATS.filter(([k]) => cs.includes(k)).map(([k]) => NONE[k])));
   if (HOL[iso]) t.unshift(HOL[iso]);
   return t.join(' · ');
 }
@@ -43,15 +53,15 @@ export interface AllDay { key: string; id?: number; title: string; type: string;
 export const MIN_M = 30;
 
 /** What a day shows on the grid. A time with no end gets the usual length for its kind (like the busy hours), and stops at midnight. */
-export function dayGrid(s: State, iso: string, f: CalFilter): { allDay: AllDay[]; timed: Placed[] } {
+export function dayGrid(s: State, iso: string, cs: readonly Cat[]): { allDay: AllDay[]; timed: Placed[] } {
   const allDay: AllDay[] = [], timed: Block[] = [], c = s.classes;
   if (HOL[iso]) allDay.push({ key: 'hol', title: HOL[iso], type: 'Holiday', cat: 'hol', time: 'All day' });
-  if (c && hasClass(s, iso) && (f === 'all' || f === 'school')) {
+  if (c && hasClass(s, iso) && inCats(cs, 'school')) {
     const a = tkey(c.start), m = durM(c.start, c.end), cls = { key: 'classes', title: 'Classes', type: 'Classes', cat: 'school' as const };
     if (a != null && m) timed.push({ ...cls, time: fmtR(c.start, c.end), a, b: Math.min(1440, a + m) });
     else allDay.push({ ...cls, time: 'All day' });
   }
-  itemsOn(s, iso).filter((i) => inFilter(f, i)).forEach((i) => {
+  itemsOn(s, iso).filter((i) => inFilter(cs, i)).forEach((i) => {
     const a = i.type === 'deadline' ? null : tkey(i.start), it = { key: 'i' + i.id, id: i.id, title: i.title, type: TYPE_LABEL[i.type], cat: catOf(i) };
     if (a == null) allDay.push({ ...it, time: itemTime(i), done: !!i.done });
     else timed.push({ ...it, time: fmtRange(i), a, b: Math.min(1440, a + (durM(i.start, i.end) || Math.round(itemH(i) * 60) || 60)) });
@@ -97,13 +107,14 @@ export function threeDays(ti: string, fm: string, off: number) {
 }
 
 /* ---------- saved on this device ---------- */
-export interface WeekPrefs { view: CalView; filter: CalFilter }
+export interface WeekPrefs { view: CalView; cats: Cat[] }
 /** Its own key, apart from your data, so it needs no data version change */
 export const PREFS_KEY = 'somaway:week-view';
-export const PREFS0: WeekPrefs = { view: 'list', filter: 'all' };
-/** The saved view and filter. Anything missing or unknown falls back to the list with everything. */
+export const PREFS0: WeekPrefs = { view: 'list', cats: [] };
+/** The saved view and filter. A filter saved when you could pick only one group comes back as that group. Anything missing or unknown falls back to the list with everything. */
 export function readPrefs(raw: string | null): WeekPrefs {
-  let o: { view?: unknown; filter?: unknown } = {};
+  let o: { view?: unknown; cats?: unknown; filter?: unknown } = {};
   try { o = JSON.parse(raw || '{}') || {}; } catch { /* keep the defaults */ }
-  return { view: VIEWS.find((v) => v.k === o.view)?.k || 'list', filter: CATS.find(([k]) => k === o.filter)?.[0] || 'all' };
+  const cats = Array.isArray(o.cats) ? o.cats : typeof o.filter === 'string' ? [o.filter] : [];
+  return { view: VIEWS.find((v) => v.k === o.view)?.k || 'list', cats: normCats(cats) };
 }

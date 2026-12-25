@@ -5,8 +5,8 @@ import { router } from 'expo-router';
 import { F, useColors, type Colors } from '../theme';
 import { Card, Txt } from './kit';
 import { Icon } from './icons';
-import { dayGrid, hourLabel, hourRange, MIN_M, PREFS0, VIEWS, type CalFilter, type CalView, type Cat, type WeekPrefs } from '../logic/calview';
-import { dLong, dNum, wdOf } from '../logic/dates';
+import { CATS, catsLabel, dayGrid, hourLabel, hourRange, MIN_M, PREFS0, toggleCat, VIEWS, type CalView, type Cat, type WeekPrefs } from '../logic/calview';
+import { andJ, dLong, dNum, wdOf } from '../logic/dates';
 import { fc, todayIso } from '../logic/forecast';
 import type { State } from '../logic/types';
 import { loadWeekView, saveWeekView, weekViewNow } from '../weekView';
@@ -26,61 +26,106 @@ export function catInk(C: Colors): Record<Cat | 'hol', string> {
 }
 
 /* ---------- header buttons ---------- */
-function HeadBtn({ icon, label, value, dot, open, onPress }: { icon: string; label: string; value?: string; dot?: boolean; open: boolean; onPress: () => void }) {
-  const C = useColors();
+/** A round header button. It shows as on while its menu is open or a filter is on. count: a small badge, like the number of groups ticked. */
+function HeadBtn({ icon, label, value, count = 0, open, onPress }: { icon: string; label: string; value?: string; count?: number; open: boolean; onPress: () => void }) {
+  const C = useColors(), hot = open || count > 0;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityValue={value ? { text: value } : undefined} accessibilityState={{ expanded: open }} onPress={onPress}
-      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-      <Icon name={icon} size={20} color={C.text} />
-      {dot ? <View style={{ position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: C.primary, borderWidth: 1.5, borderColor: C.surface }} /> : null}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: hot ? C.tint : C.surface, borderWidth: 1, borderColor: hot ? C.primary : C.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <Icon name={icon} size={20} color={hot ? C.tintText : C.text} />
+      {count ? (
+        <View pointerEvents="none" style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: C.primary, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+          <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.med, fontSize: 11, lineHeight: 13, color: C.onPrimary }}>{count}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
-/** The funnel. A dot shows while a filter is on. */
-export function FilterBtn({ on, value, open, onPress }: { on: boolean; value: string; open: boolean; onPress: () => void }) {
-  return <HeadBtn icon="filter" label="Filter" value={value} dot={on} open={open} onPress={onPress} />;
-}
-/** "Showing: School ✕". Tap it to see everything again. */
-export function FilterPill({ label, onClear }: { label: string; onClear: () => void }) {
-  const C = useColors();
+/** "School, Shifts ✕" while a filter is on. Tap it to see everything again. */
+export function FilterPill({ cats, onClear }: { cats: Cat[]; onClear: () => void }) {
+  const C = useColors(), names = CATS.filter(([k]) => cats.includes(k)).map(([, l]) => l);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Showing ${label} only. Show everything`} onPress={onClear} hitSlop={6}
+    <Pressable accessibilityRole="button" accessibilityLabel={`Showing ${andJ(names)} only. Show everything`} onPress={onClear} hitSlop={6}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32, paddingLeft: 12, paddingRight: 9, borderRadius: 100, backgroundColor: C.tint, marginBottom: 10, opacity: pressed ? 0.8 : 1 })}>
-      <Text style={{ fontFamily: F.med, fontSize: 13, color: C.tintText }}>Showing: {label}</Text>
+      <Text style={{ fontFamily: F.med, fontSize: 13, color: C.tintText }}>{catsLabel(cats)}</Text>
       <Icon name="x" size={14} color={C.tintText} />
     </Pressable>
   );
 }
 
 type Native = { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void };
-/** The Change view button and its small menu, made from VIEWS. The current view has a tick. */
-export function ViewMenu({ value, onChange }: { value: CalView; onChange: (v: CalView) => void }) {
-  const C = useColors(), { width } = useWindowDimensions(), ref = useRef<React.ComponentRef<typeof View>>(null);
-  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
-  const cur = VIEWS.find((v) => v.k === value) || VIEWS[0];
+type At = { top: number; right: number } | null;
+/** Where a header button's menu opens: just under the button, lined up with its right edge. null while it's closed. */
+function usePop() {
+  const { width } = useWindowDimensions(), ref = useRef<React.ComponentRef<typeof View>>(null);
+  const [at, setAt] = useState<At>(null);
   const open = () => {
     const n = ref.current as unknown as Native | null;
     if (n && typeof n.measureInWindow === 'function') n.measureInWindow((x, y, w, h) => setAt({ top: y + h + 6, right: Math.max(12, width - x - w) }));
     else setAt({ top: 120, right: 16 });
   };
-  const pick = (v: CalView) => { setAt(null); onChange(v); };
+  return { ref, at, open, close: () => setAt(null) };
+}
+/** The small menu itself. Tap outside to close it. */
+function Pop({ at, onClose, children }: { at: At; onClose: () => void; children: React.ReactNode }) {
+  const C = useColors();
   return (
-    <View ref={ref} collapsable={false}>
-      <HeadBtn icon={cur.icon} label="Change view" value={cur.label} open={!!at} onPress={open} />
-      <Modal visible={!!at} transparent animationType="fade" onRequestClose={() => setAt(null)} statusBarTranslucent>
-        <Pressable accessibilityLabel="Close menu" style={StyleSheet.absoluteFill} onPress={() => setAt(null)} />
-        <View accessibilityRole="menu" style={{ position: 'absolute', top: at?.top ?? 0, right: at?.right ?? 16, minWidth: 200, backgroundColor: C.sheet, borderRadius: 16, borderWidth: 1, borderColor: C.border, paddingVertical: 6,
-          shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
-          {VIEWS.map((v) => (
-            <Pressable key={v.k} accessibilityRole="menuitem" accessibilityState={{ selected: v.k === value }} onPress={() => pick(v.k)}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 14, backgroundColor: pressed ? C.tint : 'transparent' })}>
-              <Icon name={v.icon} size={18} color={C.text} />
-              <Text style={{ flex: 1, fontFamily: F.body, fontSize: 15, color: C.text }}>{v.label}</Text>
-              {v.k === value ? <Icon name="check" size={18} color={C.primary} /> : null}
-            </Pressable>
-          ))}
-        </View>
-      </Modal>
+    <Modal visible={!!at} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable accessibilityLabel="Close menu" style={StyleSheet.absoluteFill} onPress={onClose} />
+      <View accessibilityRole="menu" style={{ position: 'absolute', top: at?.top ?? 0, right: at?.right ?? 16, minWidth: 200, backgroundColor: C.sheet, borderRadius: 16, borderWidth: 1, borderColor: C.border, paddingVertical: 6,
+        shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
+        {children}
+      </View>
+    </Modal>
+  );
+}
+/** One 44pt row in a menu */
+function Row({ role, state, left, label, right, onPress }: { role: 'menuitem' | 'checkbox'; state: { selected?: boolean; checked?: boolean }; left?: React.ReactNode; label: string; right?: React.ReactNode; onPress: () => void }) {
+  const C = useColors();
+  return (
+    <Pressable accessibilityRole={role} accessibilityState={state} onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 14, backgroundColor: pressed ? C.tint : 'transparent' })}>
+      {left}
+      <Text style={{ flex: 1, fontFamily: F.body, fontSize: 15, color: C.text }}>{label}</Text>
+      {right}
+    </Pressable>
+  );
+}
+
+/** The funnel and its menu. Tick as many groups as you like, or Everything to clear them. It stays open until you tap outside. */
+export function FilterMenu({ value, onChange }: { value: Cat[]; onChange: (cs: Cat[]) => void }) {
+  const C = useColors(), ink = catInk(C), p = usePop();
+  return (
+    <View ref={p.ref} collapsable={false}>
+      <HeadBtn icon="filter" label="Filter" value={value.length ? catsLabel(value) : 'Everything'} count={value.length} open={!!p.at} onPress={p.open} />
+      <Pop at={p.at} onClose={p.close}>
+        <Row role="menuitem" state={{ selected: !value.length }} label="Everything" right={value.length ? null : <Icon name="check" size={18} color={C.primary} />} onPress={() => onChange([])} />
+        <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: C.border, marginVertical: 5 }} />
+        {CATS.map(([k, l]) => {
+          const on = value.includes(k);
+          return (
+            <Row key={k} role="checkbox" state={{ checked: on }} label={l} onPress={() => onChange(toggleCat(value, k))}
+              left={<View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ink[k], borderWidth: StyleSheet.hairlineWidth, borderColor: C.border }} />}
+              right={<View style={{ width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primary : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="check" size={14} color={C.onPrimary} /> : null}</View>} />
+          );
+        })}
+      </Pop>
+    </View>
+  );
+}
+
+/** The Change view button and its small menu, made from VIEWS. The current view has a tick. */
+export function ViewMenu({ value, onChange }: { value: CalView; onChange: (v: CalView) => void }) {
+  const C = useColors(), p = usePop(), cur = VIEWS.find((v) => v.k === value) || VIEWS[0];
+  return (
+    <View ref={p.ref} collapsable={false}>
+      <HeadBtn icon={cur.icon} label="Change view" value={cur.label} open={!!p.at} onPress={p.open} />
+      <Pop at={p.at} onClose={p.close}>
+        {VIEWS.map((v) => (
+          <Row key={v.k} role="menuitem" state={{ selected: v.k === value }} label={v.label} onPress={() => { p.close(); onChange(v.k); }}
+            left={<Icon name={v.icon} size={18} color={C.text} />} right={v.k === value ? <Icon name="check" size={18} color={C.primary} /> : null} />
+        ))}
+      </Pop>
     </View>
   );
 }
@@ -92,9 +137,9 @@ const slop = (h: number, w: number) => { const v = Math.max(0, Math.ceil((TAP - 
 const say = (iso: string, x: { title: string; type: string; time: string; done?: boolean }) => `${x.title}, ${x.type}, ${x.time}, ${dLong(iso)}${x.done ? ', done' : ''}`;
 
 /** Week grid (7 days) and 3 days: a column for each day, an hour on each row, and a strip for the day's untimed things. */
-export function CalGrid({ s, days, f, dot }: { s: State; days: string[]; f: CalFilter; dot: (iso: string) => React.ReactNode }) {
+export function CalGrid({ s, days, cats, dot }: { s: State; days: string[]; cats: Cat[]; dot: (iso: string) => React.ReactNode }) {
   const C = useColors(), ti = todayIso(s), ink = catInk(C), [w, setW] = useState(0);
-  const grid = days.map((iso) => ({ iso, ...dayGrid(s, iso, f) }));
+  const grid = days.map((iso) => ({ iso, ...dayGrid(s, iso, cats) }));
   const [h0, h1] = hourRange(grid), hours = Array.from({ length: h1 - h0 }, (_, k) => h0 + k);
   const colW = w ? (w - GUT) / days.length : 0, narrow = days.length > 3, strip = grid.some((d) => d.allDay.length);
   const go = (iso: string, id?: number) => router.push(id == null ? `/day/${iso}` : `/edit?id=${id}&iso=${iso}`);
@@ -155,3 +200,4 @@ export function CalGrid({ s, days, f, dot }: { s: State; days: string[]; f: CalF
     </Card>
   );
 }
+

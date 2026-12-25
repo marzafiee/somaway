@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { CATS, catOf, dayGrid, dayLineIn, hourLabel, hourRange, inFilter, layout, MIN_M, PREFS0, readPrefs, threeDays, VIEWS, type Block } from '../calview';
+import { CATS, catOf, catsLabel, dayGrid, dayLineIn, hourLabel, hourRange, inCats, inFilter, layout, MIN_M, normCats, PREFS0, readPrefs, threeDays, toggleCat, VIEWS, type Block } from '../calview';
 import { dayLine } from '../forecast';
 import { defaults } from '../state';
 import type { Item, State } from '../types';
@@ -17,13 +17,28 @@ function withItems(...items: Omit<Item, 'id'>[]): State {
 const blk = (key: string, a: number, b: number): Block => ({ key, title: key, type: 'Shift', cat: 'shift', time: '', a, b });
 
 describe('the filter', () => {
-  it('keeps the chips and groups the Month view had', () => {
-    expect(CATS).toEqual([['all', 'All'], ['school', 'School'], ['shift', 'Shifts'], ['activity', 'Activities'], ['other', 'Other']]);
+  it('keeps the groups the Month view had, and an empty filter shows everything', () => {
+    expect(CATS).toEqual([['school', 'School'], ['shift', 'Shifts'], ['activity', 'Activities'], ['other', 'Other']]);
     const [s, q, c, l, n] = withItems(shift, quiz, choir, laundry, nap).items;
     expect([s, q, c, l, n].map(catOf)).toEqual(['shift', 'school', 'activity', 'other', 'other']);
-    expect(inFilter('all', q)).toBe(true);
-    expect(inFilter('school', q)).toBe(true);
-    expect(inFilter('shift', q)).toBe(false);
+    expect(inFilter([], q)).toBe(true);
+    expect(inFilter(['school'], q)).toBe(true);
+    expect(inFilter(['shift'], q)).toBe(false);
+    expect(inFilter(['shift', 'school'], q)).toBe(true);
+    expect(inCats([], 'other')).toBe(true);
+    expect(inCats(['school', 'shift'], 'other')).toBe(false);
+  });
+
+  it('ticks more than one group, in menu order, and all four is everything', () => {
+    expect(toggleCat([], 'shift')).toEqual(['shift']);
+    expect(toggleCat(['shift'], 'school')).toEqual(['school', 'shift']);
+    expect(toggleCat(['school', 'shift'], 'school')).toEqual(['shift']);
+    expect(toggleCat(['shift'], 'shift')).toEqual([]);
+    expect(toggleCat(['school', 'shift', 'activity'], 'other')).toEqual([]);
+    expect(normCats(['other', 'naps', 'school', 'school', 3])).toEqual(['school', 'other']);
+    expect(catsLabel(['shift', 'school'])).toBe('School, Shifts');
+    expect(catsLabel(['other'])).toBe('Other');
+    expect(catsLabel([])).toBe('');
   });
 
   it('lists the views in menu order, with List first', () => {
@@ -42,33 +57,42 @@ describe('the day line in the list', () => {
 
   it('only names what matches the filter', () => {
     const s = { ...withItems(shift, quiz, choir, laundry), classes: { days: ['Mon' as const], start: '8:00 AM', end: '11:00 AM' } };
-    expect(dayLineIn(s, MON, 'all')).toBe(dayLine(s, MON));
-    expect(dayLineIn(s, MON, 'shift')).toBe('Shift 12:00–4:30 PM');
-    expect(dayLineIn(s, MON, 'school')).toBe('Classes · Statistics quiz 6:00 PM');
-    expect(dayLineIn(withItems(shift), MON, 'activity')).toBe('No activities');
-    expect(dayLineIn(withItems(), XMAS, 'shift')).toBe('Christmas Day · No shifts');
+    expect(dayLineIn(s, MON, [])).toBe(dayLine(s, MON));
+    expect(dayLineIn(s, MON, ['shift'])).toBe('Shift 12:00–4:30 PM');
+    expect(dayLineIn(s, MON, ['school'])).toBe('Classes · Statistics quiz 6:00 PM');
+    expect(dayLineIn(s, MON, ['school', 'shift'])).toBe('Classes · Shift 12:00–4:30 PM · Statistics quiz 6:00 PM');
+    expect(dayLineIn(withItems(shift), MON, ['activity'])).toBe('No activities');
+    expect(dayLineIn(withItems(), XMAS, ['shift'])).toBe('Christmas Day · No shifts');
+  });
+
+  it('names every group ticked when nothing matches', () => {
+    expect(dayLineIn(withItems(shift), MON, ['activity', 'other'])).toBe('No activities or other plans');
+    expect(dayLineIn(withItems(shift), MON, ['school', 'activity', 'other'])).toBe('No school, activities or other plans');
+    expect(dayLineIn(withItems(), XMAS, ['school', 'shift'])).toBe('Christmas Day · No school or shifts');
   });
 });
 
 describe('the hour grid', () => {
   it('puts holidays, untimed items and deadlines in the strip, and times in the hours', () => {
     const s = withItems({ ...shift, date: XMAS }, { ...quiz, date: XMAS, done: true }, { ...laundry, date: XMAS });
-    const g = dayGrid(s, XMAS, 'all');
+    const g = dayGrid(s, XMAS, []);
     expect(g.allDay.map((a) => [a.title, a.time, !!a.done])).toEqual([['Christmas Day', 'All day', false], ['Statistics quiz', '6:00 PM', true], ['Laundry', 'All day', false]]);
     expect(g.timed.map((b) => [b.id, b.type, b.time, b.a, b.b])).toEqual([[1, 'Shift', '12:00–4:30 PM', 720, 990]]);
   });
 
   it('shows classes as a school block and follows the filter', () => {
     const s = { ...withItems(shift, quiz), classes: { days: ['Mon' as const], start: '8:00 AM', end: '11:00 AM' } };
-    expect(dayGrid(s, MON, 'school').timed.map((b) => [b.title, b.id, b.a, b.b])).toEqual([['Classes', undefined, 480, 660]]);
-    expect(dayGrid(s, MON, 'school').allDay.map((a) => a.title)).toEqual(['Statistics quiz']);
-    expect(dayGrid(s, MON, 'shift').timed.map((b) => b.title)).toEqual(['Ashesi Shop']);
-    expect(dayGrid(s, MON, 'shift').allDay).toEqual([]);
+    expect(dayGrid(s, MON, ['school']).timed.map((b) => [b.title, b.id, b.a, b.b])).toEqual([['Classes', undefined, 480, 660]]);
+    expect(dayGrid(s, MON, ['school']).allDay.map((a) => a.title)).toEqual(['Statistics quiz']);
+    expect(dayGrid(s, MON, ['shift']).timed.map((b) => b.title)).toEqual(['Ashesi Shop']);
+    expect(dayGrid(s, MON, ['shift']).allDay).toEqual([]);
+    expect(dayGrid(s, MON, ['shift', 'school']).timed.map((b) => b.title)).toEqual(['Classes', 'Ashesi Shop']);
+    expect(dayGrid(s, MON, ['activity']).timed).toEqual([]);
   });
 
   it('gives a time with no end the usual length and stops at midnight', () => {
     const s = withItems(choir, { ...shift, title: 'Night shift', start: '10:00 PM', end: '6:00 AM' });
-    expect(dayGrid(s, MON, 'all').timed.map((b) => [b.title, b.a, b.b])).toEqual([['Choir', 1140, 1260], ['Night shift', 1320, 1440]]);
+    expect(dayGrid(s, MON, []).timed.map((b) => [b.title, b.a, b.b])).toEqual([['Choir', 1140, 1260], ['Night shift', 1320, 1440]]);
   });
 
   it('puts overlapping blocks side by side', () => {
@@ -111,11 +135,19 @@ describe('the 3 days view', () => {
 describe('the saved view and filter', () => {
   it('reads what was saved, and falls back to the list with everything', () => {
     expect(readPrefs(null)).toEqual(PREFS0);
-    expect(PREFS0).toEqual({ view: 'list', filter: 'all' });
-    expect(readPrefs('{"view":"days3","filter":"shift"}')).toEqual({ view: 'days3', filter: 'shift' });
-    expect(readPrefs('{"view":"month"}')).toEqual({ view: 'month', filter: 'all' });
+    expect(PREFS0).toEqual({ view: 'list', cats: [] });
+    expect(readPrefs('{"view":"days3","cats":["shift","school"]}')).toEqual({ view: 'days3', cats: ['school', 'shift'] });
+    expect(readPrefs('{"view":"month"}')).toEqual({ view: 'month', cats: [] });
+    expect(readPrefs('{"cats":["school","shift","activity","other"]}')).toEqual(PREFS0);
+    expect(readPrefs('{"cats":"school"}')).toEqual(PREFS0);
     expect(readPrefs('{"view":"year","filter":"naps"}')).toEqual(PREFS0);
     expect(readPrefs('null')).toEqual(PREFS0);
     expect(readPrefs('not json')).toEqual(PREFS0);
   });
+
+  it('keeps a filter saved when only one group could be picked', () => {
+    expect(readPrefs('{"view":"days3","filter":"shift"}')).toEqual({ view: 'days3', cats: ['shift'] });
+    expect(readPrefs('{"view":"week","filter":"all"}')).toEqual({ view: 'week', cats: [] });
+  });
 });
+
