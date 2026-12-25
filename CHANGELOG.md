@@ -29,6 +29,7 @@ SomaWay now runs in a web browser for iPhone testers, finds real friends by user
 - Step 3 of the tour mentions your next class (#78).
 - The demo week shows only in development builds. Sign up and log in offer Continue with Google where the build has it, and Continue without an account in place of the Apple and email buttons. The sign up line now reads "Your week stays on this phone." (#61)
 - Log out moves to the bottom of Settings, just above Delete all my data (#61).
+- Log out now lives only in Settings, at the bottom. The side menu no longer has its own Log out row.
 - Examples use Campus Shop as the workplace (#61).
 - The check-in page has a "Check-in time" row you can tap, and Today's energy tile says "Same as your 8:10 AM check-in" (#62).
 - The Week and Body headers show just the title, and Week drops the profile picture and Menu button. Today keeps its date (#59, #67).
