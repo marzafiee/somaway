@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { F, useColors } from '../src/theme';
@@ -11,6 +11,7 @@ import { fcKeep, fcShown, fcYes, useStore } from '../src/store';
 import { FULL, fmtH, wdOf } from '../src/logic/dates';
 import { clsH, hours, shiftOn } from '../src/logic/forecast';
 import { lwRows } from '../src/logic/body';
+import { tabBarPad } from '../src/logic/tabbar';
 import { QuickCheckin } from '../src/ui/quick';
 import Today from '../src/screens/Today';
 import Week from '../src/screens/Week';
@@ -40,7 +41,7 @@ export default function Home() {
 
   return (
     <Screen below={
-      <View style={{ flexDirection: 'row', backgroundColor: C.tab, borderTopWidth: 1, borderColor: C.tabBorder, paddingTop: 7, paddingHorizontal: 6, paddingBottom: Math.max(ins.bottom - 7, 10) }}>
+      <View style={{ flexDirection: 'row', backgroundColor: C.tab, borderTopWidth: 1, borderColor: C.tabBorder, paddingTop: 7, paddingHorizontal: 6, paddingBottom: tabBarPad(Platform.OS, ins.bottom) }}>
         <HomeBuddy tab={tab} setTab={setTab} />
         {TABS.map(([k, l, ic], i) => (
           <React.Fragment key={k}>
