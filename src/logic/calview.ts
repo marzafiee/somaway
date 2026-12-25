@@ -1,6 +1,6 @@
 // The Week tab's views (list, week grid, 3 days, month) and its filter. Pure, so the rules can be tested without React Native.
-import { addDays, dayDiff, dNum, durM, fmtR, fromKey, HOL, mon3, tkey } from './dates';
-import { counts, dayLine, dayWords, fmtRange, hasClass, isClass, itemH, itemsOn, itemTime, TYPE_LABEL, wkLabel, WEEK_AHEAD, WEEK_BACK } from './forecast';
+import { addDays, dayDiff, dNum, durM, fromKey, HOL, mon3, tkey } from './dates';
+import { counts, dayLine, dayWords, fmtRange, isClass, itemH, itemsOn, itemTime, TYPE_LABEL, wkLabel, WEEK_AHEAD, WEEK_BACK } from './forecast';
 import { colorOf } from './colors';
 import type { ClassColor, Item, ItemType, State } from './types';
 
@@ -38,14 +38,13 @@ const orJ = (a: string[]) => (a.length <= 1 ? a.join('') : a.slice(0, -1).join('
 export function dayLineIn(s: State, iso: string, cs: readonly Cat[]) {
   if (!cs.length) return dayLine(s, iso);
   const t = dayWords(itemsOn(s, iso).filter((i) => i.type !== 'rest' && counts(s, i, iso) && inFilter(cs, i)));
-  if (cs.includes('school') && hasClass(s, iso)) t.unshift('Classes');
   if (!t.length) t.push('No ' + orJ(CATS.filter(([k]) => cs.includes(k)).map(([k]) => NONE[k])));
   if (HOL[iso]) t.unshift(HOL[iso]);
   return t.join(' · ');
 }
 
 /* ---------- week grid and 3 days ---------- */
-/** A block on the hour grid. a and b are minutes after midnight. Classes have no id and open the day. color: its own colour, like a course's. */
+/** A block on the hour grid. a and b are minutes after midnight. color: its own colour, like a course's. */
 export interface Block { key: string; id?: number; title: string; type: string; cat: Cat; color?: ClassColor; time: string; a: number; b: number }
 export interface Placed extends Block { col: number; cols: number }
 /** Holidays, items with no time and deadlines go in a strip above the hours */
@@ -55,13 +54,8 @@ export const MIN_M = 30;
 
 /** What a day shows on the grid. A time with no end gets the usual length for its kind (like the busy hours), and stops at midnight. */
 export function dayGrid(s: State, iso: string, cs: readonly Cat[]): { allDay: AllDay[]; timed: Placed[] } {
-  const allDay: AllDay[] = [], timed: Block[] = [], c = s.classes;
+  const allDay: AllDay[] = [], timed: Block[] = [];
   if (HOL[iso]) allDay.push({ key: 'hol', title: HOL[iso], type: 'Holiday', cat: 'hol', time: 'All day' });
-  if (c && hasClass(s, iso) && inCats(cs, 'school')) {
-    const a = tkey(c.start), m = durM(c.start, c.end), cls = { key: 'classes', title: 'Classes', type: 'Classes', cat: 'school' as const };
-    if (a != null && m) timed.push({ ...cls, time: fmtR(c.start, c.end), a, b: Math.min(1440, a + m) });
-    else allDay.push({ ...cls, time: 'All day' });
-  }
   itemsOn(s, iso).filter((i) => inFilter(cs, i)).forEach((i) => {
     const a = i.type === 'deadline' ? null : tkey(i.start), it = { key: 'i' + i.id, id: i.id, title: i.title, type: TYPE_LABEL[i.type], cat: catOf(i), color: colorOf(s, i) };
     if (a == null) allDay.push({ ...it, time: itemTime(i), done: !!i.done });
