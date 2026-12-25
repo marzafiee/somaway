@@ -63,7 +63,7 @@ function DayRow({ s, iso, first, f }: { s: State; iso: string; first: boolean; f
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 15, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderColor: C.border, backgroundColor: pressed ? C.tint : 'transparent' })}>
       <View style={{ width: 44 }}>
         <Underlined size={13} line={iso === ti} style={{ alignSelf: 'flex-start' }}>{wdOf(iso)}</Underlined>
-        <Txt v="small" style={{ fontSize: 12, lineHeight: 15 }} numberOfLines={1}>{dNum(iso)} {mon3(iso)}</Txt>
+        <Txt v="small" fit style={{ fontSize: 12, lineHeight: 15 }} numberOfLines={1}>{dNum(iso)} {mon3(iso)}</Txt>
       </View>
       <Dot w={w} />
       <View style={{ flex: 1 }}>

@@ -5,19 +5,21 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { F, fitLine, gradProps, minLine, UNDERLINE, useColors, type Colors, type Grad } from '../theme';
+import { F, fitLine, gradProps, minLine, scaled, UNDERLINE, useColors, type Colors, type Grad } from '../theme';
+import { fitScale, sizeFor } from '../logic/fit';
 import { Icon } from './icons';
 import { TimePicker } from './time';
 
 /* ---------- text ---------- */
 // v7 type: Fraunces 500 only for big page titles (h1). Everything else is Rubik.
 // Line heights fit each font's full height (see theme/type), and Txt raises any override that is too small.
+// Big type shrinks a little on phones narrower than the screens were drawn at (sizeFor in logic/fit).
 type TV = 'h1' | 'h2' | 'title' | 'sec' | 'body' | 'med' | 'small' | 'kicker' | 'lead' | 'big';
 /** Text colours for whatever surface the text sits on (a coloured card, a hero, a sheet) */
 export const Ink = createContext<{ text: string; muted: string; fill?: boolean } | null>(null);
-/** The final style for a text variant: the colour of the surface it sits on, and a line height that never clips the font. */
+/** The final style for a text variant: the colour of the surface it sits on, its size on this phone, and a line height that never clips the font. */
 function useType(v: TV, color?: string, style?: StyleProp<TextStyle>): TextStyle {
-  const C = useColors(), ink = useContext(Ink);
+  const C = useColors(), ink = useContext(Ink), { width } = useWindowDimensions();
   const text = ink ? ink.text : C.text, muted = ink ? ink.muted : C.muted;
   const base: TextStyle = {
     h1: { fontFamily: F.serif, fontSize: 36, lineHeight: 45, letterSpacing: -1.98, color: text },
@@ -31,10 +33,51 @@ function useType(v: TV, color?: string, style?: StyleProp<TextStyle>): TextStyle
     kicker: { fontFamily: F.body, fontSize: 13.5, lineHeight: 18, color: muted },
     lead: { fontFamily: F.body, fontSize: 14, lineHeight: 21.7, color: muted },
   }[v];
-  return fitLine({ ...base, ...(color ? { color } : null), ...StyleSheet.flatten(style) });
+  const t: TextStyle = { ...base, ...(color ? { color } : null), ...StyleSheet.flatten(style) };
+  return fitLine(t.fontSize ? scaled(t, sizeFor(t.fontSize, width) / t.fontSize) : t);
 }
-export function Txt({ v = 'body', style, children, color, numberOfLines, onPress }: { v?: TV; style?: StyleProp<TextStyle>; children?: React.ReactNode; color?: string; numberOfLines?: number; onPress?: () => void }) {
-  return <Text onPress={onPress} numberOfLines={numberOfLines} style={useType(v, color, style)}>{children}</Text>;
+/** fit: a line that almost fits shrinks to stay on one line (fitScale in logic/fit). For short labels, dates and numbers. */
+export function Txt({ v = 'body', style, children, color, numberOfLines, onPress, fit }: { v?: TV; style?: StyleProp<TextStyle>; children?: React.ReactNode; color?: string; numberOfLines?: number; onPress?: () => void; fit?: boolean }) {
+  const t = useType(v, color, style);
+  if (fit) return <FitText t={t} lines={numberOfLines} onPress={onPress}>{children}</FitText>;
+  return <Text onPress={onPress} numberOfLines={numberOfLines} style={t}>{children}</Text>;
+}
+
+/** The hidden copy that measures a fitted text at full size. Its box has no size, so it takes no room and can't scroll the page. */
+const MEASURE: ViewStyle = { position: 'absolute', width: 0, height: 0, overflow: 'hidden' };
+/** Wide enough that the copy never wraps */
+const WIDE: ViewStyle = { flexDirection: 'row', width: 4000 };
+/** Only what sets the size of one line, so the hidden copy ignores the box styles (width, flex, position) */
+const typeOf = (t: TextStyle): TextStyle => ({ fontFamily: t.fontFamily, fontSize: t.fontSize, lineHeight: t.lineHeight, fontWeight: t.fontWeight, fontStyle: t.fontStyle, letterSpacing: t.letterSpacing, fontVariant: t.fontVariant, textTransform: t.textTransform });
+/** The words in a text, so a fitted text measures again when they change */
+const words = (c: React.ReactNode): string => (Array.isArray(c) ? c.map(words).join('') : typeof c === 'string' || typeof c === 'number' ? String(c) : '');
+type FitProps = { t: TextStyle; lines?: number; onPress?: () => void; children?: React.ReactNode };
+/** A line of text that shrinks to stay on one line when it almost fits. It measures again when its words or the screen width change. */
+function FitText(p: FitProps) {
+  const { width } = useWindowDimensions();
+  return <Fitted key={`${width}:${words(p.children)}`} {...p} />;
+}
+type Size = { w: number; h: number };
+const UNMEASURED: Size = { w: 0, h: 0 };
+/**
+ * Shows the text at full size first, then shrinks it if it has to. full: the hidden copy, one line at full size.
+ * box: the text on screen. Its height comes from full size, so it tells if the line broke in two. Once shrunk, only its width can change.
+ */
+function Fitted({ t, lines, onPress, children }: FitProps) {
+  const [full, setFull] = useState(UNMEASURED), [box, setBox] = useState(UNMEASURED);
+  const k = fitScale(full.w, box.w, full.h > 0 && box.h > full.h * 1.5);
+  const onBox = (w: number, h: number) => {
+    if (k === 1) { if (w !== box.w || h !== box.h) setBox({ w, h }); }
+    else if (w > box.w + 1 || w < full.w * k - 1) setBox({ w, h: box.h });
+  };
+  return (
+    <>
+      <Text onPress={onPress} numberOfLines={k < 1 ? 1 : lines} style={k < 1 ? fitLine(scaled(t, k)) : t} onLayout={(e) => onBox(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}>{children}</Text>
+      <View aria-hidden pointerEvents="none" style={MEASURE}>
+        <View style={WIDE}><Text style={typeOf(t)} onLayout={(e) => setFull({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>{children}</Text></View>
+      </View>
+    </>
+  );
 }
 /**
  * Underlined text, used for every text link. React Native has no underline offset, so the line is a bottom border
@@ -129,12 +172,12 @@ export function Btn({ label, onPress, kind = 'primary', icon, disabled, small, s
   const bg = disabled ? C.primaryOff : onFill ? '#FFFFFF' : kind === 'primary' ? C.primary : kind === 'light' ? C.tint : 'transparent';
   const fg = disabled ? C.primaryOffText : onFill ? C.primary : kind === 'primary' ? C.onPrimary : kind === 'danger' ? C.danger : kind === 'light' ? C.tintText : ink ? ink.text : C.text;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', justifyContent: small ? 'center' : arrow ? 'space-between' : 'center', alignSelf: small ? 'flex-start' : 'stretch',
         minHeight: small ? 38 : 54, paddingHorizontal: small ? 15 : 22, borderRadius: 100, backgroundColor: bg, gap: 8, opacity: pressed ? 0.82 : 1,
         borderWidth: kind === 'ghost' ? 1 : 0, borderColor: C.border }, style]}>
       {icon ? <Icon name={icon} size={small ? 16 : 18} color={fg} /> : null}
-      <Text style={{ fontFamily: F.med, fontSize: small ? 13.5 : 15.5, color: fg }}>{label}</Text>
+      <FitText t={{ fontFamily: F.med, fontSize: small ? 13.5 : 15.5, color: fg, flexShrink: 1 }}>{label}</FitText>
       {arrow ? <Icon name="arrow" size={small ? 15 : 18} color={fg} /> : null}
     </Pressable>
   );
@@ -206,10 +249,10 @@ export function Seg<T extends string>({ options, value, onChange, style }: { opt
   return (
     <View style={[{ flexDirection: 'row', backgroundColor: C.seg, borderRadius: 100, padding: 4 }, style]}>
       {options.map(([k, l]) => (
-        <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: value === k }} onPress={() => onChange(k)}
+        <Pressable key={k} accessibilityRole="button" accessibilityLabel={l} accessibilityState={{ selected: value === k }} onPress={() => onChange(k)}
           style={[{ flex: 1, minHeight: 38, borderRadius: 100, alignItems: 'center', justifyContent: 'center', backgroundColor: value === k ? C.segOn : 'transparent' },
             value === k ? { shadowColor: '#000', shadowOpacity: C.dark ? 0.5 : 0.15, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 } : null]}>
-          <Text style={{ fontFamily: F.med, fontSize: 13.5, color: value === k ? C.text : C.segText }}>{l}</Text>
+          <FitText t={{ fontFamily: F.med, fontSize: 13.5, color: value === k ? C.text : C.segText, alignSelf: 'stretch', textAlign: 'center' }}>{l}</FitText>
         </Pressable>
       ))}
     </View>

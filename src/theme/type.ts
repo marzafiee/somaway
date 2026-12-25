@@ -26,5 +26,18 @@ export function fitLine(style: TextStyle): TextStyle {
   return lineHeight >= min ? style : { ...style, lineHeight: min };
 }
 
+/** A text style at k times its size. The line height and letter spacing change with the font size. */
+export function scaled(style: TextStyle, k: number): TextStyle {
+  const { fontSize, lineHeight, letterSpacing } = style;
+  if (k === 1 || fontSize == null) return style;
+  const by = (n: number) => Math.round(n * k * 100) / 100;
+  return {
+    ...style,
+    fontSize: by(fontSize),
+    ...(lineHeight != null ? { lineHeight: by(lineHeight) } : null),
+    ...(letterSpacing != null ? { letterSpacing: by(letterSpacing) } : null),
+  };
+}
+
 /** Underline drawn as a border under the text box, so it clears descenders. */
 export const UNDERLINE = { width: 1.5, gap: 2 } as const;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { FONT_METRICS, fitLine, minLine } from '../type';
+import { FONT_METRICS, fitLine, minLine, scaled } from '../type';
 
 describe('line heights', () => {
   it('fits the whole glyph box of each app font', () => {
@@ -19,6 +19,21 @@ describe('line heights', () => {
     expect(fitLine(roomy)).toBe(roomy);
     const noLine = { fontFamily: 'Rubik_400Regular', fontSize: 15 };
     expect(fitLine(noLine)).toBe(noLine);
+  });
+});
+
+describe('scaled text', () => {
+  it('changes the size, line height and letter spacing together', () => {
+    const h1 = { fontFamily: 'Fraunces_500Medium', fontSize: 36, lineHeight: 45, letterSpacing: -1.98, color: '#132139' };
+    expect(scaled(h1, 0.5)).toEqual({ fontFamily: 'Fraunces_500Medium', fontSize: 18, lineHeight: 22.5, letterSpacing: -0.99, color: '#132139' });
+    expect(scaled({ fontSize: 15 }, 0.9)).toEqual({ fontSize: 13.5 });
+  });
+
+  it('leaves the style alone at full size or without a font size', () => {
+    const t = { fontSize: 15, lineHeight: 21 };
+    expect(scaled(t, 1)).toBe(t);
+    const noSize = { color: '#132139' };
+    expect(scaled(noSize, 0.8)).toBe(noSize);
   });
 });
 

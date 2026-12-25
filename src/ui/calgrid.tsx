@@ -115,7 +115,7 @@ export function CalGrid({ s, days, f, dot }: { s: State; days: string[]; f: CalF
         </View>
         {strip ? (
           <View style={[{ flexDirection: 'row', paddingVertical: 4 }, rule]}>
-            <View style={{ width: GUT, justifyContent: 'center' }}><Txt v="small" style={{ fontSize: 10, lineHeight: 12, textAlign: 'center' }}>All day</Txt></View>
+            <View style={{ width: GUT, justifyContent: 'center' }}><Txt v="small" fit style={{ fontSize: 10, lineHeight: 12, textAlign: 'center' }}>All day</Txt></View>
             {grid.map((d) => (
               <View key={d.iso} style={{ flex: 1, paddingHorizontal: 1.5, gap: 3 }}>
                 {d.allDay.map((a) => (
@@ -133,7 +133,7 @@ export function CalGrid({ s, days, f, dot }: { s: State; days: string[]; f: CalF
             {hours.map((h) => <View key={h} style={{ position: 'absolute', left: GUT, right: 0, top: (h - h0) * HOUR, height: StyleSheet.hairlineWidth, backgroundColor: C.border }} />)}
           </View>
           <View style={{ width: GUT }}>
-            {hours.map((h) => <Txt key={h} v="small" style={{ position: 'absolute', top: (h - h0) * HOUR + 2, right: 5, fontSize: 10, lineHeight: 12 }}>{hourLabel(h)}</Txt>)}
+            {hours.map((h) => <Txt key={h} v="small" fit style={{ position: 'absolute', top: (h - h0) * HOUR + 2, left: 0, right: 5, fontSize: 10, lineHeight: 12, textAlign: 'right' }}>{hourLabel(h)}</Txt>)}
           </View>
           {grid.map((d) => (
             <View key={d.iso} style={{ flex: 1, borderLeftWidth: StyleSheet.hairlineWidth, borderColor: C.border }}>

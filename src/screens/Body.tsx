@@ -27,8 +27,8 @@ export function Tiles({ s }: { s: State }) {
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {tiles(s).map((t) => (
         <View key={t.l} style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 14, padding: 10, gap: 3 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>{t.ic === 'bat' ? <Battery n={1} size={16} color={C.muted} /> : <Icon name={t.ic} size={14} color={C.muted} />}<Txt v="small" style={{ fontSize: 12 }}>{t.l}</Txt></View>
-          <Txt v="title">{t.v}</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>{t.ic === 'bat' ? <Battery n={1} size={16} color={C.muted} /> : <Icon name={t.ic} size={14} color={C.muted} />}<Txt v="small" fit style={{ fontSize: 12, flexShrink: 1 }}>{t.l}</Txt></View>
+          <Txt v="title" fit>{t.v}</Txt>
           <Txt v="small" style={{ fontSize: 11.5 }} numberOfLines={2}>{t.s}</Txt>
         </View>
       ))}
