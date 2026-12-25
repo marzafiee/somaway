@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Image, Pressable, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AccessibilityInfo, Image, Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useColors } from '../src/theme';
@@ -11,6 +11,8 @@ import { artBg, avColors, avIs, AV_ART, aicName, cleanUname, initialOf, inkOn, s
 import { usesGooglePhoto } from '../src/logic/google';
 import { DAYS, durM, fmtH, type Day } from '../src/logic/dates';
 import { initials } from '../src/logic/ask';
+import { useNameCheck } from '../src/server';
+import { checkNote, type NameCheck } from '../src/logic/namecheck';
 import { deleteSup, newSupId, saveSup, setAvatar, update, useStore } from '../src/store';
 import type { MyAv, State, Sup } from '../src/logic/types';
 import { WorkplacesSec } from '../src/ui/places';
@@ -27,6 +29,8 @@ export default function Profile() {
   const [cls, setCls] = useState(s.classes || { days: [] as Day[], start: '8:00 AM', end: '11:00 AM' });
   const [tp, setTp] = useState<null | 'start' | 'end'>(null);
   const [pick, setPick] = useState(false);
+  const [u0] = useState(s.username); // the username when Profile opened: checked once you change it
+  const nc = useNameCheck(s.username, u0, s.demo);
   const set = (k: 'name' | 'lastName' | 'username' | 'school', v: string) => update((d) => { d[k] = k === 'username' ? cleanUname(v) : v; });
   const saveCls = (c: typeof cls) => { setCls(c); update((d) => { d.classes = c.days.length ? c : null; }); };
   const m = durM(cls.start, cls.end);
@@ -49,7 +53,7 @@ export default function Profile() {
           <View style={{ flex: 1 }}><Field label="Last name" opt value={s.lastName} onChange={(t) => set('lastName', t)} placeholder="e.g. Mensah" /></View>
         </View>
         <Field label="Username" value={s.username} onChange={(t) => set('username', t)} prefix="@" placeholder={suggestUname(s) || 'yourname'} maxLength={24} />
-        <Txt v="small" style={{ marginTop: -8, marginBottom: 14 }}>Friends find you with this. Letters, numbers, dots and underscores.</Txt>
+        <NameLine c={nc} />
         <Row icon="qr" title="My code" sub="Friends scan it to add you" onPress={() => router.push('/code')} />
         <Field label="School" opt value={s.school} onChange={(t) => set('school', t)} placeholder="Your school or university" />
       </Sec>
@@ -86,6 +90,19 @@ export default function Profile() {
         </> : null}
       </Sheet>
     </Screen>
+  );
+}
+
+/** The line under Username: the usual hint, or whether the username you typed is free.
+ *  Android reads the change out (live region). iPhone reads out free or taken once the answer comes. */
+function NameLine({ c }: { c: NameCheck }) {
+  const C = useColors(), note = checkNote(c), done = c.k === 'free' || c.k === 'taken';
+  useEffect(() => { if (done && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(note); }, [done, note]);
+  return (
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -8, marginBottom: 14 }}>
+      {done ? <Icon name={c.k === 'free' ? 'check' : 'x'} size={16} color={c.k === 'free' ? C.ok : C.danger} /> : null}
+      <Txt v="small" color={done ? C.text : undefined} style={{ flex: 1 }}>{note}</Txt>
+    </View>
   );
 }
 
