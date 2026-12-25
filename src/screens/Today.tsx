@@ -10,6 +10,7 @@ import { addDays, dLong, FULL, fmtH, fmtSl, fmtT, partOfDay, wdOf } from '../log
 import { bodyBump, checkedIn, energyNow, fc, fcBase, focusMon, hours, nowKey, sleepMin, stormDay, stormSub, todayIso } from '../logic/forecast';
 import { BL, bodyOf, enSub, entsOf, sleepSub, union } from '../logic/body';
 import { withNap } from '../logic/checkin';
+import { nextClass } from '../logic/classes';
 import { PickedRow, TryToday } from '../ui/tips';
 import { TourSpot } from '../ui/tour';
 import { PICS } from '../logic/pics';
@@ -39,6 +40,9 @@ function upNext(s: State): { t: string; sub?: string; btn?: [string, () => void,
   if (dr) return { t: `Your message for ${FULL[wdOf(dr.iso)]} is a draft.`, btn: ['Finish it', () => router.push(`/ask?iso=${dr.iso}&id=${dr.id}`), true] };
   const sd = stormDay(s);
   if (sd && sd !== ti) return { t: `Your ${FULL[wdOf(sd)]} looks Stormy.`, sub: stormSub(s, sd), btn: ['Plan it', () => router.push(`/day/${sd}`), true] };
+  // your next class, when nothing above needs you first. It opens the class's day, like the stormy day above
+  const nc = nextClass(s);
+  if (nc) return { t: `${nc.t}.`, sub: nc.sub, btn: ['See the day', () => router.push(`/day/${nc.iso}`), true] };
   if (!s.planned[mon] && !s.demo) return { t: 'Plan your week when you are ready.', sub: 'Add shifts and deadlines to see your forecast.', btn: ['Plan your week', () => router.push('/plan'), true] };
   return { t: 'A steady week ahead.', sub: 'No stormy days with a shift. Keep checking in.' };
 }
