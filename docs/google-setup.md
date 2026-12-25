@@ -2,7 +2,8 @@
 
 SomaWay signs in with [`@react-native-google-signin/google-signin`](https://react-native-google-signin.github.io/docs/original).
 Its native code isn't part of Expo Go, so Google only shows up in a build made with EAS (the APK or a development build).
-In Expo Go, on the web, or in a build without client IDs, the app hides Continue with Google and works as before.
+In Expo Go, on the web, or in a build without client IDs, the app hides Continue with Google and the "or" line, so sign up
+and log in show only Continue without an account.
 
 ## 1. Google Cloud project
 

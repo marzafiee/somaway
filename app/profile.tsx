@@ -16,6 +16,7 @@ import type { MyAv, State, Sup } from '../src/logic/types';
 import { WorkplacesSec } from '../src/ui/places';
 import { AVATAR_MAX } from '../src/logic/web';
 import { keepablePhoto } from '../src/photo';
+import { SAMPLE_PLACE } from '../src/logic/sample';
 
 const PR: Record<string, [Sup['pr'], Sup['ob']]> = { she: ['she', 'her'], he: ['he', 'him'], they: ['they', 'them'] };
 
@@ -75,7 +76,7 @@ export default function Profile() {
         {ed ? <>
           <Field label="Name" value={ed.name} onChange={(t) => setEd({ ...ed, name: t })} placeholder="e.g. Mrs. Boateng" />
           <Field label="Role" opt value={ed.role} onChange={(t) => setEd({ ...ed, role: t })} placeholder="e.g. Shift supervisor" />
-          <Field label="Workplace" value={ed.place} onChange={(t) => setEd({ ...ed, place: t })} placeholder="e.g. Ashesi Shop" />
+          <Field label="Workplace" value={ed.place} onChange={(t) => setEd({ ...ed, place: t })} placeholder={`e.g. ${SAMPLE_PLACE}`} />
           <Field label="WhatsApp number" opt value={ed.phone || ''} onChange={(t) => setEd({ ...ed, phone: t })} placeholder="e.g. 024 123 4567" keyboard="phone-pad" />
           <Txt v="kicker" style={{ marginBottom: 8 }}>In messages, call them</Txt>
           <Seg options={[['she', 'She'], ['he', 'He'], ['they', 'They']]} value={ed.pr} onChange={(v) => setEd({ ...ed, pr: PR[v][0], ob: PR[v][1] })} />

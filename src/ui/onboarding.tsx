@@ -1,7 +1,7 @@
 // First run screens from the v7 prototype: welcome, intro slides, sign up, privacy and hello.
 // Each takes callbacks, so app/welcome.tsx decides where they lead.
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SvgXml } from 'react-native-svg';
@@ -13,6 +13,7 @@ import { Card, GradBox, Ink, Seg, Txt, Underlined } from './kit';
 import { Avatar, Initials } from './parts';
 import { ObBuddies, Scene } from './art';
 import type { Weather } from '../logic/types';
+import { SAMPLE_PLACE } from '../logic/sample';
 
 const INK = { text: '#FFFFFF', muted: 'rgba(255,255,255,0.78)' };
 const LINE = 'rgba(255,255,255,0.32)';
@@ -45,7 +46,7 @@ export function Pill({ label, onPress, color }: { label: string; onPress: () => 
   );
 }
 /** An outlined button on a deep screen */
-function Outline({ label, onPress, glyph, filled, disabled }: { label: string; onPress: () => void; glyph?: 'apple' | 'google'; filled?: boolean; disabled?: boolean }) {
+function Outline({ label, onPress, glyph, filled, disabled }: { label: string; onPress: () => void; glyph?: 'google'; filled?: boolean; disabled?: boolean }) {
   const fg = filled ? '#181818' : '#FFFFFF';
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled, busy: disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ height: 50, borderRadius: 100, borderWidth: 1, borderColor: filled ? '#FFFFFF' : LINE, backgroundColor: filled ? '#FFFFFF' : 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.85 : 1 })}>
@@ -80,13 +81,14 @@ const useArtW = () => Math.min(useWindowDimensions().width, 440);
 const h1 = (size: number) => ({ fontSize: size, lineHeight: size * 1.04, letterSpacing: -size * 0.05 });
 
 /* ---------- welcome ---------- */
-export function WelcomeStage({ onStart, onLogin, onDemo }: { onStart: () => void; onLogin: () => void; onDemo: () => void }) {
+/** onDemo shows "Try the demo week". app/welcome.tsx passes it in development builds only. */
+export function WelcomeStage({ onStart, onLogin, onDemo }: { onStart: () => void; onLogin: () => void; onDemo?: () => void }) {
   const C = useColors(), w = useArtW() - 36;
   const wel = THEMES.find((t) => t.id === C.id)?.wel || C.deep;
   return (
     <Deep g={wel} footer={<>
       <Pill label="Get started" color={C.primary} onPress={onStart} />
-      <Outline label="Try the demo week" onPress={onDemo} />
+      {onDemo ? <Outline label="Try the demo week" onPress={onDemo} /> : null}
       <Quiet label="I already have an account" onPress={onLogin} />
     </>}>
       <Scene name="welcome" width={w} style={{ paddingHorizontal: 18, paddingTop: 2 }} />
@@ -251,7 +253,7 @@ function AskMock() {
     <Txt v="h1" style={{ fontSize: 32, lineHeight: 36 }}>Check your message</Txt>
     <Card style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Initials text="MB" size={36} />
-      <View style={{ flex: 1 }}><Txt v="med" style={{ fontSize: 13.5 }}>To: Mrs. Boateng</Txt><Txt v="small" style={{ fontSize: 11 }}>Shift supervisor, Ashesi Shop</Txt></View>
+      <View style={{ flex: 1 }}><Txt v="med" style={{ fontSize: 13.5 }}>To: Mrs. Boateng</Txt><Txt v="small" style={{ fontSize: 11 }}>{`Shift supervisor, ${SAMPLE_PLACE}`}</Txt></View>
       <Underlined v="small" color={C.text}>Change</Underlined>
     </Card>
     <Txt v="med" style={{ marginTop: 14, marginBottom: 8 }}>What would help?</Txt>
@@ -308,34 +310,29 @@ function ShareMock() {
 
 /* ---------- sign up ---------- */
 const GLY = {
-  apple: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9C6.1 7 4.5 8 3.6 9.6c-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6s1.8-.8 3.3-.8 2 .8 3.3.8 2.2-1.3 3-2.5c1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.4zM14 5.3c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>',
   google: '<svg viewBox="0 0 24 24"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#B5B5B1"/><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#8A8A87"/><path d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z" fill="#D9D9D5"/><path d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z" fill="#F3F3F0"/></svg>',
 };
 // Continue with Google signs in for real (onGoogle) and is hidden when this build can't use Google.
-// Apple and email accounts need a server and their own sign in packages, so those buttons carry on like the prototype.
+// Continue without an account makes no account. Sign up carries on to set up, and log in brings back the week
+// kept on this phone (app/welcome.tsx decides what happens when there's none).
 export function SignUpStage({ login, onBack, onToggle, onDone, onGoogle, busy }: { login: boolean; onBack: () => void; onToggle: () => void; onDone: () => void; onGoogle?: () => void; busy?: boolean }) {
   const w = useArtW() - 32;
-  const [email, setEmail] = useState('');
   return (
     <Deep top={<TopBar onBack={onBack} />}>
       <View style={{ paddingHorizontal: 20 }}>
         <Scene name="signup" width={w + 8} style={{ marginHorizontal: -4 }} />
         <Txt v="h1" style={[h1(34), { marginTop: 4 }]}>{login ? 'Welcome back' : 'Create your account'}</Txt>
-        <Txt v="lead" style={{ fontSize: 14.5, marginTop: 10 }}>{login ? 'Log in to get your week back.' : "Save your week, so it's still there if you switch phones."}</Txt>
+        <Txt v="lead" style={{ fontSize: 14.5, marginTop: 10 }}>{login ? 'Log in to get your week back.' : 'Your week stays on this phone.'}</Txt>
         <View style={{ gap: 10, marginTop: 20 }}>
-          <Outline glyph="apple" filled label="Continue with Apple" onPress={onDone} />
-          {onGoogle ? <Outline glyph="google" label={busy ? 'Signing in with Google' : 'Continue with Google'} onPress={onGoogle} disabled={busy} /> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 2 }}>
-            <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.22)' }} />
-            <Text style={{ fontFamily: F.med, fontSize: 12, color: 'rgba(255,255,255,0.62)' }}>or</Text>
-            <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.22)' }} />
-          </View>
-          <View>
-            <Txt v="kicker" style={{ marginBottom: 7 }}>Email</Txt>
-            <TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor="rgba(255,255,255,0.55)" keyboardType="email-address" autoCapitalize="none" autoComplete="email"
-              style={{ height: 50, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)', backgroundColor: 'rgba(0,0,0,0.18)', paddingHorizontal: 14, fontFamily: F.body, fontSize: 15.5, color: '#FFFFFF' }} />
-          </View>
-          <Outline label={login ? 'Log in with email' : 'Continue with email'} onPress={onDone} />
+          {onGoogle ? <>
+            <Outline glyph="google" label={busy ? 'Signing in with Google' : 'Continue with Google'} onPress={onGoogle} disabled={busy} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 2 }}>
+              <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.22)' }} />
+              <Text style={{ fontFamily: F.med, fontSize: 12, color: 'rgba(255,255,255,0.62)' }}>or</Text>
+              <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.22)' }} />
+            </View>
+          </> : null}
+          <Outline filled={!onGoogle} label="Continue without an account" onPress={onDone} />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 4, marginTop: 18 }}>
           <Txt v="small" color="rgba(255,255,255,0.66)">{login ? 'New to SomaWay?' : 'Already have an account?'}</Txt>
