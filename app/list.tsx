@@ -1,15 +1,48 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useColors } from '../src/theme';
-import { Btn, Chip, Chips, Header, Row, Screen, Sec, Sq, Txt, toast } from '../src/ui/kit';
+import { Btn, Card, Chip, Chips, Header, Row, Screen, Sec, Sheet, Sq, Txt, toast } from '../src/ui/kit';
 import { Icon } from '../src/ui/icons';
 import { addDays, dLabel, dMid, FULL, fmtR, fmtT, wdOf } from '../src/logic/dates';
 import { focusMon, todayIso } from '../src/logic/forecast';
 import { remSum } from '../src/logic/labels';
 import { ASK_LABEL, reqName, reqPr } from '../src/logic/ask';
-import { toggleDone, useStore } from '../src/store';
+import { BRK_OPTS, brkOf, brkSub, classesNow, classesSub } from '../src/logic/content';
+import { inkFor } from '../src/logic/colors';
+import { clsMovedSeen, setBrk, toggleDone, useStore } from '../src/store';
 import type { Item, Req } from '../src/logic/types';
+
+/** Settings > Your classes: each course with its days and times, and how long a break between classes has to be */
+function YourClasses() {
+  const s = useStore(), C = useColors();
+  const [brk, setBrkOpen] = useState(false);
+  // the note about class times from Settings shows the first time only
+  const [moved] = useState(!!s.clsMoved);
+  useEffect(() => { clsMovedSeen(); }, []);
+  const cs = classesNow(s);
+  return (
+    <Screen footer={<Btn label="Add class" icon="plus" onPress={() => router.push('/edit?type=class')} />}>
+      <Header title="Your classes" />
+      <Txt v="kicker">{classesSub(s)}</Txt>
+      <Txt v="h1" style={{ marginTop: 10 }}>Your classes</Txt>
+      <Txt v="lead">Classes add to your busy hours. Tap a course to change its days, times or colour.</Txt>
+      {moved ? <Card style={{ marginTop: 16 }}><Txt v="med">Your class times moved here</Txt><Txt v="small" style={{ marginTop: 4 }}>They're now one class called Classes, on the same days and times. Tap it to rename it or split it into courses.</Txt></Card> : null}
+      <Sec title="Courses">
+        {cs.length ? cs.map((c) => {
+          const k = c.color ? inkFor(c.color, C) : null;
+          return <Row key={c.key} sq={<Sq icon="book" bg={k?.fill} color={k?.ink} />} title={c.title} sub={c.sub} onPress={() => router.push(`/edit?id=${(c.items.find((i) => i.repeat) || c.items[0]).id}`)} />;
+        }) : <Txt v="small" style={{ paddingHorizontal: 4, paddingBottom: 8 }}>No classes yet. Add each course with its days and times, and SomaWay counts them in your busy hours.</Txt>}
+      </Sec>
+      <Sec title="Breaks">
+        <Row icon="sun" title="Breaks between classes" sub={brkSub(s)} onPress={() => setBrkOpen(true)} />
+      </Sec>
+      <Sheet visible={brk} onClose={() => setBrkOpen(false)} title="Breaks between classes" sub="Free time this long between two classes counts as a break. Today suggests a walk outside in it.">
+        <Chips>{BRK_OPTS.map(([m, l]) => <Chip key={m} tall label={l} on={brkOf(s) === m} onPress={() => { setBrk(m); setBrkOpen(false); }} />)}</Chips>
+      </Sheet>
+    </Screen>
+  );
+}
 
 export default function List() {
   const s = useStore(), C = useColors();
@@ -17,6 +50,8 @@ export default function List() {
   const [f, setF] = useState('All');
   const ti = todayIso(s), end = addDays(focusMon(s), 6);
   const sup = (id?: string) => s.sups.find((x) => x.id === id)?.name || 'your supervisor';
+
+  if (kind === 'classes') return <YourClasses />;
 
   if (kind === 'requests') {
     const open = s.reqs.filter((r) => r.iso >= ti).reverse();

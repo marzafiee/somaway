@@ -3,13 +3,12 @@ import { AccessibilityInfo, Image, Platform, Pressable, View, useWindowDimension
 import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useColors } from '../src/theme';
-import { Btn, Card, Chip, Chips, Field, Header, PickRow, Row, Screen, Sec, Seg, Sheet, TimeSheet, Txt, Underlined, toast } from '../src/ui/kit';
+import { Btn, Field, Header, Row, Screen, Sec, Seg, Sheet, Txt, Underlined, toast } from '../src/ui/kit';
 import { Initials } from '../src/ui/parts';
 import { Icon } from '../src/ui/icons';
 import { BuddyArt, MyAvatar, usePal } from '../src/ui/buddies';
 import { artBg, avColors, avIs, AV_ART, aicName, cleanUname, initialOf, inkOn, suggestUname } from '../src/logic/profile';
 import { usesGooglePhoto } from '../src/logic/google';
-import { DAYS, durM, fmtH, type Day } from '../src/logic/dates';
 import { initials } from '../src/logic/ask';
 import { useNameCheck } from '../src/server';
 import { checkNote, type NameCheck } from '../src/logic/namecheck';
@@ -26,14 +25,10 @@ export default function Profile() {
   const s = useStore(), C = useColors();
   const p = useLocalSearchParams<{ add?: string }>();
   const [ed, setEd] = useState<Sup | null>(p.add ? { id: '', name: '', role: '', place: '', phone: '', pr: 'they', ob: 'them' } : null);
-  const [cls, setCls] = useState(s.classes || { days: [] as Day[], start: '8:00 AM', end: '11:00 AM' });
-  const [tp, setTp] = useState<null | 'start' | 'end'>(null);
   const [pick, setPick] = useState(false);
   const [u0] = useState(s.username); // the username when Profile opened: checked once you change it
   const nc = useNameCheck(s.username, u0, s.demo);
   const set = (k: 'name' | 'lastName' | 'username' | 'school', v: string) => update((d) => { d[k] = k === 'username' ? cleanUname(v) : v; });
-  const saveCls = (c: typeof cls) => { setCls(c); update((d) => { d.classes = c.days.length ? c : null; }); };
-  const m = durM(cls.start, cls.end);
   return (
     <Screen>
       <Header />
@@ -63,19 +58,7 @@ export default function Profile() {
         <Row icon="plus" title="Add supervisor" sub="Then pick them on a shift" onPress={() => setEd({ id: '', name: '', role: '', place: s.sups[0]?.place || '', phone: '', pr: 'they', ob: 'them' })} />
         <Txt v="small">Messages open in WhatsApp or your phone's share sheet. SomaWay never sends anything on its own.</Txt>
       </Sec>
-      <Sec title="Your classes">
-        <Card>
-          <Txt v="kicker" style={{ marginBottom: 8 }}>Days</Txt>
-          <Chips>{DAYS.map((d) => <Chip key={d} small label={d} on={cls.days.includes(d)} onPress={() => saveCls({ ...cls, days: cls.days.includes(d) ? cls.days.filter((x) => x !== d) : DAYS.filter((x) => cls.days.includes(x) || x === d) })} />)}</Chips>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
-            <PickRow label="First class" value={cls.start} onPress={() => setTp('start')} />
-            <PickRow label="Last class ends" value={cls.end} onPress={() => setTp('end')} />
-          </View>
-          <Txt v="small" style={{ marginTop: 8 }}>{cls.days.length ? (m ? `${fmtH(m / 60)} of classes a day` : '') : 'No classes added. Pick days to count them in your busy hours.'}</Txt>
-        </Card>
-      </Sec>
       <PhotoSheet s={s} visible={pick} onClose={() => setPick(false)} />
-      <TimeSheet visible={!!tp} title={tp === 'start' ? 'First class' : 'Last class ends'} value={tp ? cls[tp] : ''} onClose={() => setTp(null)} onDone={(t) => { if (t && tp) saveCls({ ...cls, [tp]: t }); }} />
       <Sheet visible={!!ed} onClose={() => setEd(null)} title={ed?.id ? 'Edit supervisor' : 'Add supervisor'}>
         {ed ? <>
           <Field label="Name" value={ed.name} onChange={(t) => setEd({ ...ed, name: t })} placeholder="e.g. Mrs. Boateng" />
