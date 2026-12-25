@@ -2,8 +2,9 @@
 // Off unless the build has EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see docs/supabase-setup.md).
 // Off, signed out or in the demo, no one can be added as a friend. Add and Accept only work through the server.
 // It only sends your username, the name friends see and friend requests. Never sleep, energy, check-ins, plans, words or tags.
+// Profile asks if a username is free while you type it, signed in or out (useNameCheck). That sends only the username.
 // It calls Supabase's REST API with fetch, so it needs no new packages.
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { getState, update } from '../store';
@@ -11,6 +12,7 @@ import { onDeleteData, onSignOut } from '../session';
 import { googleAvailable, googleSignIn, saveGoogle } from '../google';
 import { applyAsked, findMode, mergeLinks, myProfile, needsRefresh, searchTerm, serverConfig, serverMsg, toAsked, toFriend, toSession, type Asked, type FindMode, type Link, type Profile, type ServerSession } from '../logic/server';
 import type { Friend } from '../logic/types';
+import { CHECK_MS, checkState, nameCheckOn, nameToCheck, toAnswer, type Answers, type NameCheck } from '../logic/namecheck';
 
 const ids = (Constants.expoConfig?.extra?.supabase || {}) as { url?: string; anonKey?: string };
 const CFG = serverConfig(ids.url, ids.anonKey);
@@ -118,6 +120,30 @@ export async function findPeople(q: string): Promise<Friend[]> {
   if (!t || !live()) return [];
   const rows = await call<Profile[]>('/rest/v1/rpc/search_profiles', { method: 'POST', body: { q: t } });
   return rows.map(toFriend);
+}
+
+/** Asks the server if username u is free: true, false, or null when it gives no answer (supabase/migrations/0003).
+ *  Signed in, it sends your session. Signed out, only the app's key, because you pick your username before you sign in. */
+async function nameFree(u: string): Promise<boolean | null> {
+  await load();
+  return toAnswer(await call('/rest/v1/rpc/username_free', { method: 'POST', body: { u }, auth: !!ses }));
+}
+/** Is the username you're typing free? Asks CHECK_MS after you stop typing, once per username while the screen is open.
+ *  start is the username when Profile opened, which needs no check. Quiet with no server, in the demo, in a web browser
+ *  or Expo Go, offline, and when the server gives no answer. Saving still says when a username is taken. */
+export function useNameCheck(typed: string, start: string, demo: boolean): NameCheck {
+  const u = nameCheckOn({ server: !!CFG, demo, google: googleAvailable() }) ? nameToCheck(typed, start) : '';
+  const [ans, setAns] = useState<Answers>(() => new Map());
+  const asking = useRef(new Set<string>());
+  useEffect(() => {
+    if (!u || ans.has(u) || asking.current.has(u)) return;
+    const t = setTimeout(() => {
+      asking.current.add(u);
+      nameFree(u).catch(() => null).then((a) => { asking.current.delete(u); setAns((m) => new Map(m).set(u, a)); });
+    }, CHECK_MS);
+    return () => clearTimeout(t);
+  }, [u, ans]);
+  return checkState(u, ans);
 }
 
 const PAIR = 'requester,addressee,status,a:profiles!friendships_requester_fkey(id,username,display_name),b:profiles!friendships_addressee_fkey(id,username,display_name)';

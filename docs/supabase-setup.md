@@ -139,3 +139,47 @@ You need the two test users from step 39. Open **SQL Editor > New query** for ea
 - **No "Find friends on SomaWay" row**: the build has no Supabase URL or key, Google isn't set up for this build, you're in Expo Go or a web browser, or you're in the demo week. Outside the demo, **Add friends** then says "Finding friends isn't available in this version."
 - **"Something went wrong on SomaWay's server"** right after picking your Google account: check step 29 (every client ID, web first) and step 31.
 - **"That username is taken"**: someone already has it. Pick another username in Profile and try again.
+
+## H. Username check (5 minutes)
+
+Profile says if a username is free while you type it. This part adds that to the server.
+If you set up the server before `0003_username_check.sql` existed, this is the only part you need.
+Without it, Profile shows its usual hint, and signing in still says when a username is taken.
+
+The check answers one question about one exact username: free or taken. It never says who has it and never lists usernames.
+It works signed out, because people pick a username before they sign in. It keeps nothing about who asked:
+only when each check happened and whether the person was signed in. Every check removes the ones over an hour old.
+Everyone shares two limits: 1,000 checks an hour signed out, and 1,000 an hour signed in.
+Past a limit, Profile shows its usual hint until the hour moves on.
+
+55. In Supabase's left menu, tap **SQL Editor**, then **New query**.
+56. In this repo, open `supabase/migrations/0003_username_check.sql` and copy all of it.
+57. Paste it into the editor and tap **Run**. You should see "Success. No rows returned".
+58. Check the rules. In a new query, as **postgres** (the default), run this. Every column should say `true`.
+
+    ```sql
+    select
+      has_function_privilege('anon', 'public.username_free(text)', 'execute')
+        and has_function_privilege('authenticated', 'public.username_free(text)', 'execute') as signed_out_and_in_can_check,
+      (select prosecdef and array_to_string(proconfig, ',') like 'search_path=%'
+         from pg_proc where proname = 'username_free') as function_locked_down,
+      (select relrowsecurity from pg_class where oid = 'public.username_check_log'::regclass)
+        and not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'username_check_log')
+        and not has_table_privilege('anon', 'public.username_check_log', 'select,insert,update,delete,truncate,references,trigger')
+        and not has_table_privilege('authenticated', 'public.username_check_log', 'select,insert,update,delete,truncate,references,trigger') as check_log_locked,
+      (select array_agg(attname::text order by attnum) from pg_attribute
+         where attrelid = 'public.username_check_log'::regclass and attnum > 0 and not attisdropped)
+        = array['checked_at', 'signed_in'] as log_keeps_only_times;
+    ```
+
+59. Next to **Run**, open the role menu (it says **postgres**) and pick **anon**.
+60. Run `select public.username_free('their_username');` with the username from step 38. You should see `false`.
+61. Run `select public.username_free('nobody.has.this.yet');`. You should see `true`.
+62. Run `select public.username_free('ab');`. You should see `NULL`, because the check needs 3 characters, like search.
+63. Run `select * from public.username_check_log;`. You should get "permission denied for table username_check_log".
+64. Switch the role back to **postgres**. Run this to pretend 1,000 people checked a username signed out in the last hour:
+    `insert into public.username_check_log (signed_in) select false from generate_series(1, 1000);`
+65. Switch to **anon** and run step 61 again. You should see `NULL`, because this hour's signed-out checks are used up.
+66. Switch to **postgres** and clean up: `delete from public.username_check_log;`
+67. On the second phone from step 39, signed out, open **Profile** and type the username from step 38.
+    After a moment, the line under it should say it's taken.
