@@ -129,14 +129,16 @@ export function GradBox({ g, style, children }: { g: Grad; style?: StyleProp<Vie
 }
 
 /* ---------- screen ---------- */
+/** Stops the page scrolling for a moment, like while a block is dragged on the Week grid. null outside a scrolling Screen. */
+export const ScrollLock = createContext<((on: boolean) => void) | null>(null);
 export function Screen({ children, footer, scroll = true, pad = true, below }: { children: React.ReactNode; footer?: React.ReactNode; scroll?: boolean; pad?: boolean; below?: React.ReactNode }) {
-  const C = useColors(), ins = useSafeAreaInsets();
+  const C = useColors(), ins = useSafeAreaInsets(), [locked, setLocked] = useState(false);
   const body = <View style={{ paddingHorizontal: pad ? 20 : 0, paddingBottom: footer || below ? 24 : ins.bottom + 28 }}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <LinearGradient colors={C.grad as unknown as [string, string, ...string[]]} locations={C.gradStops as unknown as [number, number, ...number[]]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 330 }} />
       <KeyboardAvoidingView style={{ flex: 1, paddingTop: ins.top }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {scroll ? <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>{body}</ScrollView> : <View style={{ flex: 1 }}>{body}</View>}
+        {scroll ? <ScrollView scrollEnabled={!locked} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}><ScrollLock.Provider value={setLocked}>{body}</ScrollLock.Provider></ScrollView> : <View style={{ flex: 1 }}>{body}</View>}
         {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: ins.bottom + 14, backgroundColor: C.bg }}>{footer}</View> : null}
       </KeyboardAvoidingView>
       {below}
@@ -352,16 +354,20 @@ export function TimeSheet({ visible, title, value, onDone, onClose, presets, all
 }
 
 /* ---------- toast ---------- */
-let toastMsg = '', toastN = 0; const tSubs = new Set<() => void>(); let tTimer: ReturnType<typeof setTimeout> | null = null;
-export function toast(m: string) { if ((globalThis as { __noToast?: boolean }).__noToast) return; toastMsg = m; toastN++; tSubs.forEach((f) => f()); if (tTimer) clearTimeout(tTimer); tTimer = setTimeout(() => { toastMsg = ''; toastN++; tSubs.forEach((f) => f()); }, 2800); }
+let toastMsg = '', toastN = 0, toastUndo: (() => void) | null = null; const tSubs = new Set<() => void>(); let tTimer: ReturnType<typeof setTimeout> | null = null;
+const toastOff = () => { toastMsg = ''; toastUndo = null; toastN++; tSubs.forEach((f) => f()); };
+/** undo: adds an Undo button, and the toast stays a little longer */
+export function toast(m: string, undo?: () => void) { if ((globalThis as { __noToast?: boolean }).__noToast) return; toastMsg = m; toastUndo = undo || null; toastN++; tSubs.forEach((f) => f()); if (tTimer) clearTimeout(tTimer); tTimer = setTimeout(toastOff, undo ? 6000 : 2800); }
 export function ToastHost() {
   const C = useColors(), ins = useSafeAreaInsets();
   useSyncExternalStore((f) => { tSubs.add(f); return () => { tSubs.delete(f); }; }, () => toastN);
   if (!toastMsg) return null;
+  const undo = toastUndo, fg = C.dark ? '#132139' : '#FFFFFF';
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 20, right: 20, bottom: ins.bottom + 92, alignItems: 'center' }}>
-      <View style={{ backgroundColor: C.dark ? '#F2F2F4' : '#132139', borderRadius: 16, paddingVertical: 12, paddingHorizontal: 16, maxWidth: 420 }}>
-        <Text style={{ fontFamily: F.med, fontSize: 14, color: C.dark ? '#132139' : '#FFFFFF', textAlign: 'center' }}>{toastMsg}</Text>
+    <View pointerEvents={undo ? 'box-none' : 'none'} style={{ position: 'absolute', left: 20, right: 20, bottom: ins.bottom + 92, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.dark ? '#F2F2F4' : '#132139', borderRadius: 16, paddingVertical: 12, paddingHorizontal: 16, maxWidth: 420 }}>
+        <Text style={{ flexShrink: 1, fontFamily: F.med, fontSize: 14, color: fg, textAlign: undo ? 'left' : 'center' }}>{toastMsg}</Text>
+        {undo ? <Underlined size={14} color={fg} onPress={() => { if (tTimer) clearTimeout(tTimer); toastOff(); undo(); }}>Undo</Underlined> : null}
       </View>
     </View>
   );
