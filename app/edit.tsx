@@ -168,7 +168,7 @@ export default function Edit() {
       )}
       {!dl ? (
         <Sec title="Repeats">
-          <Seg options={[['once', dates.length > 1 ? 'Just these days' : 'Just this day'], ['weekly', 'Every week'], ['until', 'Until a date']]} value={rep}
+          <Seg scroll options={[['once', dates.length > 1 ? 'Just these days' : 'Just this day'], ['weekly', 'Every week'], ['until', 'Until a date']]} value={rep}
             onChange={(v) => { setRep(v); if (v === 'until' && !until) setUwk(wkOf(first)); }} />
           {rep === 'until' ? <View style={{ marginTop: 10 }}><DateField label="Until" value={until} placeholder="Pick the last day" onPress={() => setUwk(wkOf(until || first))} /></View> : null}
           <Txt v="small" color={badU || !dates.length ? C.danger : undefined} style={{ marginTop: 8 }}>{sum}</Txt>
